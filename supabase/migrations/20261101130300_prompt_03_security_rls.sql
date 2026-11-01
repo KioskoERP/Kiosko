@@ -109,7 +109,7 @@ INSERT INTO public.roles(code, name, description, is_system) VALUES
 ON CONFLICT (code) DO NOTHING;
 
 -- Identity mapping: authorization is based on auth.uid() and server-managed
--- user_roles, never on user-editable user_metadata JWT claims.
+-- user_roles and server-controlled Auth identity mapping; authorization is never read from mutable JWT profile claims.
 CREATE OR REPLACE FUNCTION private.current_user_record_id()
 RETURNS uuid
 LANGUAGE sql
@@ -986,9 +986,12 @@ CREATE POLICY client_outlets_insert_parent_only
   );
 CREATE POLICY client_outlets_delete_parent_only
   ON public.client_outlets FOR DELETE TO authenticated
-  USING ((SELECT private.has_org_role(
-    organization_id, ARRAY['owner','mother_account','org_admin']::text[]
-  )));
+  USING (
+    (SELECT private.has_valid_org_app(organization_id, NULL::text))
+    AND (SELECT private.has_org_role(
+      organization_id, ARRAY['owner','mother_account','org_admin']::text[]
+    ))
+  );
 
 CREATE POLICY client_apps_select_visible_client
   ON public.client_apps FOR SELECT TO authenticated
