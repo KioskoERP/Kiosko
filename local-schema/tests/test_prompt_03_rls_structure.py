@@ -144,6 +144,16 @@ class Prompt03RlsContractTests(unittest.TestCase):
         for forbidden in ("payment_id", "client_id", "organization_id", "provider_reference"):
             self.assertNotIn(forbidden, signature)
 
+    def test_notification_delivery_status_is_server_controlled(self):
+        self.assertIn(
+            "GRANT UPDATE (read_at, action_done_at) ON public.notifications TO authenticated;",
+            self.sql,
+        )
+        self.assertNotIn(
+            "GRANT UPDATE (status, read_at, action_done_at) ON public.notifications TO authenticated;",
+            self.sql,
+        )
+
     def test_restricted_transaction_tables_have_no_direct_write_grants(self):
         self.assertNotRegex(self.sql, r"GRANT (?:INSERT|UPDATE|DELETE|ALL)[^;]*ON public\.(?:payments|payment_records|payment_matches)")
         self.assertIn("REVOKE ALL ON TABLE", self.sql)
