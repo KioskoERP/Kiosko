@@ -317,29 +317,6 @@ AS $$
   END;
 $$;
 
-CREATE OR REPLACE FUNCTION private.outlet_ids(p_organization_id uuid)
-RETURNS uuid[]
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-  SELECT COALESCE(array_agg(o.id ORDER BY o.id), ARRAY[]::uuid[])
-  FROM public.outlets AS o
-  WHERE o.organization_id = p_organization_id
-    AND (SELECT private.has_valid_org_app(p_organization_id, NULL::text))
-    AND (
-      (SELECT private.has_org_role(
-        p_organization_id, ARRAY['owner','mother_account','org_admin']::text[]
-      ))
-      OR
-      (SELECT private.has_outlet_role(
-        p_organization_id, o.id,
-        ARRAY['manager','operator','viewer']::text[]
-      ))
-    );
-$$;
-
 CREATE OR REPLACE FUNCTION private.is_sales_or_partner()
 RETURNS boolean
 LANGUAGE sql
@@ -457,6 +434,29 @@ AS $$
         AND (SELECT private.can_access_transaction_scope(
           s.organization_id, s.app::text, s.outlet_id
         ))
+    );
+$$;
+
+CREATE OR REPLACE FUNCTION private.outlet_ids(p_organization_id uuid)
+RETURNS uuid[]
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT COALESCE(array_agg(o.id ORDER BY o.id), ARRAY[]::uuid[])
+  FROM public.outlets AS o
+  WHERE o.organization_id = p_organization_id
+    AND (SELECT private.has_valid_org_app(p_organization_id, NULL::text))
+    AND (
+      (SELECT private.has_org_role(
+        p_organization_id, ARRAY['owner','mother_account','org_admin']::text[]
+      ))
+      OR
+      (SELECT private.has_outlet_role(
+        p_organization_id, o.id,
+        ARRAY['manager','operator','viewer']::text[]
+      ))
     );
 $$;
 
