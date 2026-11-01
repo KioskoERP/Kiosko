@@ -1,24 +1,26 @@
 # Kiosko — Continuité
 
-Dernière réinitialisation de méthode : 2026-11-01
+Dernière mise à jour : 2026-11-01
 
 ## Source de vérité
-Le tableau courant et le journal d'exécution sont dans [docs/EXECUTION_BASELINE.md](docs/EXECUTION_BASELINE.md). README.md et STATUS.md sont des résumés; ils ne doivent pas contenir des états divergents. Les anciens comptes rendus sont historiques jusqu'à revalidation.
+Le journal d'exécution unique est [docs/EXECUTION_BASELINE.md](docs/EXECUTION_BASELINE.md). README.md et STATUS.md le résument.
 
-## Dépôt et contraintes
-- Dépôt : KioskoERP/Kiosko; branche main uniquement.
-- Pas de branche, PR, CI, déploiement ou dépense non autorisés.
-- Projet Supabase : fbdunsplvopdekniyfhx. Aucune mutation distante sans autorisation explicite.
-- Les prompts et cahiers des charges versionnés sont la source normative.
-
-## Base de départ
-- Structure Gradle déclarée : :app, :core:shared et six modules :apps:*.
-- Inspection statique des configurations Gradle déjà effectuée; compilation/tests non prouvés.
-- État Supabase antérieurement observé : migrations 0001–0007, RLS sur 10 tables; revalider lorsque nécessaire.
-- Conformité exhaustive des prompts/cahiers : à reconstruire depuis les documents normatifs.
+## État 0.1
+- Prompt source : `Prompt/Prompts_00_Socle_commun.pdf` dans le dépôt; texte source disponible dans l'archive fournie.
+- Cadrage documentaire livré : `docs/DECISIONS_TECHNIQUES_0.1.md`.
+- Rapport d'exécution : `docs/EXECUTION_0.1_CADRAGE_TECHNIQUE.md`.
+- Choix : Kotlin natif/Jetpack Compose, monorepo, noyau partagé, sept modules autonomes, identifiants Android existants conservés.
+- Version cible proposée : JDK 17, Gradle 9.6.0, AGP 9.5.0, Kotlin 2.4.21, SDK compile/target 36, minSdk 26.
+- Configuration existante non encore migrée : AGP 8.10.1, Kotlin 2.1.20, compile/target SDK 35, minSdk 26.
+- Aucun code/configuration, build, test, migration ou ressource distante modifiés à 0.1, conformément au prompt (cadrage sans code).
 
 ## Reprise
-1. Inventorier et lire les sources normatives.
-2. Établir les exigences et priorités de livraison dans le journal unique.
-3. Inspecter, corriger, tester et mettre à jour la preuve par lot.
-4. Terminer par un état bref : fait, preuve, échec/non exécuté, blocage.
+1. Obtenir les réponses aux questions de distribution, identifiants et minSdk consignées dans le document de décisions.
+2. Attendre l'accord écrit du porteur pour passer au prompt 0.2.
+3. Exécuter 0.2 : préparer le schéma/migrations/dictionnaire, sans appliquer les migrations.
+4. Après chaque action autorisée, corriger l'écart dans le même lot et actualiser le journal unique.
+
+## Contraintes
+- Dépôt `KioskoERP/Kiosko`, branche `main` uniquement.
+- Pas de branche/PR, CI, déploiement, dépense ou mutation Supabase sans autorisation explicite.
+- Aucun code avant l'accord requis par le prompt 0.1.
