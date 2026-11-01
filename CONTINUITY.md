@@ -31,6 +31,8 @@ Source unique : [docs/EXECUTION_BASELINE.md](docs/EXECUTION_BASELINE.md).
 - 33 tables sous RLS, 35 policies; 27 fonctions privées definer search_path vide; deux wrappers publics invoker.
 - Le bouton « J'ai payé » crée une déclaration et un audit, pas un paiement confirmé.
 - Huit scénarios SQL avec fixtures et ROLLBACK; migration préparée, non appliquée au projet distant.
+- Matrice locale : 15/15 tests réussis; contrôles statiques : 19/19 au vert.
+- Le statut d'envoi des notifications reste serveur; le client ne renseigne que read_at/action_done_at.
 - Ressources FR/EN avec 56 clés identiques chacune.
 
 ## Décisions de sécurité et de compatibilité
