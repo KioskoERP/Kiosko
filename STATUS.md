@@ -1,30 +1,25 @@
 # Kiosko — Statut courant
 
-Dernière mise à jour : 2026-11-01  
-Source d'état unique : [docs/EXECUTION_BASELINE.md](docs/EXECUTION_BASELINE.md).
+Mise à jour : 2026-11-01  
+Journal unique : [docs/EXECUTION_BASELINE.md](docs/EXECUTION_BASELINE.md).
 
-## Verdict global
-**NON VERT / conformité fonctionnelle non établie.** Le cadrage 0.1 est terminé sur le plan documentaire; la construction fonctionnelle du socle reste à exécuter prompt par prompt.
+## Prompt 0.1
+<badge>TERMINÉ</badge>
 
-## Étape 0.1 — terminée documentairement
 - Décisions techniques : [docs/DECISIONS_TECHNIQUES_0.1.md](docs/DECISIONS_TECHNIQUES_0.1.md).
-- Rapport de livraison : [docs/EXECUTION_0.1_CADRAGE_TECHNIQUE.md](docs/EXECUTION_0.1_CADRAGE_TECHNIQUE.md).
-- Kotlin natif/Compose et monorepo retenus; conventions, identifiants, bibliothèques/licences et matrice de versions décrits.
-- Code/configuration volontairement non modifiés : le prompt 0.1 interdit le code et exige un accord écrit avant le prompt 0.2.
+- Passation : [docs/PASSATION_0.1.md](docs/PASSATION_0.1.md).
+- Pile Kotlin/Compose, Room, WorkManager; monorepo et noyau partagé; sept applications; variantes de build; conventions; IDs; bibliothèques/licences; versionnement et distribution privée par APK sont définis.
+- Matrice cible : JDK 17, Gradle 9.6.0, AGP 9.5.0, Kotlin 2.4.21, compile/target SDK 36, min SDK 26.
 
-## Configuration réellement présente
-- AGP 8.10.1, Kotlin 2.1.20.
-- compileSdk/targetSdk 35; minSdk 26.
-- Projets Gradle : `:app`, `:core:shared` et six modules `:apps:*`.
-- Ces valeurs sont l'état existant, non la matrice cible proposée en 0.1.
-- Build, tests, installation sur appareil et fonctionnement SMS : non exécutés dans l'étape 0.1.
+## État du code
+- Configuration Gradle actuellement présente : AGP 8.10.1, Kotlin 2.1.20, compile/target SDK 35, min SDK 26.
+- Structure actuelle : `:app` (Kiosko), `:core:shared` et six modules `:apps:*`.
+- Les valeurs de configuration seront alignées sur la matrice de référence lors de l'étape d'implémentation Gradle.
+- Le build local et les tests Android ne font pas partie du livrable documentaire 0.1; ils seront réalisés dans les lots d'implémentation.
 
-## Points ouverts
-- Choisir le canal de distribution (Google Play, APK privé direct, ou les deux) pour préparer la conformité des permissions SMS.
-- Confirmer les identifiants Android existants et minSdk 26 avant publication.
-- Prompt 0.2 attend l'accord écrit; ses migrations devront rester non appliquées.
+## Prochaine étape
+Prompt 0.2 — schéma de données commun : migrations SQL préparées et relues, non appliquées; dictionnaire de données et structure locale `sync_queue`.
 
-## Contraintes
-- `main` uniquement; pas de branche/PR.
-- Pas de CI, déploiement, dépense ni mutation Supabase sans autorisation écrite spécifique.
-- Aucun résultat de build/test ou conformité fonctionnelle ne sera inventé.
+## Autorisations
+- Accord écrit requis pour commencer le prompt 0.2.
+- Accord écrit spécifique requis pour migration appliquée, mutation Supabase, CI, publication, déploiement ou dépense.
