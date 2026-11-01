@@ -41,7 +41,7 @@ Ce bouton **ne crée pas de paiement et ne confirme pas le règlement**.
 - 27 fonctions privées SECURITY DEFINER avec `search_path = ''`.
 - Deux wrappers RPC publics SECURITY INVOKER uniquement.
 - Privilèges par défaut des futurs objets publics et privés fermés; GRANT explicites seulement.
-- Les nouvelles fonctions et tables ne deviennent pas automatiquement exposées à la Data API.
+- Les nouvelles fonctions et tables ne deviennent pas automatiquement exposées à la Data API. Les clients peuvent marquer une notification lue/traitée, mais ne modifient pas son statut d'envoi.
 
 ## Contrôles livrés
 
