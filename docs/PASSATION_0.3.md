@@ -16,7 +16,7 @@
 - « J'ai payé » enregistre un claim et un événement d'audit, jamais un paiement confirmé.
 - Privilèges par défaut futurs fermés; GRANT explicites.
 - Tests de matrice locale : 15/15 réussis.
-- Revue statique de la migration : 16/16 contrôles au vert.
+- Revue statique de la migration : 19/19 contrôles au vert.
 - Huit scénarios PostgreSQL avec fixtures et ROLLBACK livrés.
 
 ## 2. Fichiers créés ou modifiés
