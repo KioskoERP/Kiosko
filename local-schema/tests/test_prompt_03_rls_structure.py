@@ -34,11 +34,11 @@ class Prompt03RlsContractTests(unittest.TestCase):
             "can_view_subscription", "can_open_payment_screen", "can_view_user",
         ):
             with self.subTest(function=name):
-                self.assertRegex(self.sql, rf"CREATE OR REPLACE FUNCTION private\\.{name}\\b")
+                self.assertRegex(self.sql, rf"CREATE OR REPLACE FUNCTION private\.{name}\b")
 
     def test_definer_functions_pin_empty_search_path(self):
         functions = re.findall(
-            r"CREATE OR REPLACE FUNCTION .*?\\n(.*?)(?=\\nAS \\$\\$)",
+            r"CREATE OR REPLACE FUNCTION .*?\n(.*?)(?=\nAS \$\$)",
             self.sql,
             flags=re.IGNORECASE | re.DOTALL,
         )
@@ -46,7 +46,7 @@ class Prompt03RlsContractTests(unittest.TestCase):
         for declaration in functions:
             with self.subTest(declaration=declaration[:100]):
                 self.assertIn("SECURITY DEFINER", declaration.upper())
-                self.assertRegex(declaration, r"SET search_path\\s*=\\s*''")
+                self.assertRegex(declaration, r"SET search_path\s*=\s*''")
 
     def test_authorization_does_not_use_user_editable_metadata(self):
         self.assertNotIn("raw_user_meta_data", self.sql)
@@ -87,7 +87,7 @@ class Prompt03RlsContractTests(unittest.TestCase):
             self.assertNotIn(forbidden, signature)
 
     def test_restricted_transaction_tables_have_no_direct_write_grants(self):
-        self.assertNotRegex(self.sql, r"GRANT (?:INSERT|UPDATE|DELETE|ALL)[^;]*ON public\\.(?:payments|payment_records|payment_matches)")
+        self.assertNotRegex(self.sql, r"GRANT (?:INSERT|UPDATE|DELETE|ALL)[^;]*ON public\.(?:payments|payment_records|payment_matches)")
         self.assertIn("REVOKE ALL ON TABLE", self.sql)
         self.assertIn("FROM anon, authenticated;", self.sql)
 
@@ -102,7 +102,7 @@ class Prompt03RlsContractTests(unittest.TestCase):
         )
         for name in names:
             with self.subTest(table=name):
-                self.assertRegex(self.sql, rf"ALTER TABLE public\\.{name} ENABLE ROW LEVEL SECURITY")
+                self.assertRegex(self.sql, rf"ALTER TABLE public\.{name} ENABLE ROW LEVEL SECURITY")
 
     def test_every_required_rls_scenario_has_sql_assertions_and_expected_notice(self):
         for scenario in range(1, 9):
