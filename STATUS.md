@@ -28,3 +28,9 @@ Revue du Prompt 0.2 contre les prompts/cahiers pertinents, correction des relati
 ## Contraintes permanentes
 - main uniquement; pas de branche/PR.
 - aucune CI, migration appliquée, déploiement ou dépense sans autorisation écrite.
+
+## Mesure corrective — comportement d'exécution
+- Règles codifiées dans `ASSISTANT_EXECUTION_RULES.md` à la racine.
+- Exigence : exécuter les actions autorisées, vérifier les résultats, distinguer faits/non-tests/blocages, et maintenir README/STATUS/CONTINUITY après chaque action.
+- Preuve initiale : commit `37b528e2cf37b5a52a92559e1fa7a80361d95e8b` (règles), puis commit `c80640f0d4f3b443d51283467230158488628f10` (README).
+- État : règle écrite dans le dépôt; son respect dans les futures tâches reste à démontrer par exécution et preuves, pas par déclaration.
