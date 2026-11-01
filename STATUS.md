@@ -2,6 +2,8 @@
 
 Dernière mise à jour : 2026-11-01
 
+**Règle permanente :** toute IA/intervenant doit consulter les prompts et cahiers des charges pertinents avant chaque réponse/action de projet et s’y conformer strictement. Après chaque réponse/action, actualiser `README.md`, `STATUS.md` et `CONTINUITY.md` sur `main`. Voir `CONTINUITY.md` pour la procédure complète.
+
 ## État actuel
 **Phase :** socle initial présent, conformité au prompt non encore auditée.
 
