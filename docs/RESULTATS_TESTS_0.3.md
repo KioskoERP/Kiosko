@@ -43,7 +43,10 @@ Contrôles réalisés sur le contenu relu depuis `main` :
 13. Écran de paiement réservé au parent/administrateur d'organisation/gérant affecté.
 14. Déclaration de paiement enregistrée comme claim et audit, sans créer de paiement.
 15. RPC admin renvoie des agrégats uniquement.
-16. Huit scénarios SQL présents avec ROLLBACK final.\n17. Clés FR/EN identiques (56 par ressource).\n18. Le statut d'envoi des notifications est modifiable uniquement par le serveur; le client ne peut renseigner que read_at/action_done_at.
+16. Huit scénarios SQL présents avec ROLLBACK final.
+17. Clés FR/EN identiques (56 par ressource).
+18. Le statut d'envoi des notifications est modifiable uniquement par le serveur; le client ne peut renseigner que read_at/action_done_at.
+19. Le fichier de contrat automatisé contient les assertions sur les RPC INVOKER, les privilèges par défaut, le rôle de récupération et la parité FR/EN.
 
 ## Intégration PostgreSQL
 
