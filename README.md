@@ -17,3 +17,6 @@ Livrables de conception ajoutés : trois migrations PostgreSQL ordonnées, sché
 - Aucune CI, migration appliquée, déploiement ou dépense sans accord écrit explicite.
 - Parser SMS et tests corpus reportés jusqu'à disponibilité d'un corpus anonymisé réel.
 - Ne pas déclarer une étape terminée avant revue et vérification.
+
+## Règles d'exécution
+Les règles obligatoires de travail de l'assistant sont définies dans [`ASSISTANT_EXECUTION_RULES.md`](ASSISTANT_EXECUTION_RULES.md) : exécution directe des tâches autorisées, contrôle par contradiction, vérification par preuve et mise à jour synchronisée des documents de suivi.
