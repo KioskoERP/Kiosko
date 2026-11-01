@@ -31,14 +31,14 @@ class Prompt03RlsContractTests(unittest.TestCase):
             "has_outlet_role", "is_org_member", "can_read_outlet", "can_write_outlet",
             "outlet_ids", "is_sales_or_partner", "has_valid_subscription",
             "can_access_transaction_scope", "can_write_transaction_scope",
-            "can_view_subscription", "can_open_payment_screen", "can_view_user",
+            "can_view_subscription", "can_open_payment_screen", "can_view_user", "has_valid_org_app",
         ):
             with self.subTest(function=name):
                 self.assertRegex(self.sql, rf"CREATE OR REPLACE FUNCTION private\.{name}\b")
 
     def test_definer_functions_pin_empty_search_path(self):
         functions = re.findall(
-            r"CREATE OR REPLACE FUNCTION .*?\n(.*?)(?=\nAS \$\$)",
+            r"CREATE OR REPLACE FUNCTION .*?\n(.*?)(?=\nAS \$[A-Za-z_0-9]*\$)",
             self.sql,
             flags=re.IGNORECASE | re.DOTALL,
         )
@@ -77,6 +77,28 @@ class Prompt03RlsContractTests(unittest.TestCase):
         self.assertIn("INSERT INTO public.payment_claims", self.sql)
         self.assertNotIn("INSERT INTO public.payments", self.sql)
         self.assertIn("Payment screen access denied", self.sql)
+
+    def test_public_rpc_wrappers_are_invoker_and_privileged_logic_is_private(self):
+        public_ack = self.sql.split("CREATE OR REPLACE FUNCTION public.acknowledge_payment", 1)[1]
+        public_ack = public_ack.split("REVOKE ALL ON FUNCTION public.acknowledge_payment", 1)[0]
+        self.assertIn("SECURITY INVOKER", public_ack.upper())
+        self.assertNotIn("SECURITY DEFINER", public_ack.upper())
+
+        private_ack = self.sql.split("CREATE OR REPLACE FUNCTION private.acknowledge_payment", 1)[1]
+        private_ack = private_ack.split("REVOKE ALL ON FUNCTION private.acknowledge_payment", 1)[0]
+        self.assertIn("SECURITY DEFINER", private_ack.upper())
+        self.assertIn("SET search_path = ''", private_ack)
+
+        public_admin = self.sql.split("CREATE OR REPLACE FUNCTION public.admin_subscription_summary", 1)[1]
+        public_admin = public_admin.split("REVOKE ALL ON FUNCTION public.admin_subscription_summary", 1)[0]
+        self.assertIn("SECURITY INVOKER", public_admin.upper())
+        self.assertNotIn("SECURITY DEFINER", public_admin.upper())
+
+    def test_payment_acknowledgement_is_audited_without_creating_payment(self):
+        self.assertIn("SET payment_acknowledged_at = now()", self.sql)
+        self.assertIn("'payment.acknowledged'", self.sql)
+        self.assertIn("INSERT INTO public.payment_claims", self.sql)
+        self.assertNotIn("INSERT INTO public.payments", self.sql)
 
     def test_admin_rpc_returns_only_aggregate_columns(self):
         signature = self.sql.split("CREATE OR REPLACE FUNCTION public.admin_subscription_summary()", 1)[1]
