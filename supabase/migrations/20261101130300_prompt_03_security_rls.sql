@@ -239,16 +239,6 @@ AS $$
     );
 $$;
 
-CREATE OR REPLACE FUNCTION private.can_read_org(p_organization_id uuid)
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-  SELECT (SELECT private.is_org_member(p_organization_id));
-$$;
-
 CREATE OR REPLACE FUNCTION private.can_read_outlet(
   p_organization_id uuid,
   p_outlet_id uuid
@@ -370,6 +360,9 @@ AS $$
       JOIN public.plans AS pl ON pl.id = s.plan_id
       WHERE s.organization_id = p_organization_id
         AND s.app::text = p_app_code
+        AND s.deleted_at IS NULL
+        AND pl.active = true
+        AND pl.deleted_at IS NULL
         AND s.starts_at <= now()
         AND (
           (
@@ -429,6 +422,28 @@ AS $$
     AND (SELECT private.has_valid_subscription(p_organization_id, p_app_code, p_outlet_id));
 $$;
 
+CREATE OR REPLACE FUNCTION private.has_valid_org_app(
+  p_organization_id uuid,
+  p_app_code text DEFAULT NULL
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT p_organization_id IS NOT NULL
+    AND EXISTS (
+      SELECT 1
+      FROM public.subscriptions AS s
+      WHERE s.organization_id = p_organization_id
+        AND (p_app_code IS NULL OR s.app::text = p_app_code)
+        AND (SELECT private.can_access_transaction_scope(
+          s.organization_id, s.app::text, s.outlet_id
+        ))
+    );
+$$;
+
 CREATE OR REPLACE FUNCTION private.can_view_subscription(
   p_organization_id uuid,
   p_outlet_id uuid
@@ -473,6 +488,28 @@ AS $$
     AND p_app_code IS NOT NULL;
 $$;
 
+CREATE OR REPLACE FUNCTION private.can_read_org(p_organization_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT (SELECT private.is_org_member(p_organization_id))
+    AND (
+      (SELECT private.has_valid_org_app(p_organization_id, NULL::text))
+      OR EXISTS (
+        SELECT 1
+        FROM public.subscriptions AS s
+        WHERE s.organization_id = p_organization_id
+          AND s.app IS NOT NULL
+          AND (SELECT private.can_open_payment_screen(
+            s.organization_id, s.app::text, s.outlet_id
+          ))
+      )
+    );
+$$;
+
 CREATE OR REPLACE FUNCTION private.can_view_user(
   p_target_user_id uuid,
   p_organization_id uuid,
@@ -506,6 +543,14 @@ AS $$
           AND target_ur.outlet_id = p_outlet_id
           AND target_ur.revoked_at IS NULL
           AND target_role.code NOT IN ('owner','mother_account','org_admin','platform_admin')
+      )
+      AND NOT EXISTS (
+        SELECT 1
+        FROM public.user_roles AS privileged_ur
+        JOIN public.roles AS privileged_role ON privileged_role.id = privileged_ur.role_id
+        WHERE privileged_ur.user_id = p_target_user_id
+          AND privileged_ur.revoked_at IS NULL
+          AND privileged_role.code IN ('owner','mother_account','org_admin','platform_admin')
       );
 $$;
 
@@ -697,6 +742,7 @@ REVOKE ALL ON FUNCTION private.outlet_ids(uuid) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION private.is_sales_or_partner() FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION private.has_valid_subscription(uuid,text,uuid) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION private.can_access_transaction_scope(uuid,text,uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION private.has_valid_org_app(uuid,text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION private.can_write_transaction_scope(uuid,text,uuid) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION private.can_view_subscription(uuid,uuid) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION private.can_open_payment_screen(uuid,text,uuid) FROM PUBLIC, anon;
@@ -722,6 +768,7 @@ GRANT EXECUTE ON FUNCTION private.outlet_ids(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION private.is_sales_or_partner() TO authenticated;
 GRANT EXECUTE ON FUNCTION private.has_valid_subscription(uuid,text,uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION private.can_access_transaction_scope(uuid,text,uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION private.has_valid_org_app(uuid,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION private.can_write_transaction_scope(uuid,text,uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION private.can_view_subscription(uuid,uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION private.can_open_payment_screen(uuid,text,uuid) TO authenticated;
@@ -831,9 +878,12 @@ CREATE POLICY organization_members_select_self_or_parent
   ON public.organization_members FOR SELECT TO authenticated
   USING (
     user_id = (SELECT auth.uid())
-    OR (SELECT private.has_org_role(
-      organization_id, ARRAY['owner','mother_account','org_admin']::text[]
-    ))
+    OR (
+      (SELECT private.has_valid_org_app(organization_id, NULL::text))
+      AND (SELECT private.has_org_role(
+        organization_id, ARRAY['owner','mother_account','org_admin']::text[]
+      ))
+    )
   );
 
 CREATE POLICY app_installations_select_active_or_payment_scope
@@ -856,7 +906,21 @@ CREATE POLICY profiles_update_self
 
 CREATE POLICY outlets_select_assigned_scope
   ON public.outlets FOR SELECT TO authenticated
-  USING ((SELECT private.can_read_outlet(organization_id, id)));
+  USING (
+    (SELECT private.can_read_outlet(organization_id, id))
+    AND (
+      (SELECT private.has_valid_org_app(organization_id, NULL::text))
+      OR EXISTS (
+        SELECT 1
+        FROM public.subscriptions AS s
+        WHERE s.organization_id = outlets.organization_id
+          AND s.outlet_id = outlets.id
+          AND (SELECT private.can_open_payment_screen(
+            s.organization_id, s.app::text, s.outlet_id
+          ))
+      )
+    )
+  );
 
 CREATE POLICY users_select_self_or_visible_team
   ON public.users FOR SELECT TO authenticated
@@ -866,6 +930,7 @@ CREATE POLICY users_select_self_or_visible_team
       SELECT 1 FROM public.user_roles AS ur
       WHERE ur.user_id = users.id
         AND ur.revoked_at IS NULL
+        AND (SELECT private.has_valid_org_app(ur.organization_id, NULL::text))
         AND (SELECT private.can_view_user(ur.user_id, ur.organization_id, ur.outlet_id))
     )
   );
@@ -879,7 +944,7 @@ CREATE POLICY user_roles_select_self_or_visible_team
   USING (
     user_id = (SELECT private.current_user_record_id())
     OR (
-      (SELECT private.user_has_active_app(NULL::text))
+      (SELECT private.has_valid_org_app(organization_id, NULL::text))
       AND (SELECT private.can_view_user(user_id, organization_id, outlet_id))
     )
   );
@@ -894,7 +959,10 @@ CREATE POLICY clients_select_assigned_scope
 
 CREATE POLICY client_outlets_select_assigned_scope
   ON public.client_outlets FOR SELECT TO authenticated
-  USING ((SELECT private.can_read_outlet(organization_id, outlet_id)));
+  USING (
+    (SELECT private.can_read_outlet(organization_id, outlet_id))
+    AND (SELECT private.has_valid_org_app(organization_id, NULL::text))
+  );
 CREATE POLICY client_outlets_insert_parent_only
   ON public.client_outlets FOR INSERT TO authenticated
   WITH CHECK (
@@ -992,11 +1060,15 @@ CREATE POLICY notification_preferences_delete_own
 
 CREATE POLICY audit_events_select_parent_only
   ON public.audit_events FOR SELECT TO authenticated
-  USING ((SELECT private.can_read_audit_org(organization_id)));
+  USING (
+    (SELECT private.has_valid_org_app(organization_id, NULL::text))
+    AND (SELECT private.can_read_audit_org(organization_id))
+  );
 CREATE POLICY audit_log_select_parent_only
   ON public.audit_log FOR SELECT TO authenticated
   USING (
     organization_id IS NOT NULL
+    AND (SELECT private.has_valid_org_app(organization_id, NULL::text))
     AND (SELECT private.can_read_audit_org(organization_id))
   );
 
