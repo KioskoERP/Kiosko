@@ -8,7 +8,7 @@
 - Modèle notifications, préférences, audit, versions APK, règles parser, support et sauvegardes livré.
 - File locale SQLite/Room sync_queue livrée avec idempotence, bail de traitement, retry, conflit et dead-letter.
 - Dictionnaire complet et ressources FR/EN livrés.
-- 14 tests locaux sur 14 réussis.
+- 14 tests locaux sur 14 réussis; résultats : docs/RESULTATS_TESTS_0.2.md.
 - Script de contrat PostgreSQL livré pour la recette SQL locale.
 - Historique existant et colonnes legacy conservés.
 
