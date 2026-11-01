@@ -1,34 +1,37 @@
-# Audit de conformité — Prompts 0–1 / Kiosko
+# Audit du code — Prompts 0–1 / Kiosko
 
-**Audit révisé le 2026-11-01.** Ce document décrit le code présent, non une conformité globale. Le cadrage et les décisions du prompt 0.1 sont dans [docs/DECISIONS_TECHNIQUES_0.1.md](DECISIONS_TECHNIQUES_0.1.md); le journal courant est [docs/EXECUTION_BASELINE.md](EXECUTION_BASELINE.md).
+Mise à jour : 2026-11-01  
+Le présent document décrit l'architecture et les fichiers observés. Le résultat documentaire de 0.1 est [docs/DECISIONS_TECHNIQUES_0.1.md](DECISIONS_TECHNIQUES_0.1.md).
 
-## État corrigé du dépôt
-
-| Sujet | Preuve actuelle | Statut |
+## Architecture Gradle actuelle
+| Module | Type | `applicationId` / namespace |
 |---|---|---|
-| Pile native | AGP Android + Kotlin + Compose dans les configurations Gradle | Présent statiquement |
-| Structure monorepo | `settings.gradle.kts` : `:app`, `:core:shared`, `:apps:bootik`, `:apps:zipple`, `:apps:naxa-services`, `:apps:cotiz`, `:apps:loyable`, `:apps:naxa-hotel` | Huit projets : sept applications et un noyau partagé déclarés |
-| Identifiants | `com.naxa.kiosko`, `com.naxa.bootik`, `com.naxa.zipple`, `com.naxa.services`, `com.naxa.cotiz`, `com.naxa.loyable`, `com.naxa.hotel` | Sept IDs distincts présents |
-| Socle partagé | `core/shared/src/main/java/com/naxa/core/ProductApp.kt` contient les sept codes métier | Partiellement présent; domaine partagé à construire |
-| Versionnement | AGP 8.10.1, Kotlin 2.1.20; compile/target SDK 35; min SDK 26 | Configuration existante; matrice cible 0.1 non appliquée |
-| FR/EN | Ressources de langue repérées dans le module Kiosko | Couverture complète des sept apps non établie |
-| Hors connexion | Aucun moteur complet Room/outbox/synchronisation n'est démontré par le starter observé | À construire dans les prompts dédiés |
-| SMS / OTP | Aucun récepteur/parser SMS fonctionnel observé dans le code Android consulté | À construire; accès SMS soumis à autorisation Android/Play |
-| Build Android | Aucune sortie de build conservée dans cette passe | Non exécuté / non prouvé |
+| `:app` | Application Kiosko | `com.naxa.kiosko` |
+| `:core:shared` | Bibliothèque Android commune | namespace `com.naxa.core` |
+| `:apps:bootik` | Application Bootik | `com.naxa.bootik` |
+| `:apps:zipple` | Application Zipple | `com.naxa.zipple` |
+| `:apps:naxa-services` | Application NAXA Services | `com.naxa.services` |
+| `:apps:cotiz` | Application CotiZ | `com.naxa.cotiz` |
+| `:apps:loyable` | Application Loyable | `com.naxa.loyable` |
+| `:apps:naxa-hotel` | Application NAXA Hotel | `com.naxa.hotel` |
 
-## Corrections d'assertions antérieures
+## Configuration actuelle et cible décidée
+- Actuel : AGP 8.10.1, Kotlin 2.1.20, compile/target SDK 35, min SDK 26.
+- Cible cadrée : JDK 17, Gradle 9.6.0, AGP 9.5.0, Kotlin 2.4.21, compile/target SDK 36, min SDK 26.
+- Distribution : APK privés directs, signés par application.
+- Convention cible : Kiosko rejoint les six autres sous `:apps:kiosko`.
 
-- L'ancien rapport affirmait que `settings.gradle.kts` n'incluait que `:app`; c'était incorrect. Il déclare `:app`, `:core:shared` et six modules `:apps:*`.
-- L'ancien rapport affirmait que l'identifiant Kiosko était `com.kiosko`; c'était incorrect. L'identifiant actuel est `com.naxa.kiosko`.
-- La famille de sept modules APK est donc déjà déclarée dans Gradle. L'asymétrie restante est le nom `:app` pour Kiosko alors que les six autres sont sous `:apps:*`; la cible uniforme est définie dans le document 0.1.
+## Couverture du prompt 0.1
+Le document de décisions fournit la comparaison des piles, le choix monorepo, la structure et les saveurs, les conventions de nommage et d'internationalisation, les thèmes, la gestion d'erreurs et de journaux, les versions, les sept identifiants et les bibliothèques avec licences.
 
-## Portée exacte de 0.1
+## Fichiers de référence
+- `settings.gradle.kts`
+- `build.gradle.kts`
+- `gradle.properties`
+- `app/build.gradle.kts`
+- `core/shared/build.gradle.kts`
+- `apps/*/build.gradle.kts`
+- `core/shared/src/main/java/com/naxa/core/ProductApp.kt`
 
-Le prompt 0.1 demandait un cadrage sans code. Le livrable documentaire a été exécuté dans `docs/DECISIONS_TECHNIQUES_0.1.md`. L'absence de moteur métier, de parseur SMS, de base Room complète ou de build réussi n'annule pas ce livrable; ces tâches seront exécutées sous les prompts correspondants après leurs autorisations.
-
-## Suite autorisée après accord
-1. Prompt 0.2 : schéma commun et migrations SQL préparées mais non appliquées.
-2. Étapes de code : harmonisation des modules, centralisation versions, build local et tests.
-3. Prompts dédiés : RLS/isolement multi-tenant, offline/sync, SMS/OTP, puis verticales applicatives.
-
-Aucune CI, migration appliquée, mutation distante Supabase ni aucun déploiement dans cet audit.
+## Suite
+Le prompt 0.2 décrit et prépare le schéma PostgreSQL commun, les migrations non appliquées, le dictionnaire et `sync_queue`.
