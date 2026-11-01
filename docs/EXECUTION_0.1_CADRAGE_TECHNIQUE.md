@@ -6,7 +6,7 @@ Périmètre strict : prompt commun 0.1 uniquement.
 
 ## Résultat
 
-<badge>TERMINÉ — LIVRABLE DOCUMENTAIRE</badge>
+**TERMINÉ — LIVRABLE DOCUMENTAIRE.**
 
 Le livrable complet est [docs/DECISIONS_TECHNIQUES_0.1.md](DECISIONS_TECHNIQUES_0.1.md). Il répond aux six travaux du prompt 0.1 :
 1. Comparaison Kotlin natif / Flutter / Capacitor et recommandation Kotlin natif.
