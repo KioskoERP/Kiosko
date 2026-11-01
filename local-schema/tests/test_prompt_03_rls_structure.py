@@ -1,0 +1,124 @@
+"""Static contract checks for Prompt 0.3 security/RLS migrations and scenarios.
+
+These checks are intentionally local and do not mutate Supabase. The full
+PostgreSQL RLS scenario suite is supabase/tests/2026110113_prompt_03_rls_scenarios.sql.
+"""
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+MIGRATION = ROOT / "supabase" / "migrations" / "20261101130300_prompt_03_security_rls.sql"
+SCENARIOS = ROOT / "supabase" / "tests" / "2026110113_prompt_03_rls_scenarios.sql"
+
+
+class Prompt03RlsContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.sql = MIGRATION.read_text(encoding="utf-8")
+        cls.scenarios = SCENARIOS.read_text(encoding="utf-8")
+
+    def test_migration_is_additive_and_prepared_only(self):
+        self.assertIn("PREPARED ONLY", self.sql)
+        self.assertIn("DEPENDS ON Prompt 0.2", self.sql)
+        self.assertTrue(self.sql.lstrip().startswith("--"))
+        self.assertIn("BEGIN;", self.sql)
+        self.assertIn("COMMIT;", self.sql)
+
+    def test_required_helpers_exist(self):
+        for name in (
+            "current_user_record_id", "has_global_role", "is_admin", "has_org_role",
+            "has_outlet_role", "is_org_member", "can_read_outlet", "can_write_outlet",
+            "outlet_ids", "is_sales_or_partner", "has_valid_subscription",
+            "can_access_transaction_scope", "can_write_transaction_scope",
+            "can_view_subscription", "can_open_payment_screen", "can_view_user",
+        ):
+            with self.subTest(function=name):
+                self.assertRegex(self.sql, rf"CREATE OR REPLACE FUNCTION private\\.{name}\\b")
+
+    def test_definer_functions_pin_empty_search_path(self):
+        functions = re.findall(
+            r"CREATE OR REPLACE FUNCTION .*?\\n(.*?)(?=\\nAS \\$\\$)",
+            self.sql,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        self.assertGreaterEqual(len(functions), 20)
+        for declaration in functions:
+            with self.subTest(declaration=declaration[:100]):
+                self.assertIn("SECURITY DEFINER", declaration.upper())
+                self.assertRegex(declaration, r"SET search_path\\s*=\\s*''")
+
+    def test_authorization_does_not_use_user_editable_metadata(self):
+        self.assertNotIn("raw_user_meta_data", self.sql)
+        self.assertNotIn("user_metadata", self.sql)
+
+    def test_manager_scope_is_outlet_exact_and_parent_scope_is_org_wide(self):
+        self.assertIn("ur.outlet_id = p_outlet_id", self.sql)
+        self.assertIn("ARRAY['owner','mother_account','org_admin']", self.sql)
+        self.assertIn("ARRAY['manager','operator','viewer']", self.sql)
+        self.assertIn("FOREIGN KEY (organization_id, outlet_id)", self.sql)
+
+    def test_platform_admin_sales_and_partner_are_denied_transaction_rows(self):
+        fn = self.sql.split("CREATE OR REPLACE FUNCTION private.can_access_transaction_scope", 1)[1]
+        fn = fn.split("$$;", 1)[0]
+        self.assertIn("NOT (SELECT private.is_admin())", fn)
+        self.assertIn("NOT (SELECT private.is_sales_or_partner())", fn)
+        self.assertIn("'sales_rep','partner'", self.sql)
+
+    def test_subscription_grace_is_configurable_and_enforced(self):
+        self.assertIn("ADD COLUMN IF NOT EXISTS grace_days", self.sql)
+        self.assertIn("s.expires_at + make_interval(days => COALESCE(s.grace_days, pl.grace_days, 0)) >= now()", self.sql)
+        self.assertIn("s.status = 'past_due'", self.sql)
+        self.assertIn("s.expires_at IS NOT NULL", self.sql)
+
+    def test_payment_screen_exception_is_separate_from_app_data(self):
+        self.assertIn("private.can_open_payment_screen", self.sql)
+        self.assertIn("public.acknowledge_payment", self.sql)
+        self.assertIn("INSERT INTO public.payment_claims", self.sql)
+        self.assertNotIn("INSERT INTO public.payments", self.sql)
+        self.assertIn("Payment screen access denied", self.sql)
+
+    def test_admin_rpc_returns_only_aggregate_columns(self):
+        signature = self.sql.split("CREATE OR REPLACE FUNCTION public.admin_subscription_summary()", 1)[1]
+        signature = signature.split("LANGUAGE plpgsql", 1)[0]
+        for field in ("app_code", "subscription_status", "subscription_count", "matched_payment_count", "matched_amount_xaf"):
+            self.assertIn(field, signature)
+        for forbidden in ("payment_id", "client_id", "organization_id", "provider_reference"):
+            self.assertNotIn(forbidden, signature)
+
+    def test_restricted_transaction_tables_have_no_direct_write_grants(self):
+        self.assertNotRegex(self.sql, r"GRANT (?:INSERT|UPDATE|DELETE|ALL)[^;]*ON public\\.(?:payments|payment_records|payment_matches)")
+        self.assertIn("REVOKE ALL ON TABLE", self.sql)
+        self.assertIn("FROM anon, authenticated;", self.sql)
+
+    def test_all_managed_tables_have_rls_enabled(self):
+        names = (
+            "organizations", "profiles", "organization_members", "app_installations", "audit_events",
+            "payment_records", "plans", "subscriptions", "localized_content", "sync_receipts",
+            "outlets", "users", "roles", "user_roles", "devices", "clients", "client_apps",
+            "sales_reps", "partners", "payments", "payment_matches", "promo_codes", "referrals",
+            "partner_commissions", "notifications", "notification_preferences", "audit_log",
+            "app_versions", "parser_rules", "support_tickets", "backups", "client_outlets", "payment_claims",
+        )
+        for name in names:
+            with self.subTest(table=name):
+                self.assertRegex(self.sql, rf"ALTER TABLE public\\.{name} ENABLE ROW LEVEL SECURITY")
+
+    def test_every_required_rls_scenario_has_sql_assertions_and_expected_notice(self):
+        for scenario in range(1, 9):
+            with self.subTest(scenario=scenario):
+                self.assertIn(f"PASS {scenario}", self.scenarios)
+        for phrase in (
+            "mother account", "manager", "no cross-tenant", "platform admin",
+            "sales representative", "partner", "grace period", "J'ai payé",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), self.scenarios.lower())
+
+    def test_test_script_rolls_back_all_fixtures(self):
+        self.assertTrue(self.scenarios.rstrip().endswith("ROLLBACK;"))
+        self.assertIn("disposable local Supabase", self.scenarios)
+
+
+if __name__ == "__main__":
+    unittest.main()
