@@ -17,7 +17,7 @@ Les tables historiques organizations, profiles, organization_members, app_instal
 5. payment_matches rend transaction_id et payment_id uniques pour bloquer un double rapprochement, y compris lors d'accès concurrents.
 6. plans.price_xaf est synchronisé avec price_minor; subscriptions.expires_at est synchronisé avec ends_at pour la compatibilité historique.
 7. audit_log est append-only; un trigger refuse UPDATE et DELETE.
-8. Toutes les nouvelles tables ont RLS activée et les privilèges de table sont explicitement retirés à anon et authenticated jusqu'aux GRANT précis du Prompt 0.3.
+8. Toutes les nouvelles tables ont RLS activée et les privilèges de table sont explicitement retirés à anon et authenticated jusqu'aux GRANT précis du Prompt 0.3. L'exposition de la Data API est distincte des privilèges et policies et sera vérifiée au Prompt 0.3.
 9. sync_queue est un schéma SQLite distinct de PostgreSQL, avec idempotence, bail, retry, conflit et dead-letter.
 10. Les montants sont des bigint XAF; les taux sont numeric, jamais float.
 11. Les clés de traduction FR/EN sont livrées dans les ressources XML du module partagé.
