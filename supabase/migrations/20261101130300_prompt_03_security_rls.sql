@@ -515,7 +515,7 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
-AS $$
+AS $
   SELECT EXISTS (
     SELECT 1
     FROM public.clients AS c
@@ -527,6 +527,18 @@ AS $$
           AND (SELECT private.has_org_role(
             c.organization_id, ARRAY['owner','mother_account','org_admin']::text[]
           ))
+          AND (
+            (SELECT private.user_has_active_app(NULL::text))
+            OR EXISTS (
+              SELECT 1
+              FROM public.subscriptions AS s
+              WHERE s.client_id = c.id
+                AND s.organization_id = c.organization_id
+                AND (SELECT private.can_open_payment_screen(
+                  s.organization_id, s.app::text, s.outlet_id
+                ))
+            )
+          )
         )
         OR EXISTS (
           SELECT 1
@@ -534,10 +546,23 @@ AS $$
           WHERE co.client_id = c.id
             AND co.organization_id = c.organization_id
             AND (SELECT private.can_read_outlet(co.organization_id, co.outlet_id))
+            AND (
+              (SELECT private.user_has_active_app(NULL::text))
+              OR EXISTS (
+                SELECT 1
+                FROM public.subscriptions AS s
+                WHERE s.client_id = c.id
+                  AND s.organization_id = c.organization_id
+                  AND s.outlet_id = co.outlet_id
+                  AND (SELECT private.can_open_payment_screen(
+                    s.organization_id, s.app::text, s.outlet_id
+                  ))
+              )
+            )
         )
       )
   );
-$$;
+$;
 
 CREATE OR REPLACE FUNCTION private.owns_device(p_device_id text)
 RETURNS boolean
@@ -852,7 +877,10 @@ CREATE POLICY user_roles_select_self_or_visible_team
   ON public.user_roles FOR SELECT TO authenticated
   USING (
     user_id = (SELECT private.current_user_record_id())
-    OR (SELECT private.can_view_user(user_id, organization_id, outlet_id))
+    OR (
+      (SELECT private.user_has_active_app(NULL::text))
+      AND (SELECT private.can_view_user(user_id, organization_id, outlet_id))
+    )
   );
 
 CREATE POLICY devices_select_own
