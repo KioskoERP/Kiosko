@@ -20,7 +20,7 @@ Source unique : [docs/EXECUTION_BASELINE.md](docs/EXECUTION_BASELINE.md).
 - Tables étendues : organizations, plans, subscriptions.
 - File locale SQLite : local-schema/sync_queue.sql.
 - Ressources FR/EN dans core/shared/src/main/res/values et values-en.
-- Tests locaux : 14/14 passés.
+- Tests locaux : 15/15 passés.
 - Script de contrat PostgreSQL : supabase/tests/2026110113_prompt_02_schema_contract.sql.
 - Les migrations 0.2 sont préparées dans GitHub, non appliquées à Supabase.
 
