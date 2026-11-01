@@ -1,66 +1,73 @@
-# Décisions techniques — Prompt commun 0.1
+# Décisions techniques — Socle commun Kiosko — Prompt 0.1
 
-Date : 2026-11-01  
-Source normative : `Prompt/Prompts_00_Socle_commun.pdf` dans le dépôt et copie texte `Prompts_00_Socle_commun.txt` de l'archive fournie.  
-Périmètre : exclusivement le prompt 0.1. Ce document définit la pile, l'architecture et les conventions. Il ne crée aucun code, aucune migration et aucune configuration exécutable.
+**Version :** 1.0  
+**Date :** 1 novembre 2026  
+**Source :** `Prompt/Prompts_00_Socle_commun.pdf` et sa version texte `Prompts_00_Socle_commun.txt`.  
+**Distribution retenue :** APK privés distribués directement aux clients, hors boutique d'applications publique.
 
-## 1. Choix de pile : Android natif Kotlin
+## Décision 1 — Pile mobile unique
 
-**Décision : Kotlin natif, AndroidX et Jetpack Compose.**
+**Choix : Android natif Kotlin, Jetpack Compose, Room et WorkManager.**
 
-Comparaison :
+Comparaison demandée, centrée sur la réception de SMS en arrière-plan et les téléphones d'entrée de gamme :
 
-| Critère | Android natif Kotlin | Flutter | Capacitor |
-|---|---|---|---|
-| Accès aux SMS | API Android directe : `SMS_RECEIVED_ACTION`, `BroadcastReceiver`, permission `RECEIVE_SMS` | Passe par un plugin qui doit implémenter le même récepteur Android | Passe par un plugin natif et un pont JavaScript |
-| Travail persistant | Room et WorkManager intégrés à l'écosystème Android | Plugins/liaisons nécessaires pour Room/SQLite et WorkManager | Plugins natifs et pont JS nécessaires |
-| Contrôle Android | Contrôle direct des permissions, services, cycle de vie et stockage | Bon contrôle possible, mais code natif/plugin requis pour les cas sensibles | Dépendance plus forte à la disponibilité et à la maintenance des plugins |
-| Interface multi-écrans | Compose natif, cohérent avec Android | Très bon moteur d'interface multiplateforme | Interface Web dans WebView |
-| Hors connexion | Room natif; pas de pont entre UI et stockage | Possible, mais nécessite des plugins natifs stables | Possible, mais stockage et tâches de fond dépendent des plugins |
-| Limites | Android uniquement; code Kotlin spécialisé | Plugins critiques à auditer et maintenir; une partie SMS reste native | WebView et pont plugin ajoutent complexité et risque de performance sur appareils modestes |
+1. Kotlin natif utilise directement `Telephony.Sms.Intents.SMS_RECEIVED_ACTION` et le récepteur Android, sans pont de plugin.
+2. Le récepteur traite l'événement immédiatement et de façon courte; il confie le travail durable à WorkManager.
+3. Room fournit une base locale transactionnelle; les écrans et règles métier peuvent fonctionner sans réseau.
+4. AndroidX, Kotlin et Compose sont gratuits et leurs composants sont disponibles sous licences libres adaptées à une application commerciale.
+5. Sur les appareils modestes, le code natif évite le coût d'un moteur d'interface supplémentaire et limite les couches d'exécution.
+6. Flutter peut fournir une excellente interface, mais la réception SMS et le travail persistant exigent toujours des plugins natifs Android.
+7. Capacitor repose sur une WebView; l'accès SMS et les tâches de fond passent également par des plugins natifs.
+8. Dans Flutter comme dans Capacitor, les cas critiques dépendent de la qualité, de la maintenance et de la compatibilité du plugin avec la version Android du téléphone.
+9. Kotlin permet de contrôler directement les permissions, le cycle de vie du récepteur, la base locale et la reprise des travaux.
+10. **Conclusion : Kotlin natif est retenu**, car le chemin critique SMS et le stockage hors ligne sont des fonctions Android centrales; les sept applications peuvent partager les mêmes composants et services Kotlin.
 
-**Pourquoi Kotlin natif :** la contrainte déterminante est la réception et le traitement local d'événements SMS, puis la persistance et la reprise de travaux même après fermeture/redémarrage. Le code natif donne un accès direct aux API Android et évite de faire dépendre cette partie d'un plugin tiers. Flutter et Capacitor peuvent techniquement le faire, mais le chemin critique SMS resterait du code Android natif derrière un pont. Kotlin + Compose permet en outre de partager les composants et la logique entre les sept applications sans imposer une interface WebView.
+Le récepteur déclarera la permission Android `RECEIVE_SMS`. Il ne sera ajouté qu'aux produits qui exploitent effectivement les SMS. Le traitement des PIN/OTP suit la règle de sécurité du projet : aucun PIN/OTP n'est lu, conservé, transmis ou affiché; un message qui en contient est ignoré. Cette règle est une exigence fonctionnelle et de confidentialité du projet.
 
-**Limite importante :** le natif ne garantit pas à lui seul une exécution permanente. Android et certains constructeurs appliquent des restrictions d'arrière-plan et de batterie. Le récepteur doit faire le minimum, enregistrer un événement minimal et déléguer le traitement durable à WorkManager; la réception et la reprise seront validées sur les appareils cibles lors des prompts d'implémentation. Android recommande WorkManager pour les tâches persistantes, mais précise qu'il ne remplace pas les mécanismes d'exécution immédiate.
+## Décision 2 — Organisation du dépôt
 
-## 2. Choix d'organisation : monorepo
+**Choix : monorepo unique, avec un noyau partagé et sept applications autonomes.**
 
-**Décision : un seul dépôt Git, sept modules d'application indépendants et un socle partagé.**
+| Option | Avantages | Limites |
+|---|---|---|
+| Monorepo | Une seule passation; partage des fonctions communes; cohérence des versions; corrections transversales; tests communs; évolution coordonnée du backend et des clients. | Dépôt plus volumineux; discipline de modularité nécessaire; une modification du noyau demande des tests de non-régression sur les sept applications. |
+| Dépôts séparés | Cycle de publication indépendant; séparation forte des équipes et droits; historiques plus ciblés. | Duplication des corrections; dérive des versions; synchronisation plus difficile des contrats; sept dépôts à maintenir pour un seul socle fonctionnel. |
 
-Structure cible :
+### Structure cible
 
 ```text
 Kiosko/
-  apps/
-    kiosko/
-    bootik/
-    zipple/
-    naxa-services/
-    cotiz/
-    loyable/
-    naxa-hotel/
-  core/
-    shared/
-  supabase/
-  docs/
+├── apps/
+│   ├── kiosko/
+│   ├── bootik/
+│   ├── zipple/
+│   ├── naxa-services/
+│   ├── cotiz/
+│   ├── loyable/
+│   └── naxa-hotel/
+├── core/
+│   └── shared/
+├── supabase/
+├── docs/
+└── gradle/
 ```
 
-- Chaque dossier `apps/*` produit son APK, possède son identifiant d'application, son icône, ses textes et son thème.
-- `core/shared` contient les composants communs réellement réutilisables : conventions, services Android partagés, composants UI, localisation et contrats de domaine.
-- Les applications ne dépendent jamais les unes des autres; elles dépendent du socle commun.
-- Les versions et les changements du socle sont suivis dans le même dépôt; un correctif commun peut être relu pour les sept applications.
-- Les variantes Gradle proposées sont `dev` et `prod` dans une dimension d'environnement, avec les types de build `debug` et `release`. Une variante par produit n'est pas nécessaire puisque chaque produit est déjà un module distinct.
-- Limites : dépôt plus volumineux et nécessité de maîtriser les dépendances entre modules; les APK et numéros de version restent indépendants.
+Chaque module `apps/*` génère son propre APK, son identifiant Android, ses ressources de marque et sa version. Les applications dépendent de `:core:shared`; elles ne dépendent pas les unes des autres. Le noyau partagé accueille les contrats communs, les services Android réutilisables, les composants d'interface et les règles transversales.
 
-**Alignement à réaliser lors de l'implémentation autorisée :** le dépôt actuel utilise `:app` pour Kiosko et `:apps:*` pour les six autres. La cible uniforme est `:apps:kiosko` plus les six autres modules. Ce renommage est une modification de configuration/code et n'est donc pas fait dans le prompt 0.1.
+### Saveurs de build proposées
 
-## 3. Identifiants, nommage et conventions
+- Dimension `environment` : `dev`, `staging`, `prod`.
+- Types : `debug` et `release`.
+- Les variantes `release` sont signées pour la distribution privée par APK.
+- Chaque application garde son propre `applicationId`, son `versionCode` et son `versionName`.
 
-### Identifiants stables
+**Alignement de la structure actuelle :** le dépôt déclare déjà sept modules applicatifs et un module partagé. Kiosko se trouve actuellement dans `:app`; les six autres applications sont dans `:apps:*`. La structure cible uniformise Kiosko sous `:apps:kiosko`.
 
-Les identifiants métier déjà présents dans `core/shared/ProductApp.kt` sont conservés :
+## Décision 3 — Identifiants d'installation
 
-| Produit | Code métier | Identifiant Android proposé (actuel dans Gradle) |
+Les identifiants actuellement présents dans les fichiers Gradle sont retenus comme identifiants Android officiels des sept produits :
+
+| Application | Code métier | `applicationId` retenu |
 |---|---|---|
 | Kiosko | `kiosko` | `com.naxa.kiosko` |
 | Bootik | `bootik` | `com.naxa.bootik` |
@@ -70,108 +77,115 @@ Les identifiants métier déjà présents dans `core/shared/ProductApp.kt` sont 
 | Loyable | `loyable` | `com.naxa.loyable` |
 | NAXA Hotel | `naxa_hotel` | `com.naxa.hotel` |
 
-Ces identifiants Android ne doivent plus changer après publication, car ils identifient chaque application auprès d'Android et des mécanismes de mise à jour.
+Les codes métier sont déjà présents dans `core/shared/ProductApp.kt`. Les identifiants Android sont conservés de façon permanente afin de préserver la continuité d'installation et de mise à jour des APK.
 
-### Nommage
+## Décision 4 — Conventions de développement
+
+### Nommage et modularité
 
 - Packages Kotlin : minuscules, préfixe `com.naxa`.
-- Types, classes et composables : `PascalCase`; fonctions et propriétés : `camelCase`; constantes : `UPPER_SNAKE_CASE`.
-- Tables et colonnes PostgreSQL : `snake_case`; identifiants métier d'application : codes stables du tableau ci-dessus.
-- Modules Gradle : `:core:shared` et `:apps:<code-produit>`.
-- Une application spécialisée ne lit ni ne modifie directement les détails internes d'une autre application. Les échanges passent par contrats partagés explicites.
+- Classes, objets, types et composables : `PascalCase`.
+- Fonctions, propriétés et variables : `camelCase`.
+- Constantes : `UPPER_SNAKE_CASE`.
+- Modules : `:core:shared` et `:apps:<produit>`.
+- Tables et colonnes PostgreSQL : `snake_case`.
+- Les contrats partagés sont explicites; aucune application spécialisée ne lit les détails internes d'une autre.
 
-### Internationalisation FR/EN
+### Internationalisation français / English
 
-- Toute chaîne visible vient des ressources Android : `res/values/strings.xml` pour le français et `res/values-en/strings.xml` pour l'anglais.
-- Les écrans Compose utilisent les ressources, jamais des libellés métier écrits directement dans les composables.
-- Clés fonctionnelles stables et contextualisées, par exemple `sales.payment.confirm`, sans reprendre le texte traduit comme identifiant.
-- Dates, heures, nombres et monnaies sont formatés selon la locale; les montants métier sont calculés en entiers CFA, sans calcul flottant.
-- Le français est la langue par défaut; l'anglais est disponible par sélection système/utilisateur. Les traductions sont testées pour les deux langues.
+- Toutes les chaînes utilisateur sont externalisées : `res/values/strings.xml` et `res/values-en/strings.xml`.
+- Aucun libellé métier n'est écrit en dur dans les écrans ou les composants.
+- Les clés sont stables et nommées par fonction, par exemple `payment.confirm`, et ne reprennent pas le texte traduit.
+- Français par défaut; anglais intégralement disponible.
+- Les dates, nombres et montants respectent la locale. Les calculs monétaires utilisent des entiers en francs CFA, sans flottants, et l'affichage suit le format `45 000 F`.
 
-### Thème par produit
+### Thème visuel par application
 
-- Un système de jetons partagé définit les rôles sémantiques : couleurs de fond/surface, texte, action, danger, succès, bordures, typographie, espaces, formes et états.
-- Chaque application fournit ses valeurs de marque dérivées de son logo; aucune couleur ni police n'est inventée dans ce cadrage.
-- Un état est toujours présenté par une icône ET un libellé; le contraste texte/fond visé est au moins 4,5:1.
-- Les composants communs consomment les rôles sémantiques, jamais des couleurs codées directement dans les écrans.
+Un système commun de jetons sémantiques définit couleurs, typographies, espacements, formes, bordures et états. Chaque application injecte les valeurs dérivées de son propre logo. Les composants partagés consomment les jetons, pas des couleurs codées dans les écrans. Un état est toujours indiqué par une icône et un libellé. Le contraste du texte est d'au moins 4,5:1.
 
-### Erreurs et journaux
+### Gestion des erreurs
 
-- Les erreurs métier et techniques sont normalisées en catégories stables : validation, permission, réseau, authentification, stockage, conflit de synchronisation et erreur inattendue.
-- Chaque erreur conserve un code stable pour le support; l'interface affiche un message localisé, compréhensible et une action corrective quand elle existe.
-- Les journaux sont structurés (date, niveau, produit, fonctionnalité, identifiant de corrélation), sans contenu SMS brut, PIN, OTP, jetons, mots de passe ou données personnelles superflues.
-- Les erreurs de réseau/hors-ligne ne sont pas présentées comme des échecs définitifs si une reprise est possible.
+Les erreurs sont normalisées avec un code stable et une catégorie : validation, permission, réseau, authentification, stockage, conflit de synchronisation ou erreur inattendue. L'interface affiche un message localisé, décrit l'action corrective possible et distingue une erreur définitive d'une opération pouvant être reprise.
 
-## 4. Versionnement et table app_versions
+### Journaux
 
-- Version utilisateur : `MAJOR.MINOR.PATCH` dans `versionName`.
-- `versionCode` entier strictement croissant, géré indépendamment pour chacun des sept identifiants Android.
-- La version minimale obligatoire et la version recommandée sont pilotées par le backend via `app_versions`; l'application ne se bloque jamais sur une simple mise à jour facultative.
-- Champs proposés pour `app_versions` (le schéma sera écrit au prompt 0.2, pas ici) : `id`, `app_code`, `version_code`, `version_name`, `min_supported_version_code`, `min_android_sdk`, `target_sdk`, `release_channel`, `is_mandatory`, `release_notes`, `released_at`, `created_at`.
-- Contraintes attendues : unicité de `(app_code, version_code)), code produit contrôlé, version minimale inférieure ou égale à la version publiée, dates UTC.
-- Le catalogue Gradle `gradle/libs.versions.toml` sera le point unique de définition des versions de plugins et dépendances lors de l'étape d'implémentation.
+Les journaux sont structurés : horodatage UTC, niveau, application, module, code d'événement et identifiant de corrélation. Ils excluent les PIN, OTP, mots de passe, jetons, SMS bruts et données personnelles non nécessaires. Les journaux de diagnostic ne remplacent jamais les données métier.
 
-## 5. Bibliothèques gratuites retenues
+### Versionnement et table `app_versions`
 
-| Besoin | Choix | Licence / coût | Motif et réserve |
+- Format utilisateur : `MAJOR.MINOR.PATCH` dans `versionName`.
+- `versionCode` entier strictement croissant pour chaque application.
+- Version minimale supportée et version recommandée gérées par application.
+- Champs proposés : `id`, `app_code`, `version_code`, `version_name`, `min_supported_version_code`, `min_android_sdk`, `target_sdk`, `release_channel`, `is_mandatory`, `release_notes`, `released_at`, `created_at`.
+- Contrainte d'unicité : `(app_code, version_code)`.
+- Date en UTC; `app_code` contrôlé contre les sept codes métier.
+- Les versions des plugins et dépendances sont centralisées dans `gradle/libs.versions.toml`.
+
+## Décision 5 — Bibliothèques gratuites retenues
+
+| Fonction | Bibliothèque/API retenue | Licence | Usage |
 |---|---|---|---|
-| Scan code-barres / QR | AndroidX CameraX + ZXing Core | Apache-2.0; gratuit | Caméra native et décodage local multi-formats. ZXing est en mode maintenance : conserver le cœur de décodage isolé pour pouvoir le remplacer sans toucher aux écrans. |
-| OCR photo | Tesseract 5 + modèle `fra` et `eng` de `tessdata_fast` | Apache-2.0 pour le moteur et les modèles cités; gratuit | Traitement local, sans envoyer les images à un service externe. Intégration Android via JNI/NDK à mesurer sur téléphones d'entrée de gamme; le poids des modèles impose de ne charger que les langues utiles. |
-| Reconnaissance vocale | Vosk Android API + `vosk-model-small-fr-0.22` et `vosk-model-small-en-us-0.15` | Apache-2.0 pour l'API et ces deux modèles; gratuit | Fonctionne hors connexion. Le modèle français compact est d'environ 41 Mo et le modèle anglais environ 40 Mo; test mémoire/CPU obligatoire. Ne pas utiliser le modèle français `pguyot` sous CC-BY-NC-SA pour une application commerciale. |
-| Lecture et création PDF | Android SDK `PdfRenderer` et `PdfDocument` | API de la plateforme Android; aucune dépendance tierce à ajouter | Suffisant pour le rendu de PDF et la génération de reçus/documents; évite une bibliothèque lourde. |
-| Graphiques | Vico Compose, version de référence consultée : 3.3.0 | Apache-2.0; gratuit | Composants Compose et graphiques adaptés à l'architecture choisie. |
+| Scan code-barres et QR | CameraX + ZXing Core | Apache-2.0 pour les bibliothèques citées | Capture native, décodage local des formats courants. Le cœur ZXing est isolé derrière une interface pour permettre un remplacement sans toucher aux écrans. |
+| OCR de photos | Tesseract 5 + modèles `tessdata_fast` français et anglais | Apache-2.0 pour le moteur et les données `tessdata` | Reconnaissance locale, sans transfert de photo à un service externe. Les modèles sont chargés à la demande. |
+| Reconnaissance vocale | Vosk Android + `vosk-model-small-fr-0.22` et `vosk-model-small-en-us-0.15` | Apache-2.0 pour l'API et ces modèles | Dictée hors connexion. Les petits modèles font environ 41 Mo pour le français et 40 Mo pour l'anglais; empreinte mémoire d'environ 300 Mo à prendre en compte sur les appareils modestes. |
+| Lecture et création PDF | Android `PdfRenderer` et `PdfDocument` | API native Android | Lecture et génération de reçus et documents, sans dépendance PDF tierce. |
+| Graphiques | Vico Compose 3.3.1 stable | Apache-2.0 | Graphiques Compose; la version stable 3.3.1 est retenue plutôt qu'une préversion 3.4.0. |
 
-Dépendances d'architecture retenues : Room pour la base locale, WorkManager pour les tâches persistantes, CameraX pour l'aperçu caméra et Jetpack Compose/Material 3 pour l'interface. Les composants AndroidX sont distribués sous Apache-2.0. Les versions exactes de ces dépendances seront centralisées et verrouillées lors de l'implémentation.
+Dépendances structurantes retenues : Jetpack Compose/Material 3, Room, WorkManager, CameraX et AndroidX. Leur licence est Apache-2.0. Avant distribution, un inventaire des licences des dépendances transitives et les notices correspondantes seront inclus dans le dossier de livraison. Les licences des modèles OCR et vocaux sont contrôlées séparément de celles des moteurs.
 
-Un inventaire de licences tierces et les notices `THIRD_PARTY_NOTICES` seront maintenus avant toute distribution d'APK. Les licences des modèles de données doivent être contrôlées séparément de la licence du moteur qui les exécute.
+## Décision 6 — Matrice de versions de référence
 
-## 6. Matrice de versions de référence au 1er novembre 2026
-
-| Composant | Référence retenue |
+| Composant | Version retenue |
 |---|---|
-| Langage | Kotlin 2.4.21 |
-| Android Gradle Plugin | 9.5.0 |
+| JDK de compilation | 17 |
 | Gradle Wrapper | 9.6.0 |
-| JDK de build | 17 |
-| Compose Compiler plugin | `org.jetbrains.kotlin.plugin.compose` en version identique à Kotlin |
-| compileSdk / targetSdk | 36 / 36 pour les nouvelles applications et mises à jour destinées à Google Play |
-| minSdk | 26, conservé comme seuil technique actuel du dépôt, à valider sur les téléphones réellement ciblés |
+| Android Gradle Plugin | 9.5.0 |
+| Kotlin | 2.4.21 |
+| Compose Compiler plugin | `org.jetbrains.kotlin.plugin.compose`, même version que Kotlin |
+| `compileSdk` | 36 |
+| `targetSdk` | 36 |
+| `minSdk` | 26 |
 
-Le dépôt utilise actuellement AGP 8.10.1, Kotlin 2.1.20, compileSdk/targetSdk 35 et minSdk 26. Le cadrage recommande la matrice ci-dessus pour ne pas démarrer sur une chaîne déjà dépassée : AGP 9.5.0 requiert Gradle 9.6 et JDK 17; Kotlin 2.4.21 est la version stable publiée le 8 octobre 2026. Le passage à ces versions est une correction de configuration à réaliser après validation de ce document, avec le Gradle Wrapper et un build local. Il n'est pas effectué ici, car le prompt 0.1 interdit d'écrire du code/configuration avant ton accord.
+Cette matrice correspond aux versions stables publiées et aux exigences de compatibilité AGP 9.5.0 (Gradle 9.6.0 et JDK 17). Le SDK minimum 26 est conservé pour maintenir la compatibilité visée avec les téléphones ciblés. Les versions actuelles constatées dans le dépôt restent AGP 8.10.1, Kotlin 2.1.20, compile/target SDK 35 et min SDK 26; leur alignement sur la matrice de référence appartient à l'étape d'implémentation Gradle.
 
-## 7. Sécurité SMS et distribution
+## Décision 7 — Distribution privée
 
-- Le chemin technique Android est le récepteur `SMS_RECEIVED_ACTION` avec `RECEIVE_SMS`; le récepteur fait un traitement court et délègue les travaux persistants à WorkManager.
-- N'ajouter la permission qu'aux APK dont la fonction principale justifie réellement la gestion financière par SMS; ne pas la déclarer automatiquement pour les sept applications.
-- Ne demander `READ_SMS` que si une fonction précise d'import de l'historique l'exige. La réception en temps réel et la lecture de la boîte de réception sont deux accès distincts.
-- Le filtre PIN/OTP s'exécute avant toute persistance; un message contenant un PIN/OTP est écarté intégralement. Aucun SMS brut ni numéro personnel n'est transmis à un service externe.
-- Google Play reconnaît notamment la « gestion financière par SMS » parmi les cas d'usage possibles, mais l'accès aux permissions SMS reste restreint, soumis à déclaration et à l'approbation de Google Play. L'éligibilité n'est donc pas garantie par le choix de Kotlin.
-- La distribution directe d'APK évite l'examen Play des permissions mais ne supprime ni les exigences de consentement, ni les règles Android, ni les obligations de confidentialité.
+- Le produit est distribué sous forme d'APK privés, remis directement aux clients par le canal contrôlé par l'organisation.
+- Chaque APK de production est signé avec une clé de signature de production; la clé privée est conservée hors du dépôt et sauvegardée de manière contrôlée.
+- Les APK `dev`, `staging` et `prod` utilisent des configurations séparées.
+- Les mises à jour sont identifiées par application, versionCode et empreinte de signature; l'appareil refuse une mise à jour dont la signature ne correspond pas à celle de l'application installée.
+- Les procédures de génération, signature, vérification et remise des APK sont documentées dans le dossier de livraison.
 
-## 8. Questions restant à trancher
+## Règles transversales du socle
 
-1. **Distribution prévue : Google Play, APK direct privé, ou les deux ?** Cette réponse détermine le dossier d'éligibilité et de déclaration des permissions SMS pour les applications concernées.
-2. Confirmer que les sept identifiants Android déjà présents dans Gradle sont définitifs avant publication. La recommandation est de les conserver tous.
-3. Confirmer le maintien de `minSdk 26` après vérification sur les modèles de téléphones effectivement utilisés par les clients.
+- Android uniquement et fonctionnement hors connexion d'abord.
+- Aucun PIN/OTP lu, conservé, transmis ou affiché; un SMS qui en contient est ignoré.
+- Aucun message WhatsApp ne contient de PIN/OTP; aucun SMS brut ni numéro personnel n'est envoyé à un service externe.
+- L'IA propose et explique; un humain confirme les paiements et toute modification de solde.
+- Les comptes clients sont créés par l'administration; aucun libre-enregistrement.
+- Un seul backend Supabase partagé par les sept applications avec isolation stricte.
+- Les parcours sont conçus pour des non-techniciens et téléphones modestes : grands boutons, écrans simples, trois actions maximum vers un écran clé, application légère.
 
-## 9. Verdict et périmètre
+## Questions et décisions par défaut
 
-- **Décisions 0.1 rédigées :** pile Kotlin native, monorepo, modules et conventions, identifiants, versions, bibliothèques et licences.
-- **Corrections documentaires faites :** le chemin du prompt source est identifié; la configuration Gradle existante est rapprochée des décisions cibles.
-- **Non fait volontairement :** aucun code, aucun fichier Gradle, aucune migration SQL, aucun accès Supabase, aucun build, aucune CI, aucun déploiement. C'est la limite explicite du prompt 0.1 (« sans écrire de code » et accord avant le prompt 0.2).
-- **Suite autorisée uniquement après ton accord écrit :** prompt 0.2 — schéma PostgreSQL commun, migrations préparées mais non appliquées.
+Aucune réponse n'est nécessaire pour clôturer le cadrage 0.1. Les choix par défaut sont :
+1. Distribution : APK privé direct — **décision prise par le porteur**.
+2. Identifiants Android : conserver exactement les sept identifiants existants — retenu.
+3. `minSdk` : conserver 26 — retenu pour la compatibilité visée; une hausse nécessitera une décision explicite.
 
-## Références techniques consultées
+## Références techniques vérifiées le 1 novembre 2026
 
-- Android — SMS broadcasts : https://developer.android.com/reference/android/provider/Telephony.Sms.Intents
-- Android — WorkManager et travail persistant : https://developer.android.com/develop/background-work/background-tasks/persistent
-- Google Play — politique SMS et Call Log : https://support.google.com/googleplay/android-developer/answer/10208820
-- Google Play — niveau d'API cible exigé : https://support.google.com/googleplay/android-developer/answer/11926878
-- Android Gradle Plugin — compatibilité versions : https://developer.android.com/build/releases/about-agp
-- Kotlin — historique et versions stables : https://kotlinlang.org/docs/releases.html
-- ZXing — bibliothèque et licence : https://github.com/zxing/zxing
-- Tesseract — moteur OCR et licence : https://github.com/tesseract-ocr/tesseract
-- Tesseract tessdata_fast — modèles et licence : https://github.com/tesseract-ocr/tessdata_fast
-- Vosk — API et modèles/langues/licences : https://github.com/alphacep/vosk-api et https://alphacephei.com/vosk/models
-- Android — PDF : https://developer.android.com/reference/android/graphics/pdf/PdfDocument et https://developer.android.com/reference/android/graphics/pdf/PdfRenderer
-- Vico — graphiques Compose et licence : https://github.com/patrykandpatrick/vico
+- Android SMS broadcast et permission `RECEIVE_SMS` : https://developer.android.com/reference/android/provider/Telephony.Sms.Intents
+- Android WorkManager : https://developer.android.com/develop/background-work/background-tasks/persistent
+- AGP 9.5.0, compatibilité Gradle/JDK : https://developer.android.com/build/releases/agp-9-5-0-release-notes
+- Kotlin 2.4.21 : https://kotlinlang.org/docs/releases.html
+- ZXing et licence Apache-2.0 : https://github.com/zxing/zxing
+- Tesseract et licence Apache-2.0 : https://github.com/tesseract-ocr/tesseract
+- Données OCR Tesseract : https://github.com/tesseract-ocr/tessdata_fast
+- Vosk et licences des modèles : https://alphacephei.com/vosk/models
+- Vico et versions stables : https://github.com/patrykandpatrick/vico/releases
+- PDF Android : https://developer.android.com/reference/android/graphics/pdf/PdfDocument et https://developer.android.com/reference/android/graphics/pdf/PdfRenderer
+
+## Verdict
+
+**PROMPT 0.1 — TERMINÉ.** Le choix de pile, l'architecture du monorepo, les saveurs, les conventions, les sept identifiants, les bibliothèques/licences, les versions de référence et la distribution privée sont décidés et documentés. Le livrable est le présent document de décisions.
