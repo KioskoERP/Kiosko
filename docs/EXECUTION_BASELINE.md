@@ -36,7 +36,7 @@ Construire et livrer les sept applications Android avec un noyau commun et un ba
 - Les nouvelles tables ont RLS activée et privilèges anon/authenticated révoqués; Prompt 0.3 apportera les GRANT minimaux et policies explicites.
 - File locale SQLite/Room sync_queue livrée.
 - Dictionnaire, catalogue de messages et ressources FR/EN livrés.
-- Tests locaux : 14/14 réussis (8 SQLite et 6 contrôles structurels/XML).
+- Tests locaux : 14/14 réussis (8 SQLite et 6 contrôles structurels/XML); détails dans docs/RESULTATS_TESTS_0.2.md.
 - Script de contrat PostgreSQL livré dans supabase/tests/2026110113_prompt_02_schema_contract.sql pour recette locale PostgreSQL.
 - Aucun changement de schéma ou de données n'a été appliqué au projet Supabase distant.
 
