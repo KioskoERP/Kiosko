@@ -1130,7 +1130,8 @@ CREATE POLICY support_tickets_insert_self
 
 -- The payment-screen recovery endpoint records only the fact that the user
 -- pressed "J'ai payé". It cannot confirm or alter a payment or subscription.
-CREATE OR REPLACE FUNCTION public.acknowledge_payment(p_subscription_id uuid)
+-- Privileged payment acknowledgement stays in the non-exposed private schema.
+CREATE OR REPLACE FUNCTION private.acknowledge_payment(p_subscription_id uuid)
 RETURNS uuid
 LANGUAGE plpgsql
 VOLATILE
@@ -1153,7 +1154,8 @@ BEGIN
 
   SELECT s.* INTO v_subscription
   FROM public.subscriptions AS s
-  WHERE s.id = p_subscription_id;
+  WHERE s.id = p_subscription_id
+    AND s.deleted_at IS NULL;
 
   IF NOT FOUND OR v_subscription.app IS NULL THEN
     RAISE EXCEPTION 'Subscription not found' USING ERRCODE = 'P0002';
@@ -1198,12 +1200,26 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION private.acknowledge_payment(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION private.acknowledge_payment(uuid) TO authenticated;
+
+-- Public RPC surface is SECURITY INVOKER only; authorization remains inside
+-- the private SECURITY DEFINER implementation.
+CREATE OR REPLACE FUNCTION public.acknowledge_payment(p_subscription_id uuid)
+RETURNS uuid
+LANGUAGE sql
+VOLATILE
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+  SELECT private.acknowledge_payment(p_subscription_id);
+$$;
 REVOKE ALL ON FUNCTION public.acknowledge_payment(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.acknowledge_payment(uuid) TO authenticated;
 
 -- The platform administrator receives only subscription/payment aggregates,
 -- never organization/client identifiers or individual payment rows.
-CREATE OR REPLACE FUNCTION public.admin_subscription_summary()
+CREATE OR REPLACE FUNCTION private.admin_subscription_summary()
 RETURNS TABLE (
   app_code text,
   subscription_status text,
@@ -1245,6 +1261,24 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION private.admin_subscription_summary() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION private.admin_subscription_summary() TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.admin_subscription_summary()
+RETURNS TABLE (
+  app_code text,
+  subscription_status text,
+  subscription_count bigint,
+  matched_payment_count bigint,
+  matched_amount_xaf bigint
+)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+  SELECT * FROM private.admin_subscription_summary();
+$$;
 REVOKE ALL ON FUNCTION public.admin_subscription_summary() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_subscription_summary() TO authenticated;
 
