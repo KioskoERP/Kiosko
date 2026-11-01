@@ -4,7 +4,7 @@ Application Android de gestion de caisse et d’activités commerciales, avec fo
 
 ## Source de vérité et règle de travail
 
-Les prompts du projet et les cahiers des charges versionnés dans ce dépôt sont les sources de vérité prioritaires. Avant toute réponse ou action liée au projet, les consulter et appliquer leurs exigences strictement. Ne pas inventer, omettre ou remplacer leurs spécifications par des suppositions.
+**Règle obligatoire pour toute IA/intervenant : avant chaque réponse, décision ou action concernant le projet, consulter les prompts et cahiers des charges pertinents du dépôt et s’y conformer strictement.** Ils sont la source de vérité prioritaire; respecter leur canevas, ordre et contraintes, sans improvisation ni extrapolation. Si une source n’a pas été lue ou si une exigence est ambiguë, le signaler et ne pas décider sur supposition.
 
 ## État du projet
 
