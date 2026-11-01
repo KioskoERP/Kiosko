@@ -7,16 +7,20 @@ Les prompts et cahiers des charges versionnés dans le dépôt sont prioritaires
 
 ## Décisions
 - Prompt 0.1 : validé explicitement par le porteur.
-- Architecture retenue au cadrage : Android natif Kotlin, monorepo avec socle partagé et sept applications.
-- Branche de travail autorisée : main uniquement; aucun PR/branche.
+- Architecture cible : Android natif Kotlin, monorepo avec socle partagé et sept applications.
+- Branche autorisée : main uniquement; aucun PR/branche.
+- Solutions gratuites uniquement; aucune CI, déploiement ni dépense sans autorisation explicite.
 
-## État actuel — Prompt 0.2
-Livrables de conception ajoutés : trois migrations PostgreSQL ordonnées, schéma SQLite sync_queue, dictionnaire de données et convention FR/EN. **Brouillons non validés par exécution SQL et non appliqués à Supabase.** Voir STATUS.md.
+## État vérifié
+- Supabase : migrations 0001–0007 appliquées au projet `fbdunsplvopdekniyfhx`.
+- RLS activée sur les 10 tables publiques; Security Advisor vert après déplacement des helpers RLS dans `private`.
+- Performance Advisor : clés étrangères signalées indexées; avis d'index inutilisés à réévaluer après trafic réel.
+- Tests d'isolation inter-organisations avec deux vrais comptes Auth : **non exécutés / non prouvés**.
+- Prompt 0.2 : fichiers de conception présents, audit complet contre PDF et validation technique non terminés.
+- Architecture Gradle actuellement inclut uniquement `:app`; le monorepo à 7 apps + socle partagé n'est donc pas encore matérialisé.
 
-## Contraintes
-- Aucune CI, migration appliquée, déploiement ou dépense sans accord écrit explicite.
-- Parser SMS et tests corpus reportés jusqu'à disponibilité d'un corpus anonymisé réel.
-- Ne pas déclarer une étape terminée avant revue et vérification.
+## Blocages et prochaines étapes
+Voir `STATUS.md` et `CONTINUITY.md`. Ne pas déclarer Prompt 0–1 verts tant que les exigences du PDF, l'architecture cible et les tests pertinents ne sont pas vérifiés.
 
 ## Règles d'exécution
-Les règles obligatoires de travail de l'assistant sont définies dans [`ASSISTANT_EXECUTION_RULES.md`](ASSISTANT_EXECUTION_RULES.md) : exécution directe des tâches autorisées, contrôle par contradiction, vérification par preuve et mise à jour synchronisée des documents de suivi.
+Les règles obligatoires de travail sont définies dans [`ASSISTANT_EXECUTION_RULES.md`](ASSISTANT_EXECUTION_RULES.md).
