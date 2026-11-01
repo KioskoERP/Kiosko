@@ -55,7 +55,7 @@ class Prompt03RlsContractTests(unittest.TestCase):
 
         private_functions = [(name, header) for name, header in functions if name.startswith("private.")]
         public_functions = [(name, header) for name, header in functions if name.startswith("public.")]
-        self.assertGreaterEqual(len(private_functions), 20)
+        self.assertEqual(len(private_functions), 27)
         self.assertEqual({name for name, _ in public_functions},
                          {"public.acknowledge_payment", "public.admin_subscription_summary"})
 
@@ -133,6 +133,13 @@ class Prompt03RlsContractTests(unittest.TestCase):
         self.assertNotRegex(self.sql, r"GRANT (?:INSERT|UPDATE|DELETE|ALL)[^;]*ON public\.(?:payments|payment_records|payment_matches)")
         self.assertIn("REVOKE ALL ON TABLE", self.sql)
         self.assertIn("FROM anon, authenticated;", self.sql)
+
+    def test_future_public_objects_default_to_no_api_privileges(self):
+        self.assertIn("ALTER DEFAULT PRIVILEGES IN SCHEMA public", self.sql)
+        self.assertIn("REVOKE ALL ON TABLES FROM anon, authenticated", self.sql)
+        self.assertIn("REVOKE ALL ON SEQUENCES FROM anon, authenticated", self.sql)
+        self.assertIn("ALTER DEFAULT PRIVILEGES IN SCHEMA private", self.sql)
+        self.assertIn("REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC", self.sql)
 
     def test_all_managed_tables_have_rls_enabled(self):
         names = (
