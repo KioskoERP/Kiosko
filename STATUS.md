@@ -1,24 +1,28 @@
 # Kiosko — Statut courant
 
-Mise à jour : 2026-11-01  
+Mise à jour : 1 novembre 2026  
 Journal unique : [docs/EXECUTION_BASELINE.md](docs/EXECUTION_BASELINE.md).
 
-## Prompt 0.1
-**TERMINÉ**
+## Livrables terminés
 
-- Décisions techniques : [docs/DECISIONS_TECHNIQUES_0.1.md](docs/DECISIONS_TECHNIQUES_0.1.md).
-- Passation : [docs/PASSATION_0.1.md](docs/PASSATION_0.1.md).
-- Pile Kotlin/Compose, Room, WorkManager; monorepo et noyau partagé; sept applications; variantes de build; conventions; identifiants; bibliothèques/licences; versionnement et distribution privée par APK sont définis.
-- Matrice cible : JDK 17, Gradle 9.6.0, AGP 9.5.0, Kotlin 2.4.21, compile/target SDK 36, min SDK 26.
+### Prompt 0.1 — Cadrage technique
+- **Terminé.** [Décisions](docs/DECISIONS_TECHNIQUES_0.1.md) et [passation](docs/PASSATION_0.1.md).
+- Kotlin natif/Compose, monorepo et noyau partagé, sept applications, identifiants Android, bibliothèques/licences, versions et distribution privée par APK.
 
-## État du code
-- Configuration Gradle actuellement présente : AGP 8.10.1, Kotlin 2.1.20, compile/target SDK 35, min SDK 26.
-- Structure actuelle : `:app` (Kiosko), `:core:shared` et six modules `:apps:*`.
-- Les valeurs de configuration seront alignées sur la matrice de référence lors de l'étape d'implémentation Gradle.
+### Prompt 0.2 — Schéma de données commun
+- **Terminé.** [Rapport](docs/EXECUTION_0.2_SCHEMA_DONNEES.md), [dictionnaire](docs/data-dictionary.md), [revue](docs/review-prompt-02.md) et [passation](docs/PASSATION_0.2.md).
+- Trois migrations additives, 21 nouvelles tables, trois tables existantes étendues, file SQLite/Room, ressources FR/EN.
+- Tests locaux : **14/14 réussis**.
+- Script de contrat PostgreSQL livré pour la recette locale.
+- Migrations non appliquées au projet distant.
+
+## État de configuration Android
+La configuration actuelle est encore AGP 8.10.1, Kotlin 2.1.20, compile/target SDK 35, min SDK 26. La matrice de référence du prompt 0.1 est documentée et sera appliquée dans la tranche de construction Android.
 
 ## Prochaine étape
-Prompt 0.2 — schéma de données commun : migrations SQL préparées et relues, non appliquées; dictionnaire de données et structure locale `sync_queue`.
+**Prompt 0.3 — Sécurité des données et règles RLS.** Ajouter les helpers, les privilèges SQL minimums, les politiques par rôle/organisation/point de vente, l'accès admin en agrégé et les tests d'autorisation.
 
-## Autorisations
-- Accord écrit requis pour commencer le prompt 0.2.
-- Accord écrit spécifique requis pour migration appliquée, mutation Supabase, CI, publication, déploiement ou dépense.
+## Contraintes
+- main uniquement; pas de branche/PR.
+- Pas de CI, publication, déploiement, dépense ni mutation Supabase à distance sans accord écrit spécifique.
+- Les migrations 0.2 restent des fichiers préparés, non appliqués.
