@@ -15,7 +15,8 @@
 3. Présence des 21 nouvelles tables dans la séquence.
 4. Chaque migration est identifiée comme préparée uniquement.
 5. Égalité des clés de ressources XML français/anglais.
-6. Révocation explicite des privilèges de table anon/authenticated dans les trois migrations.\n7. Présence de chaque entité du prompt dans le dictionnaire de données.
+6. Révocation explicite des privilèges de table anon/authenticated dans les trois migrations.
+7. Présence de chaque entité du prompt dans le dictionnaire de données.
 
 ## Contrôles SQLite sync_queue — 8/8
 1. Valeurs par défaut pending et attempts=0.
