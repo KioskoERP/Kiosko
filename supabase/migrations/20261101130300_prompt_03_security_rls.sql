@@ -370,11 +370,20 @@ AS $$
       JOIN public.plans AS pl ON pl.id = s.plan_id
       WHERE s.organization_id = p_organization_id
         AND s.app::text = p_app_code
-        AND s.status IN ('active','trialing','past_due')
         AND s.starts_at <= now()
         AND (
-          s.expires_at IS NULL
-          OR s.expires_at + make_interval(days => COALESCE(s.grace_days, pl.grace_days, 0)) >= now()
+          (
+            s.status IN ('active','trialing')
+            AND (
+              s.expires_at IS NULL
+              OR s.expires_at + make_interval(days => COALESCE(s.grace_days, pl.grace_days, 0)) >= now()
+            )
+          )
+          OR (
+            s.status = 'past_due'
+            AND s.expires_at IS NOT NULL
+            AND s.expires_at + make_interval(days => COALESCE(s.grace_days, pl.grace_days, 0)) >= now()
+          )
         )
         AND (
           (p_outlet_id IS NULL AND s.outlet_id IS NULL)
@@ -396,6 +405,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
   SELECT (SELECT auth.uid()) IS NOT NULL
+    AND NOT (SELECT private.is_admin())
     AND NOT (SELECT private.is_sales_or_partner())
     AND (SELECT private.can_read_outlet(p_organization_id, p_outlet_id))
     AND (SELECT private.has_valid_subscription(p_organization_id, p_app_code, p_outlet_id));
@@ -413,6 +423,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
   SELECT (SELECT auth.uid()) IS NOT NULL
+    AND NOT (SELECT private.is_admin())
     AND NOT (SELECT private.is_sales_or_partner())
     AND (SELECT private.can_write_outlet(p_organization_id, p_outlet_id))
     AND (SELECT private.has_valid_subscription(p_organization_id, p_app_code, p_outlet_id));
