@@ -37,21 +37,33 @@ class Prompt03RlsContractTests(unittest.TestCase):
                 self.assertRegex(self.sql, rf"CREATE OR REPLACE FUNCTION private\.{name}\b")
 
     def test_definer_functions_pin_empty_search_path(self):
-        matches = re.finditer(
-            r"CREATE OR REPLACE FUNCTION\s+([a-z_]+\.[a-z_]+)[\s\S]*?\n(.*?)(?=\nAS \$[A-Za-z_0-9]*\$)",
+        functions = []
+        for match in re.finditer(
+            r"CREATE OR REPLACE FUNCTION\\s+([a-z_]+\\.[a-z_]+)",
             self.sql,
             flags=re.IGNORECASE,
-        )
-        functions = [(m.group(1).lower(), m.group(2)) for m in matches]
+        ):
+            body_start = match.start()
+            as_match = re.search(
+                r"\\nAS \\$[A-Za-z_0-9]*\\$",
+                self.sql[match.end():],
+                flags=re.IGNORECASE,
+            )
+            self.assertIsNotNone(as_match, f"Missing dollar-quote body for {match.group(1)}")
+            header_end = match.end() + as_match.start()
+            functions.append((match.group(1).lower(), self.sql[body_start:header_end]))
+
         private_functions = [(name, header) for name, header in functions if name.startswith("private.")]
         public_functions = [(name, header) for name, header in functions if name.startswith("public.")]
         self.assertGreaterEqual(len(private_functions), 20)
         self.assertEqual({name for name, _ in public_functions},
                          {"public.acknowledge_payment", "public.admin_subscription_summary"})
+
         for name, declaration in private_functions:
             with self.subTest(function=name):
                 self.assertIn("SECURITY DEFINER", declaration.upper())
-                self.assertRegex(declaration, r"SET search_path\s*=\s*''")
+                self.assertRegex(declaration, r"SET search_path\\s*=\\s*''")
+
         for name, declaration in public_functions:
             with self.subTest(function=name):
                 self.assertIn("SECURITY INVOKER", declaration.upper())
