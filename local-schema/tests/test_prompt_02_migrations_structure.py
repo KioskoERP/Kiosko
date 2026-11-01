@@ -102,6 +102,18 @@ class MigrationStructureTests(unittest.TestCase):
                 text = (MIGRATIONS / name).read_text(encoding="utf-8")
                 self.assertIn("PREPARED ONLY", text)
 
+    def test_new_tables_revoke_default_api_role_grants(self):
+        pairs = [
+            ("20261101130000_prompt_02_shared_foundation.sql", "FROM anon, authenticated;"),
+            ("20261101130100_prompt_02_subscriptions_and_payments.sql", "FROM anon, authenticated;"),
+            ("20261101130200_prompt_02_cross_cutting.sql", "FROM anon, authenticated;"),
+        ]
+        for name, expected in pairs:
+            with self.subTest(migration=name):
+                text = (MIGRATIONS / name).read_text(encoding="utf-8")
+                self.assertIn("REVOKE ALL ON TABLE", text)
+                self.assertIn(expected, text)
+
     def test_french_and_english_resource_keys_match(self):
         import xml.etree.ElementTree as ET
         root = Path(__file__).resolve().parents[2] / "core" / "shared" / "src" / "main" / "res"
