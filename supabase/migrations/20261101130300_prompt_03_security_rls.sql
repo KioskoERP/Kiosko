@@ -577,7 +577,7 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $kiosko$
   SELECT EXISTS (
     SELECT 1
     FROM public.clients AS c
@@ -609,7 +609,7 @@ AS $
             AND co.organization_id = c.organization_id
             AND (SELECT private.can_read_outlet(co.organization_id, co.outlet_id))
             AND (
-              (SELECT private.user_has_active_app(NULL::text))
+              (SELECT private.has_valid_org_app(c.organization_id, NULL::text))
               OR EXISTS (
                 SELECT 1
                 FROM public.subscriptions AS s
@@ -624,7 +624,7 @@ AS $
         )
       )
   );
-$;
+$kiosko$;
 
 CREATE OR REPLACE FUNCTION private.owns_device(p_device_id text)
 RETURNS boolean
