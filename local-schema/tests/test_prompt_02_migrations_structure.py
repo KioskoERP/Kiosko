@@ -114,6 +114,19 @@ class MigrationStructureTests(unittest.TestCase):
                 self.assertIn("REVOKE ALL ON TABLE", text)
                 self.assertIn(expected, text)
 
+    def test_dictionary_lists_all_prompt_02_entities(self):
+        dictionary = (Path(__file__).resolve().parents[2] / "docs" / "data-dictionary.md").read_text(encoding="utf-8")
+        required = [
+            "organizations", "outlets", "users", "roles", "user_roles", "devices", "clients",
+            "client_apps", "sales_reps", "partners", "plans", "subscriptions", "payments",
+            "payment_matches", "promo_codes", "referrals", "partner_commissions", "notifications",
+            "notification_preferences", "audit_log", "app_versions", "parser_rules", "support_tickets",
+            "backups", "sync_queue",
+        ]
+        for entity in required:
+            with self.subTest(entity=entity):
+                self.assertIn("| " + entity + " |", dictionary)
+
     def test_french_and_english_resource_keys_match(self):
         import xml.etree.ElementTree as ET
         root = Path(__file__).resolve().parents[2] / "core" / "shared" / "src" / "main" / "res"
