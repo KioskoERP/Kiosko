@@ -509,6 +509,23 @@ AS $$
       );
 $$;
 
+CREATE OR REPLACE FUNCTION private.user_has_active_app(p_app_code text)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.subscriptions AS s
+    WHERE (p_app_code IS NULL OR s.app::text = p_app_code)
+      AND (SELECT private.can_access_transaction_scope(
+        s.organization_id, s.app::text, s.outlet_id
+      ))
+  );
+$$;
+
 CREATE OR REPLACE FUNCTION private.can_view_client(p_client_id uuid)
 RETURNS boolean
 LANGUAGE sql
@@ -639,22 +656,6 @@ AS $$
     ));
 $$;
 
-CREATE OR REPLACE FUNCTION private.user_has_active_app(p_app_code text)
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-  SELECT EXISTS (
-    SELECT 1
-    FROM public.subscriptions AS s
-    WHERE (p_app_code IS NULL OR s.app::text = p_app_code)
-      AND (SELECT private.can_access_transaction_scope(
-        s.organization_id, s.app::text, s.outlet_id
-      ))
-  );
-$$;
 
 CREATE OR REPLACE FUNCTION private.can_read_support_ticket(
   p_created_by uuid,
