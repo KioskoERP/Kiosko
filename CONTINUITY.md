@@ -49,3 +49,10 @@ Avant chaque réponse, décision ou action liée au projet, consulter les prompt
 - Bibliothèques à évaluer, gratuites/open source, sous réserve de vérification des versions/licences au moment d’implémenter : ML Kit Barcode Scanning (propriétaire Google, conditions Google; pas une licence OSS classique), Tesseract OCR (Apache-2.0), Android SpeechRecognizer (API Android, dépendance au service disponible; pas bibliothèque tierce), Android PdfDocument (API Android), MPAndroidChart (Apache-2.0; vérifier maintenance/compatibilité). Aucun ajout ni engagement de licence effectué.
 - Questions restantes : confirmer convention finale des applicationId; confirmer Kotlin/monorepo; confirmer approche OCR/voix/PDF/graphes et accepter les conditions de ML Kit si retenu; accord écrit avant Prompt 0.2.
 - Aucun code écrit. Pas de migration, CI, branche, PR, déploiement ni dépense.
+
+
+## Passage au Prompt 0.2 — accord reçu, 2026-11-01
+- Le porteur a explicitement validé le document de décisions du Prompt 0.1 dans la conversation.
+- Prompt 0.2 est démarré : schéma PostgreSQL commun sous forme de migrations ordonnées non appliquées, description SQLite sync_queue et dictionnaire de données.
+- Aucun SQL n'a encore été créé ni testé dans cette action. Avant de concevoir le schéma détaillé, vérifier les cahiers des charges pertinents et l'état réel du dépôt.
+- Contraintes inchangées : main uniquement; aucune CI, migration appliquée, déploiement, dépense ni branche/PR sans accord distinct.
