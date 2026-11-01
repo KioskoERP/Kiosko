@@ -50,4 +50,11 @@
     <string name="error_network_retry">Connection unavailable. Retry will happen automatically.</string>
     <string name="error_sync_conflict">This change needs review.</string>
     <string name="error_permission_denied">You are not allowed to perform this action.</string>
+
+    <string name="payment_acknowledgement_action">I have paid</string>
+    <string name="payment_acknowledgement_submitted">Your payment acknowledgement has been sent for review.</string>
+    <string name="payment_acknowledgement_pending">Your acknowledgement is already being reviewed.</string>
+    <string name="payment_acknowledgement_not_confirmation">This acknowledgement does not confirm the payment.</string>
+    <string name="subscription_grace_notice">Your access remains available during the grace period.</string>
+    <string name="subscription_expired_payment_only">Your subscription has expired. Open the payment screen to restore access.</string>
 </resources>
