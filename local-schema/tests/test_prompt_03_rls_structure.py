@@ -37,16 +37,25 @@ class Prompt03RlsContractTests(unittest.TestCase):
                 self.assertRegex(self.sql, rf"CREATE OR REPLACE FUNCTION private\.{name}\b")
 
     def test_definer_functions_pin_empty_search_path(self):
-        functions = re.findall(
-            r"CREATE OR REPLACE FUNCTION .*?\n(.*?)(?=\nAS \$[A-Za-z_0-9]*\$)",
+        matches = re.finditer(
+            r"CREATE OR REPLACE FUNCTION\s+([a-z_]+\.[a-z_]+)[\s\S]*?\n(.*?)(?=\nAS \$[A-Za-z_0-9]*\$)",
             self.sql,
-            flags=re.IGNORECASE | re.DOTALL,
+            flags=re.IGNORECASE,
         )
-        self.assertGreaterEqual(len(functions), 20)
-        for declaration in functions:
-            with self.subTest(declaration=declaration[:100]):
+        functions = [(m.group(1).lower(), m.group(2)) for m in matches]
+        private_functions = [(name, header) for name, header in functions if name.startswith("private.")]
+        public_functions = [(name, header) for name, header in functions if name.startswith("public.")]
+        self.assertGreaterEqual(len(private_functions), 20)
+        self.assertEqual({name for name, _ in public_functions},
+                         {"public.acknowledge_payment", "public.admin_subscription_summary"})
+        for name, declaration in private_functions:
+            with self.subTest(function=name):
                 self.assertIn("SECURITY DEFINER", declaration.upper())
                 self.assertRegex(declaration, r"SET search_path\s*=\s*''")
+        for name, declaration in public_functions:
+            with self.subTest(function=name):
+                self.assertIn("SECURITY INVOKER", declaration.upper())
+                self.assertNotIn("SECURITY DEFINER", declaration.upper())
 
     def test_authorization_does_not_use_user_editable_metadata(self):
         self.assertNotIn("raw_user_meta_data", self.sql)
@@ -136,6 +145,24 @@ class Prompt03RlsContractTests(unittest.TestCase):
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase.lower(), self.scenarios.lower())
+
+    def test_payment_recovery_fr_en_resources_match(self):
+        import xml.etree.ElementTree as ET
+        fr_path = ROOT / "core" / "shared" / "src" / "main" / "res" / "values" / "strings.xml"
+        en_path = ROOT / "core" / "shared" / "src" / "main" / "res" / "values-en" / "strings.xml"
+        fr = {x.attrib["name"] for x in ET.parse(fr_path).getroot().findall("string")}
+        en = {x.attrib["name"] for x in ET.parse(en_path).getroot().findall("string")}
+        required = {
+            "payment_acknowledgement_action",
+            "payment_acknowledgement_submitted",
+            "payment_acknowledgement_pending",
+            "payment_acknowledgement_not_confirmation",
+            "subscription_grace_notice",
+            "subscription_expired_payment_only",
+        }
+        self.assertTrue(required.issubset(fr))
+        self.assertTrue(required.issubset(en))
+        self.assertEqual(fr, en)
 
     def test_test_script_rolls_back_all_fixtures(self):
         self.assertTrue(self.scenarios.rstrip().endswith("ROLLBACK;"))
