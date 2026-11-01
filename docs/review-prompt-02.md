@@ -33,7 +33,7 @@ Les tables historiques organizations, profiles, organization_members, app_instal
 ## Contrôles réalisés
 
 - 8 tests SQLite de sync_queue réussis.
-- 7 tests de structure du lot réussis : présence et ordre des 3 migrations, transactions et délimiteurs, présence des 21 tables, marqueur préparation uniquement, concordance des clés FR/EN, révocation des privilèges API par défaut.
+- 7 tests de structure du lot réussis : présence et ordre des 3 migrations, transactions et délimiteurs, présence des 21 tables, marqueur préparation uniquement, concordance des clés FR/EN, révocation des privilèges API par défaut, présence de toutes les entités dans le dictionnaire.
 - Total local : 15/15 tests réussis.
 - Le script PostgreSQL supabase/tests/2026110113_prompt_02_schema_contract.sql contrôle les tables, colonnes, FK composites, index uniques, trigger append-only, RLS et absence de privilège SELECT pour anon/authenticated après application dans une base locale jetable.
 - Les migrations ont été relues statiquement et comparées à la base historique. Le script PostgreSQL de contrat est livré pour l'environnement PostgreSQL local; il n'a pas été exécuté contre la base distante.
