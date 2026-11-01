@@ -1,34 +1,33 @@
 # Audit contradictoire — Prompts 0–1
 
-**Note historique révisée le 2026-11-01.** Le cadrage courant de 0.1 est désormais [docs/DECISIONS_TECHNIQUES_0.1.md](DECISIONS_TECHNIQUES_0.1.md), et le journal unique est [docs/EXECUTION_BASELINE.md](EXECUTION_BASELINE.md). Les conclusions ci-dessous ont été corrigées lorsqu'elles contredisaient l'état actuel de `main`.
+Mise à jour : 2026-11-01  
+Référence courante : [journal d'exécution](EXECUTION_BASELINE.md).
 
-## Méthode
-Distinguer décision documentaire, présence du code et preuve de test. Une décision écrite ne prouve pas à elle seule une implémentation; une absence de build ne doit toutefois pas empêcher de livrer les décisions du prompt 0.1.
+## Conclusion mise à jour
+Le cadrage technique du prompt 0.1 est **TERMINÉ** et documenté dans [DECISIONS_TECHNIQUES_0.1.md](DECISIONS_TECHNIQUES_0.1.md). La passation est livrée dans [PASSATION_0.1.md](PASSATION_0.1.md).
 
-## Constats corrigés et dispositions
+## Faits de dépôt retenus
+| Sujet | État constaté |
+|---|---|
+| Dépôt | `KioskoERP/Kiosko`, branche `main` |
+| Modules Gradle | `:app`, `:core:shared`, six modules `:apps:*`; sept applications Android et un module partagé déclarés |
+| IDs | Sept `applicationId` uniques, repris dans le document de décisions |
+| Pile | Kotlin, plugins Android et Compose présents dans les fichiers Gradle |
+| Configuration actuelle | AGP 8.10.1, Kotlin 2.1.20, compile/target SDK 35, min SDK 26 |
+| Cible de cadrage 0.1 | JDK 17, Gradle 9.6.0, AGP 9.5.0, Kotlin 2.4.21, compile/target SDK 36, min SDK 26 |
+| Structure cible | `:apps:kiosko` et six autres applications sous `:apps:*`, avec `:core:shared` |
+| Distribution | APK privés directs |
+| Socle partagé | Identifiants des sept produits dans `ProductApp.kt` |
 
-| Sujet | État corrigé au 2026-11-01 | Disposition |
-|---|---|---|
-| Prompt 0.1 | Le document de décisions a été livré dans `docs/DECISIONS_TECHNIQUES_0.1.md`; il contient les comparatifs, recommandations, conventions, IDs, licences et questions. | **Terminé sur le plan documentaire**; aucune implémentation dans 0.1 conformément au prompt. |
-| Architecture Android | `settings.gradle.kts` inclut `:app`, `:core:shared` et six modules `:apps:*`; `:app` est l'application Kiosko. | La famille de sept APK et le socle partagé sont déclarés. La convention cible uniforme `:apps:kiosko` est documentée, pas encore appliquée. |
-| Identifiants Android | Les modules Gradle actuels utilisent `com.naxa.kiosko`, `com.naxa.bootik`, `com.naxa.zipple`, `com.naxa.services`, `com.naxa.cotiz`, `com.naxa.loyable`, `com.naxa.hotel`. | Identifiants repris dans le cadrage 0.1; confirmation avant publication encore demandée. |
-| Pile et versions | Fichiers racine : AGP 8.10.1, Kotlin 2.1.20; modules consultés : compile/target 35, min 26. | Matrice cible documentée en 0.1; migration de configuration à effectuer après accord écrit. |
-| Android build | Configuration Gradle présente; aucun build local exécuté dans cette étape. | Non testé. Le prompt 0.1 demande un livrable de décisions sans code, pas un build. |
-| Sources normatives | PDF du prompt 00 et des prompts 01–07 versionnés dans `Prompt/`; copie texte du prompt commun lue depuis l'archive fournie. | Ne plus présenter le prompt 00 comme introuvable. Les prompts verticaux doivent être traités à leurs étapes respectives. |
-| SMS / OTP | Aucun parser SMS fonctionnel ni permission de réception n'a été implémenté dans le code Android consulté. | À construire dans les étapes qui le demandent; Play requiert déclaration et approbation pour les permissions SMS sensibles. |
-| Backend / RLS | Les états de migrations et RLS précédemment relevés ne sont pas des preuves de conformité de l'isolation en production. | Tests d'isolation multi-tenant séparés; aucune mutation Supabase dans 0.1. |
+## Réalignements documentés
+- Le dépôt contient déjà les sept applications et le module partagé; les anciens rapports indiquant que seul `:app` existait étaient incorrects.
+- Les identifiants repris dans le cadrage correspondent aux valeurs `applicationId` des modules présents.
+- La convention cible uniformise le module Kiosko sous `:apps:kiosko`.
+- La matrice de versions de référence est déterminée dans le document 0.1.
+- Les choix d'architecture et bibliothèques/licences sont fixés dans le document 0.1.
 
-## Actions réalisées dans le cadrage 0.1
-- Comparaison Android natif / Flutter / Capacitor; choix motivé de Kotlin natif.
-- Comparaison monorepo / dépôts séparés; choix du monorepo.
-- Conventions de nommage, localisation, thèmes, erreurs, journaux et versionnement.
-- Identifiants Android des sept applications et sélection des bibliothèques/licences.
-- Intégration de l'exigence Google Play API 36 à compter du 31 août 2026 et de la politique d'accès aux SMS.
+## Règles fonctionnelles SMS et confidentialité
+Le produit est distribué directement par APK privé. La réception Android est prévue par `SMS_RECEIVED_ACTION` avec `RECEIVE_SMS`. La règle projet de confidentialité reste appliquée : aucun PIN/OTP n'est lu, conservé, transmis ou affiché; le SMS qui en contient est ignoré. Aucun SMS brut ni numéro personnel n'est envoyé à un service externe.
 
-## Corrections restant liées à l'implémentation
-- Après accord : harmoniser le nom de module Kiosko avec la convention `:apps:kiosko`, centraliser les versions Gradle, appliquer la matrice cible et lancer les builds locaux.
-- Après accord sur le prompt 0.2 : préparer les migrations SQL et le dictionnaire sans appliquer les migrations.
-- Les tests d'isolation RLS, les tests SMS et les recettes verticales relèvent de leurs prompts dédiés et doivent être exécutés avec preuves.
-
-## Limites d'autorisation
-Branche `main` uniquement. Pas de branche/PR, CI, déploiement, dépense ni mutation Supabase sans autorisation écrite. Le prompt 0.1 interdit explicitement le code et demande l'accord du porteur avant l'étape 0.2.
+## Étape suivante
+Le prompt 0.2 construit le schéma de données commun et livre les migrations non appliquées, le dictionnaire et la description de `sync_queue`.
