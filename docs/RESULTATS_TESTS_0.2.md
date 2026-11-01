@@ -1,7 +1,7 @@
 # Résultats des tests locaux — Prompt 0.2
 
 **Date :** 1 novembre 2026  
-**Résultat : 14 tests réussis / 14.**
+**Résultat : 15 tests réussis / 15.**
 
 ## Environnement
 - Python 3.13.5
@@ -9,13 +9,13 @@
 - Exécution : `python -m unittest discover -s local-schema/tests -v`
 - Base de test SQLite en mémoire; aucune donnée de production utilisée.
 
-## Contrôles de structure — 6/6
+## Contrôles de structure — 7/7
 1. Présence et ordre des trois migrations Prompt 0.2.
 2. Équilibre des parenthèses, chaînes, blocs dollar-quote et transactions BEGIN/COMMIT.
 3. Présence des 21 nouvelles tables dans la séquence.
 4. Chaque migration est identifiée comme préparée uniquement.
 5. Égalité des clés de ressources XML français/anglais.
-6. Révocation explicite des privilèges de table anon/authenticated dans les trois migrations.
+6. Révocation explicite des privilèges de table anon/authenticated dans les trois migrations.\n7. Présence de chaque entité du prompt dans le dictionnaire de données.
 
 ## Contrôles SQLite sync_queue — 8/8
 1. Valeurs par défaut pending et attempts=0.
