@@ -35,7 +35,7 @@ Une FK composite organisation/point et les helpers vérifient le rattachement du
 - **35 policies** définissent les lectures et mutations autorisées.
 - Les privilèges de table sont révoqués globalement sur les tables gérées, puis les opérations strictement nécessaires sont réattribuées.
 - Les privilèges par défaut pour les futurs objets publics sont fermés aux rôles `anon` et `authenticated`; les futures fonctions ne gagnent pas automatiquement EXECUTE à PUBLIC.
-- Les tables sensibles sans accès client direct (payment_matches, referrals, partner_commissions, backups, sync_receipts et payment_claims) restent sans GRANT aux rôles anon/authenticated.
+- Les transitions de notification côté serveur restent protégées : le client ne peut modifier que read_at et action_done_at, jamais le statut d'envoi. Les tables sensibles sans accès client direct (payment_matches, referrals, partner_commissions, backups, sync_receipts et payment_claims) restent sans GRANT aux rôles anon/authenticated.
 - Les **27 fonctions privées** privilégiées sont placées dans le schéma `private`, déclarées `SECURITY DEFINER`, et pinent `search_path = ''`. Leurs privilèges EXECUTE sont explicitement révoqués à PUBLIC/anon puis accordés à authenticated quand elles sont requises par les policies.
 - Les deux fonctions RPC exposées en `public` (`acknowledge_payment` et `admin_subscription_summary`) sont `SECURITY INVOKER`; les traitements privilégiés se trouvent dans `private`.
 - Les policies UPDATE comportent USING et WITH CHECK; les droits de table sont distincts des policies RLS.
