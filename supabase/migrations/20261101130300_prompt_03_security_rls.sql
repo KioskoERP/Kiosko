@@ -902,7 +902,7 @@ GRANT SELECT ON public.organizations, public.profiles, public.organization_membe
   public.parser_rules, public.support_tickets, public.client_outlets
 TO authenticated;
 GRANT UPDATE (display_name, preferred_locale) ON public.profiles TO authenticated;
-GRANT UPDATE (status, read_at, action_done_at) ON public.notifications TO authenticated;
+GRANT UPDATE (read_at, action_done_at) ON public.notifications TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.notification_preferences TO authenticated;
 GRANT INSERT ON public.support_tickets TO authenticated;
 GRANT INSERT, DELETE ON public.client_outlets TO authenticated;
