@@ -12,7 +12,7 @@ Journal unique : [docs/EXECUTION_BASELINE.md](docs/EXECUTION_BASELINE.md).
 ### Prompt 0.2 — Schéma de données commun
 - **Terminé.** [Rapport](docs/EXECUTION_0.2_SCHEMA_DONNEES.md), [dictionnaire](docs/data-dictionary.md), [revue](docs/review-prompt-02.md) et [passation](docs/PASSATION_0.2.md).
 - Trois migrations additives, 21 nouvelles tables, trois tables existantes étendues, file SQLite/Room, ressources FR/EN.
-- Tests locaux : **14/14 réussis**.
+- Tests locaux : **15/15 réussis**.
 - Script de contrat PostgreSQL livré pour la recette locale.
 - Migrations non appliquées au projet distant.
 
