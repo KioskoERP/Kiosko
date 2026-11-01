@@ -19,3 +19,7 @@ Prompt 0.1 (cadrage technique et structure) est en cours, non terminé et non ap
 - Recommandation provisoire : Android natif Kotlin; monorepo avec socle partagé et sept apps. Voir STATUS.md et CONTINUITY.md pour comparatifs et points ouverts.
 - Bibliothèques envisagées seulement : ML Kit Barcode (conditions Google, non OSS classique), Tesseract OCR (Apache-2.0), API Android SpeechRecognizer, Android PdfDocument, MPAndroidChart (Apache-2.0; vérifier maintenance/compatibilité). Pas encore retenues ni intégrées.
 - Prompt 0.1 reste non approuvé; aucun code. Attendre l’accord explicite avant Prompt 0.2.
+
+
+## Avancement
+Le porteur a validé Prompt 0.1. Prompt 0.2 (schéma commun) est démarré; migrations prévues non appliquées. Aucun schéma ni code n'est déclaré livré tant que les fichiers et contrôles ne sont pas vérifiés.
