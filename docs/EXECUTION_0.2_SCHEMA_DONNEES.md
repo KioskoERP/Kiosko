@@ -22,6 +22,8 @@ Les anciennes colonnes plans.price_minor et subscriptions.ends_at restent prése
 
 ## Contrôles locaux
 
+Rapport détaillé : [docs/RESULTATS_TESTS_0.2.md](RESULTATS_TESTS_0.2.md).
+
 - Tests SQLite de sync_queue : 8/8 réussis.
 - Tests de structure des migrations et ressources : 6/6 réussis.
 - Total local : **14/14 tests réussis**.
