@@ -979,7 +979,8 @@ CREATE POLICY client_outlets_select_assigned_scope
 CREATE POLICY client_outlets_insert_parent_only
   ON public.client_outlets FOR INSERT TO authenticated
   WITH CHECK (
-    (SELECT private.has_org_role(
+    (SELECT private.has_valid_org_app(organization_id, NULL::text))
+    AND (SELECT private.has_org_role(
       organization_id, ARRAY['owner','mother_account','org_admin']::text[]
     ))
     AND assigned_by = (SELECT private.current_user_record_id())
