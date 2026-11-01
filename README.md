@@ -2,28 +2,20 @@
 
 Famille de sept applications Android partageant un socle commun et un backend Supabase.
 
-## Source de vérité
-Les prompts et cahiers des charges versionnés dans le dépôt sont prioritaires. Après chaque action projet, maintenir README.md, STATUS.md et CONTINUITY.md.
+## Source normative et état courant
+Les prompts et cahiers des charges versionnés dans le dépôt sont la source normative. Le tableau d'exécution courant unique est [docs/EXECUTION_BASELINE.md](docs/EXECUTION_BASELINE.md). Les anciens rapports sont historiques et ne valent preuve d'état actuel qu'après revalidation.
 
-## Décisions
-- Prompt 0.1 : validé explicitement par le porteur.
+## Décisions et contraintes
+- Prompt 0.1 : validation explicite rapportée; les livrables techniques restent à vérifier contre les sources.
 - Architecture cible : Android natif Kotlin, monorepo avec socle partagé et sept applications.
 - Branche autorisée : main uniquement; aucun PR/branche.
-- Solutions gratuites uniquement; aucune CI, déploiement ni dépense sans autorisation explicite.
+- Aucune CI, déploiement, dépense ni mutation Supabase sans autorisation explicite.
 
-## État vérifié
-- Supabase : migrations 0001–0007 appliquées au projet `fbdunsplvopdekniyfhx`.
-- RLS activée sur les 10 tables publiques; Security Advisor vert après déplacement des helpers RLS dans `private`.
-- Performance Advisor : clés étrangères signalées indexées; avis d'index inutilisés à réévaluer après trafic réel.
-- Tests d'isolation inter-organisations avec deux vrais comptes Auth : **non exécutés / non prouvés**.
-- Prompt 0.2 : fichiers de conception présents, audit complet contre PDF et validation technique non terminés.
-- **Structure Gradle vérifiée** : `settings.gradle.kts` inclut `:app`, `:core:shared` et les six modules `:apps:bootik`, `:apps:zipple`, `:apps:naxa-services`, `:apps:cotiz`, `:apps:loyable` et `:apps:naxa-hotel`.
-- Les huit fichiers de configuration Gradle (application racine + socle + six applications) ont été inspectés. Chaque application utilise le plugin Android/Kotlin/Compose et dépend de `:core:shared`; les configurations ont des namespaces/application IDs distincts et ciblent compileSdk/targetSdk 35, minSdk 26.
-- **Le build Android n'a pas été exécuté dans cette vérification** : la présence et la cohérence statique des configurations ne prouvent pas compilation, résolution des dépendances, tests ni fonctionnement.
-- Aucun fichier `gradle/libs.versions.toml` n'a été trouvé à ce chemin lors de l'inspection; les dépendances sont déclarées directement dans les fichiers Gradle inspectés.
+## État de référence
+- Structure Gradle déclarée : :app, :core:shared et six modules :apps:*.
+- Inspection statique des huit fichiers Gradle : effectuée; compilation/tests non prouvés.
+- Migrations Supabase 0001–0007 et RLS sur 10 tables : état antérieurement observé, à revalider si une tâche backend en dépend.
+- Conformité détaillée aux prompts/cahiers : en reconstruction depuis les sources normatives; ne pas reprendre les anciens verdicts sans preuve.
 
-## Blocages et prochaines étapes
-Voir `STATUS.md` et `CONTINUITY.md`. Ne pas déclarer Prompt 0–1 verts tant que les exigences du PDF, le build Android et les tests pertinents ne sont pas vérifiés.
-
-## Règles d'exécution
-Les règles obligatoires de travail sont définies dans [`ASSISTANT_EXECUTION_RULES.md`](`ASSISTANT_EXECUTION_RULES.md`).
+## Règles
+Voir [ASSISTANT_EXECUTION_RULES.md](ASSISTANT_EXECUTION_RULES.md). Après chaque lot, mettre à jour le tableau unique et ce résumé.
