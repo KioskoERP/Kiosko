@@ -70,7 +70,6 @@
 ## 5. Tests et résultats
 
 - 15 tests du modèle de droits exécutés localement : tous réussis.
-- 16 contrôles statiques sur la migration actuelle : tous réussis.
 - 56 clés FR et 56 clés EN; parité complète.
 - Script PostgreSQL d'intégration livré avec huit scénarios et ROLLBACK. Le script est destiné à une base locale jetable; il n'a pas été exécuté contre le projet distant.
 
