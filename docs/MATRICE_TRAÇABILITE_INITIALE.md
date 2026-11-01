@@ -2,27 +2,27 @@
 
 Date : 2026-11-01  
 Sources : prompts texte 00–07 (version 1.0, 31 octobre 2026) et cahiers des charges 01–07.  
-Règle : cette matrice est un inventaire de périmètre, pas une déclaration de conformité. Les verdicts seront renseignés après inspection du code et tests.
+Règle : cette matrice est un inventaire de périmètre, pas une déclaration de conformité. Les verdicts fonctionnels seront renseignés après inspection du code et tests.
 
 ## Socle commun — Prompt 00
-| ID | Exigence / livrable | Zone cible | État initial |
+| ID | Exigence / livrable | Zone cible | État |
 |---|---|---|---|
-| 0.1 | Décisions pile Android, monorepo, conventions, IDs, bibliothèques/licences | docs, Gradle | À vérifier |
-| 0.2 | Schéma commun, migrations ordonnées, dictionnaire, sync_queue locale | supabase/migrations, core/shared | À vérifier |
-| 0.3 | RLS tenant/outlet/admin/roles/abonnement + tests SQL | migrations, tests SQL | À vérifier |
-| 0.4 | Provisionnement admin, aucun signup libre | auth/admin, app | À vérifier |
-| 0.5 | Offline-first, queue, conflits, reprise sync | core/shared | À vérifier |
-| 0.6 | Notifications et préférences | core/shared, backend | À vérifier |
-| 0.7 | WhatsApp sans PIN/OTP, briefings matin/soir | core/shared | À vérifier |
-| 0.8 | Abonnement par app, paiement, tolérance et blocage | backend, UI | À vérifier |
-| 0.9 | Thème par logo, FR/EN, accessibilité | core/shared, apps | À vérifier |
-| 0.10 | Admin web responsive/installable | admin web | À vérifier |
-| 0.11 | Signature APK, protection, exports marqués | Android/build | À vérifier |
-| 0.12 | IA locale, validation humaine, données sensibles | core/shared | À vérifier |
-| 0.13 | Distribution APK et mise à jour préparées, non publiées | docs/web | À vérifier |
+| 0.1 | Choix de pile, monorepo, conventions, IDs, bibliothèques/licences, document de décisions | `docs/DECISIONS_TECHNIQUES_0.1.md` | **Terminé — documentaire**; implémentation/configuration explicitement hors du prompt 0.1 |
+| 0.2 | Schéma commun, migrations ordonnées, dictionnaire, sync_queue locale | supabase/migrations, core/shared | En attente d'accord écrit |
+| 0.3 | RLS tenant/outlet/admin/roles/abonnement + tests SQL | migrations, tests SQL | À exécuter |
+| 0.4 | Provisionnement admin, aucun signup libre | auth/admin, app | À exécuter |
+| 0.5 | Offline-first, queue, conflits, reprise sync | core/shared | À exécuter |
+| 0.6 | Notifications et préférences | core/shared, backend | À exécuter |
+| 0.7 | WhatsApp sans PIN/OTP, briefings matin/soir | core/shared | À exécuter |
+| 0.8 | Abonnement par app, paiement, tolérance et blocage | backend, UI | À exécuter |
+| 0.9 | Thème par logo, FR/EN, accessibilité | core/shared, apps | Conventions définies en 0.1; implémentation à exécuter |
+| 0.10 | Admin web responsive/installable | admin web | À exécuter |
+| 0.11 | Signature APK, protection, exports marqués | Android/build | À exécuter |
+| 0.12 | IA locale, validation humaine, données sensibles | core/shared | À exécuter |
+| 0.13 | Distribution APK et mise à jour préparées, non publiées | docs/web | À exécuter |
 
 ## Kiosko — Prompt 01
-| ID | Exigence / livrable | Zone cible | État initial |
+| ID | Exigence / livrable | Zone cible | État |
 |---|---|---|---|
 | 1.1 | Lecture SMS et parseur versionné, exclusion PIN/OTP | SMS/parser | À vérifier |
 | 1.2 | Soldes cohérents, idempotence/doublons, À classer | transactions | À vérifier |
@@ -39,7 +39,7 @@ Règle : cette matrice est un inventaire de périmètre, pas une déclaration de
 | 1.13 | BI admin, recette et finition | tests/docs | À vérifier |
 
 ## Applications spécialisées
-| Prompt | Périmètre | État initial |
+| Prompt | Périmètre | État |
 |---|---|---|
 | 02 Bootik | Catalogue/variantes, caisse, rapprochement SMS, stock/gaz, clients/ardoise/fidélité, fournisseurs, équipe/antifraude, compta/TVA, multi-boutiques, IA, recette | À vérifier |
 | 03 Zipple | Salle/tables/carte, recettes/coûts, caisse/ardoise, boissons/consignes/pertes, braiseur, équipe/fidélité, IA, recette | À vérifier |
@@ -59,5 +59,5 @@ Règle : cette matrice est un inventaire de périmètre, pas une déclaration de
 - [ ] UX téléphones d'entrée de gamme, gros boutons, parcours ≤3 actions, contraste ≥4,5:1.
 - [ ] Tests locaux documentés; aucune CI/déploiement/migration distante sans autorisation.
 
-## Prochaine tranche d'exécution
-Auditer le socle commun en comparant les fichiers réels aux exigences 0.1–0.13, puis sélectionner les écarts bloquants et corriger le premier lot avec tests locaux.
+## Prochaine tranche
+Prompt 0.2 — concevoir le schéma commun et les migrations SQL **sans les appliquer**, après accord écrit sur la fin du prompt 0.1.
