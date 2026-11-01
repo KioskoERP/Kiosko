@@ -260,4 +260,10 @@ COMMENT ON TABLE public.client_apps IS 'Administrative entitlement of a client t
 COMMENT ON TABLE public.user_roles IS 'Role assignment at global, organization or outlet scope; RLS policies are defined in Prompt 0.3.';
 COMMENT ON COLUMN public.devices.apk_signature_sha256 IS 'Lower/uppercase hexadecimal SHA-256 certificate fingerprint of the installed private APK.';
 
+-- Deny API roles until Prompt 0.3 defines least-privilege grants and policies.
+REVOKE ALL ON TABLE
+  public.outlets, public.users, public.roles, public.user_roles, public.devices,
+  public.clients, public.client_apps, public.sales_reps, public.partners
+FROM anon, authenticated;
+
 COMMIT;
