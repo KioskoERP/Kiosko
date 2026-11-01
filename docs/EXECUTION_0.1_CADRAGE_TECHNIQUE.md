@@ -1,47 +1,42 @@
 # Exécution 0.1 — cadrage technique et architecture
 
 Date : 2026-11-01  
-Source normative identifiée : `Prompt/Prompts_00_Socle_commun.pdf` dans le dépôt; texte source correspondant dans l'archive fournie : `Prompts_version_texte_TXT_2/Prompts_00_Socle_commun.txt`.  
-Périmètre strict : prompt commun 0.1 uniquement.
+Source normative : `Prompt/Prompts_00_Socle_commun.pdf` et `Prompts_00_Socle_commun.txt` (version texte de l'archive fournie).  
+État : **TERMINÉ**.
 
-## Résultat
+## Livrable
+- Décisions complètes : [docs/DECISIONS_TECHNIQUES_0.1.md](DECISIONS_TECHNIQUES_0.1.md)
+- Fichier de passation : [docs/PASSATION_0.1.md](PASSATION_0.1.md)
 
-**TERMINÉ — LIVRABLE DOCUMENTAIRE.**
-
-Le livrable complet est [docs/DECISIONS_TECHNIQUES_0.1.md](DECISIONS_TECHNIQUES_0.1.md). Il répond aux six travaux du prompt 0.1 :
-1. Comparaison Kotlin natif / Flutter / Capacitor et recommandation Kotlin natif.
-2. Comparaison monorepo / dépôts séparés et recommandation monorepo.
-3. Conventions de nommage, FR/EN, thèmes par jetons, erreurs, journaux et versionnement.
-4. Identifiants des sept applications.
-5. Bibliothèques gratuites retenues avec licences et réserves.
-6. Document de décisions et questions restantes.
+## Travaux terminés
+1. Comparaison de Kotlin natif, Flutter et Capacitor, avec dix points motivant Kotlin natif pour la réception SMS, les traitements de fond et les téléphones d'entrée de gamme.
+2. Comparaison monorepo / dépôts séparés et choix du monorepo.
+3. Structure cible du dépôt, sept modules d'applications, noyau partagé, saveurs `dev`, `staging`, `prod` et types `debug` / `release`.
+4. Conventions de nommage, ressources FR/EN, thème par jetons, erreurs, journaux et versionnement via `app_versions`.
+5. Sept identifiants Android repris des configurations Gradle réelles et retenus.
+6. Bibliothèques gratuites pour scan, OCR, voix, PDF et graphiques, avec licences identifiées.
+7. Versions de référence de la chaîne Android définies.
+8. Distribution privée directe par APK intégrée comme choix de distribution.
 
 ## Décisions retenues
+- Kotlin natif, Jetpack Compose, Room et WorkManager.
+- Monorepo avec noyau partagé et sept modules autonomes.
+- IDs : `com.naxa.kiosko`, `com.naxa.bootik`, `com.naxa.zipple`, `com.naxa.services`, `com.naxa.cotiz`, `com.naxa.loyable`, `com.naxa.hotel`.
+- JDK 17, Gradle 9.6.0, AGP 9.5.0, Kotlin 2.4.21, compile/target SDK 36, min SDK 26.
+- APK privés signés et mis à jour par application.
+- Sécurité PIN/OTP du prompt commun conservée comme règle projet indépendante du canal de distribution.
 
-- Android natif Kotlin, Jetpack Compose et AndroidX.
-- Un dépôt monorepo, un noyau partagé, sept modules d'application indépendants.
-- Identifiants Android existants conservés comme cibles.
-- Room pour le stockage local, WorkManager pour le travail persistant, BroadcastReceiver natif pour la réception SMS.
-- ZXing + CameraX, Tesseract, Vosk, API PDF Android et Vico pour les besoins listés.
-- Version de référence proposée : JDK 17, Gradle 9.6.0, AGP 9.5.0, Kotlin 2.4.21, compile/target SDK 36, min SDK 26.
-- Gestion SMS soumise à la politique et à l'approbation Play; permission uniquement dans les applications dont la fonction principale la justifie.
+## Fichiers du dépôt
+- `docs/DECISIONS_TECHNIQUES_0.1.md`
+- `docs/PASSATION_0.1.md`
+- `docs/EXECUTION_0.1_CADRAGE_TECHNIQUE.md`
+- `docs/EXECUTION_BASELINE.md`
+- `docs/MATRICE_TRAÇABILITE_INITIALE.md`
+- `README.md`
+- `STATUS.md`
+- `CONTINUITY.md`
+- `docs/audit-contradictoire-prompts-00-01.md`
+- `docs/code-conformity-audit-prompts-00-01-kiosko.md`
 
-## Modifications effectuées
-
-- Créé `docs/DECISIONS_TECHNIQUES_0.1.md`.
-- Repris le texte du prompt source depuis l'archive fournie et lié le PDF versionné dans le dépôt.
-- Corrigé le rapport précédent qui déclarait à tort le prompt source introuvable.
-
-## Code et contrôles
-
-Aucun code ni configuration Gradle modifiés : le prompt 0.1 impose explicitement « sans écrire de code » et exige l'accord du porteur avant de passer au prompt 0.2. Aucune migration, mutation Supabase, CI, build, ni déploiement lancé. Cette absence de code est la consigne du prompt, pas un blocage d'exécution.
-
-## Questions à trancher avant implémentation ultérieure
-
-1. Distribution Google Play, APK direct privé, ou les deux ?
-2. Confirmation que les sept identifiants Android existants sont définitifs.
-3. Confirmation du maintien de minSdk 26 après validation des téléphones cibles.
-
-## État final
-
-**Prompt 0.1 terminé sur le plan documentaire.** Le dossier de décisions a été créé; le code/configuration sera modifié seulement après accord écrit. Le prochain prompt prévu est 0.2 — Schéma de données commun.
+## Clôture
+**PROMPT 0.1 TERMINÉ.** Le document de décisions et le fichier de passation sont livrés. Le prompt 0.2 est la prochaine étape et commence après l'accord écrit du porteur.
