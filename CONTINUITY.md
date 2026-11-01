@@ -38,3 +38,10 @@ Consulter les prompts et cahiers pertinents avant toute action projet. Après ch
 7. Approbations : migrations distantes, CI, déploiement et dépenses toujours interdites sans accord écrit.
 
 Étape non terminée. Ne pas passer au Prompt 0.3 avant validation du 0.2.
+
+## Mesure corrective comportementale (2026-11-01)
+- Créé à la racine `ASSISTANT_EXECUTION_RULES.md` : règles obligatoires d'exécution, contradiction, vérification, traçabilité, autorisations et compte rendu.
+- README.md référencie désormais ces règles; STATUS.md consigne la mesure et les commits.
+- Preuves : `37b528e2cf37b5a52a92559e1fa7a80361d95e8b` (règles), `c80640f0d4f3b443d51283467230158488628f10` (README), `0bec153ffeccf8fa710a3174962d5e8f38a5ce75` (STATUS).
+- Limite vérifiée : écrire une règle ne garantit pas son application; la preuve attendue est son respect sur chaque action suivante, avec fichiers/test/commit consultables.
+- Prochaine reprise : avant toute action projet, lire `ASSISTANT_EXECUTION_RULES.md`, exécuter le prompt actif, vérifier et mettre à jour les trois documents.
