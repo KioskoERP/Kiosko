@@ -2,35 +2,28 @@
 
 Dernière mise à jour : 2026-11-01
 
-## Phase actuelle
-**Prompt 0.2 — schéma commun : livrables de conception déposés; revue et validation technique en attente.**
+## Verdict global Prompt 0–1
+**NON VERT — audit de conformité et preuves incomplets.** Prompt 0.1 est explicitement validé par le porteur; cela ne prouve pas que tous les livrables techniques des prompts 0–1 sont terminés.
 
-## Vérifié dans le dépôt
-- Prompt 0.1 explicitement validé par le porteur.
-- Ajout dans ce commit :
-  - `supabase/migrations/0001_shared_foundation.sql`
-  - `supabase/migrations/0002_subscriptions_payments.sql`
-  - `supabase/migrations/0003_cross_cutting.sql`
-  - `local-schema/sync_queue.sql`
-  - `docs/data-dictionary.md`
-  - `docs/localization-prompt-02.md`
-- README, STATUS et CONTINUITY réconciliés pour refléter l'état réel.
+## Vérifié
+- Dépôt contient les prompts et cahiers des charges PDF.
+- Fichiers de conception Prompt 0.2 présents : migrations `supabase/migrations/0001_shared_foundation.sql` à `0003_cross_cutting.sql`, `local-schema/sync_queue.sql`, `docs/data-dictionary.md`, `docs/localization-prompt-02.md`.
+- Supabase project `fbdunsplvopdekniyfhx`: migrations 0001–0007 appliquées.
+- RLS activée sur 10 tables publiques; Security Advisor vert après migration 0006.
+- Migration 0007 ajoute les index de FK signalés et ajuste les policies.
+- Android starter UI localisé avec ressources FR/EN (historique documenté dans CONTINUITY).
 
-## Non effectué / non validé
-- SQL non exécuté contre PostgreSQL/Supabase; migrations non appliquées.
-- Aucun test automatisé SQL réalisé.
-- RLS et matrice de permissions restent à concevoir dans Prompt 0.3; les tables ne sont pas prêtes pour production.
-- Corpus SMS anonymisé non fourni; parser et tests corpus restent différés.
+## Écarts/non verts (contradiction et raison)
+1. **Documents périmés** : ancien statut disait migrations non appliquées/RLS à concevoir; contradictoire avec Supabase réel. Corrigé dans README/STATUS/CONTINUITY.
+2. **Isolation tenant** : pas de preuve avec deux comptes Auth distincts. La base était vide; aucun test d'accès croisé ne peut être déclaré passé sans utilisateurs/jetons réels.
+3. **Architecture Android** : `settings.gradle.kts` n'inclut que `:app`, alors que la décision cible est un monorepo avec socle partagé et sept applications. Écart réel à corriger.
+4. **Prompt 0.2 / prompts 0–1** : audit exhaustif PDF ↔ cahier ↔ code ↔ test non terminé; aucune preuve de build Android exécuté dans cette session.
+5. **Parser SMS/corpus** : différé faute de corpus anonymisé réel; ne pas inventer des tests représentatifs.
 
-## Prochaine étape
-Revue du Prompt 0.2 contre les prompts/cahiers pertinents, correction des relations et contraintes, puis validation SQL locale sans connexion à Supabase. Ne pas passer au Prompt 0.3 avant feu vert explicite.
+## Contraintes
+- main uniquement; aucune CI, aucun déploiement, aucune dépense.
+- solutions gratuites uniquement.
+- aucune étape déclarée terminée sans preuve.
 
-## Contraintes permanentes
-- main uniquement; pas de branche/PR.
-- aucune CI, migration appliquée, déploiement ou dépense sans autorisation écrite.
-
-## Mesure corrective — comportement d'exécution
-- Règles codifiées dans `ASSISTANT_EXECUTION_RULES.md` à la racine.
-- Exigence : exécuter les actions autorisées, vérifier les résultats, distinguer faits/non-tests/blocages, et maintenir README/STATUS/CONTINUITY après chaque action.
-- Preuve initiale : commit `37b528e2cf37b5a52a92559e1fa7a80361d95e8b` (règles), puis commit `c80640f0d4f3b443d51283467230158488628f10` (README).
-- État : règle écrite dans le dépôt; son respect dans les futures tâches reste à démontrer par exécution et preuves, pas par déclaration.
+## Prochaine action
+Auditer le contenu exact des PDF Prompt 0 et Prompt 1/cahier, établir une matrice de traçabilité, corriger les écarts réalisables, puis exécuter les vérifications locales disponibles sans CI ni déploiement.
