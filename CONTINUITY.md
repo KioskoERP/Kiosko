@@ -25,13 +25,13 @@ Les anciens statuts indiquaient migrations non appliquées et RLS à concevoir. 
 
 ## Écarts à traiter
 1. Lire et tracer précisément les exigences des PDF Prompt 0, Prompt 1 et cahier Kiosko.
-2. Créer/compléter la structure Gradle du monorepo cible (socle + sept apps), si conforme aux prompts.
+2. Auditer les fichiers Gradle des 7 apps et de `core/shared`, puis vérifier leur configuration/build local.
 3. Exécuter build/tests locaux gratuits.
 4. Mettre en place et exécuter tests RLS avec deux utilisateurs Auth de test, sans exposer de secrets.
 5. Corpus SMS anonymisé manquant : tests réels du parser restent bloqués; utiliser tests unitaires synthétiques uniquement si les prompts l'autorisent et les distinguer du corpus réel.
 
 ## Passation
 - Fait : documentation de statut réconciliée avec les preuves Supabase et les écarts explicites.
-- Non fait : audit exhaustif des PDF, corrections architecture Gradle, tests build, tests RLS réels.
+- Non fait : audit exhaustif des PDF, audit de configuration Gradle des modules, tests build, tests RLS réels.
 - Prochaine étape : extraction/revue des PDF, matrice prompt ↔ cahier ↔ code ↔ test ↔ statut, puis correction vérifiée.
 - Étape non terminée; ne pas déclarer Prompt 0–1 verts avant preuves.

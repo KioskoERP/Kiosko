@@ -16,7 +16,7 @@ Dernière mise à jour : 2026-11-01
 ## Écarts/non verts (contradiction et raison)
 1. **Documents périmés** : ancien statut disait migrations non appliquées/RLS à concevoir; contradictoire avec Supabase réel. Corrigé dans README/STATUS/CONTINUITY.
 2. **Isolation tenant** : pas de preuve avec deux comptes Auth distincts. La base était vide; aucun test d'accès croisé ne peut être déclaré passé sans utilisateurs/jetons réels.
-3. **Architecture Android** : `settings.gradle.kts` n'inclut que `:app`, alors que la décision cible est un monorepo avec socle partagé et sept applications. Écart réel à corriger.
+3. **Architecture Android** : `settings.gradle.kts` inclut bien `:app`, `:core:shared` et les six modules `:apps/*`. La matérialisation par inclusion est vérifiée; configuration des modules, dépendances et build restent non vérifiés.
 4. **Prompt 0.2 / prompts 0–1** : audit exhaustif PDF ↔ cahier ↔ code ↔ test non terminé; aucune preuve de build Android exécuté dans cette session.
 5. **Parser SMS/corpus** : différé faute de corpus anonymisé réel; ne pas inventer des tests représentatifs.
 
