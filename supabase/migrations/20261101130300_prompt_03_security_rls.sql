@@ -566,7 +566,12 @@ AS $$
   SELECT EXISTS (
     SELECT 1
     FROM public.payments AS p
-    JOIN public.subscriptions AS s ON s.id = p.subscription_id
+    JOIN public.subscriptions AS s
+      ON s.id = p.subscription_id
+     AND s.client_id = p.client_id
+    JOIN public.clients AS cl
+      ON cl.id = p.client_id
+     AND cl.organization_id = s.organization_id
     WHERE p.id = p_payment_id
       AND p.deleted_at IS NULL
       AND (SELECT private.can_access_transaction_scope(
@@ -805,9 +810,15 @@ CREATE POLICY organization_members_select_self_or_parent
     ))
   );
 
-CREATE POLICY app_installations_select_org_member
+CREATE POLICY app_installations_select_active_or_payment_scope
   ON public.app_installations FOR SELECT TO authenticated
-  USING ((SELECT private.can_read_org(organization_id)));
+  USING (
+    (SELECT private.can_read_org(organization_id))
+    AND (
+      (SELECT private.user_has_active_app(app_code))
+      OR (SELECT private.can_open_payment_screen(organization_id, app_code, NULL::uuid))
+    )
+  );
 
 CREATE POLICY profiles_select_self
   ON public.profiles FOR SELECT TO authenticated
@@ -964,9 +975,12 @@ CREATE POLICY localized_content_read_all
   ON public.localized_content FOR SELECT TO anon, authenticated
   USING (true);
 
-CREATE POLICY app_versions_select_authenticated
+CREATE POLICY app_versions_select_active_app
   ON public.app_versions FOR SELECT TO authenticated
-  USING (deleted_at IS NULL);
+  USING (
+    deleted_at IS NULL
+    AND (SELECT private.user_has_active_app(app::text))
+  );
 
 CREATE POLICY parser_rules_select_active_subscribers
   ON public.parser_rules FOR SELECT TO authenticated
@@ -982,6 +996,7 @@ CREATE POLICY support_tickets_select_participants
   ON public.support_tickets FOR SELECT TO authenticated
   USING (
     deleted_at IS NULL
+    AND (app IS NULL OR (SELECT private.user_has_active_app(app::text)))
     AND (SELECT private.can_read_support_ticket(created_by, assigned_to, client_id))
   );
 CREATE POLICY support_tickets_insert_self
