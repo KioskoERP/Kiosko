@@ -20,7 +20,7 @@ Journal unique : [docs/EXECUTION_BASELINE.md](docs/EXECUTION_BASELINE.md).
 - Migration additive préparée; 33 tables sous RLS et 35 policies.
 - 27 helpers privés SECURITY DEFINER avec search_path verrouillé; deux wrappers RPC publics SECURITY INVOKER.
 - Rôles et portées tenant/point de vente, exclusions admin/commercial/partenaire, tolérance abonnement et déclaration de paiement.
-- Modèle local : 15/15 tests réussis; contrôles statiques : 16/16 au vert.
+- Modèle local : 15/15 tests réussis; contrôles statiques : 19/19 au vert.
 - Huit scénarios SQL PostgreSQL préparés avec ROLLBACK final, destinés à une base locale jetable.
 - Migration 0.3 non appliquée à la base distante.
 
