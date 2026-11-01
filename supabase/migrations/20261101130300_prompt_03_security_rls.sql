@@ -481,12 +481,25 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
-AS $$
+AS $
   SELECT (SELECT auth.uid()) IS NOT NULL
     AND NOT (SELECT private.is_sales_or_partner())
     AND (SELECT private.can_read_outlet(p_organization_id, p_outlet_id))
-    AND p_app_code IS NOT NULL;
-$$;
+    AND p_app_code IS NOT NULL
+    AND EXISTS (
+      SELECT 1
+      FROM public.subscriptions AS s
+      WHERE s.organization_id = p_organization_id
+        AND s.app::text = p_app_code
+        AND s.deleted_at IS NULL
+        AND s.status NOT IN ('cancelled','suspended')
+        AND (
+          (p_outlet_id IS NULL AND s.outlet_id IS NULL)
+          OR
+          (p_outlet_id IS NOT NULL AND (s.outlet_id IS NULL OR s.outlet_id = p_outlet_id))
+        )
+    );
+$;
 
 CREATE OR REPLACE FUNCTION private.can_read_org(p_organization_id uuid)
 RETURNS boolean
@@ -1166,6 +1179,20 @@ BEGIN
   ON CONFLICT (subscription_id) WHERE status = 'submitted'
   DO UPDATE SET last_submitted_at = now()
   RETURNING id INTO v_claim_id;
+
+  UPDATE public.subscriptions
+  SET payment_acknowledged_at = now(),
+      payment_acknowledged_by = v_user_id
+  WHERE id = v_subscription.id;
+
+  INSERT INTO public.audit_log (
+    actor_user_id, organization_id, action, entity_table, entity_id, metadata
+  )
+  VALUES (
+    v_user_id, v_subscription.organization_id, 'payment.acknowledged',
+    'subscriptions', v_subscription.id::text,
+    jsonb_build_object('claim_id', v_claim_id, 'app_code', v_subscription.app::text)
+  );
 
   RETURN v_claim_id;
 END;
