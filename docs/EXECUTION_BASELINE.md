@@ -17,7 +17,6 @@ Construire et livrer les sept applications Android et leur socle/backend partag�
 - Modules Gradle : `:app` (Kiosko), `:core:shared` et six modules `:apps:*`.
 - Configuration Gradle constatée : AGP 8.10.1, Kotlin 2.1.20, compile/target SDK 35, min SDK 26.
 - Versions de référence définies au prompt 0.1 : JDK 17, Gradle 9.6.0, AGP 9.5.0, Kotlin 2.4.21, compile/target SDK 36, min SDK 26.
-- Build et tests Android : non exécutés à la clôture du prompt 0.1.
 - Aucune mutation Supabase effectuée dans le prompt 0.1.
 
 ## Journal d'exécution
