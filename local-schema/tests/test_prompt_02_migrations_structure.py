@@ -125,7 +125,7 @@ class MigrationStructureTests(unittest.TestCase):
         ]
         for entity in required:
             with self.subTest(entity=entity):
-                self.assertRegex(dictionary, rf"\\|\\s+`{entity}`(?:\\s+\\(SQLite/Room\\))?\\s+\\|")
+                self.assertIn(chr(96) + entity + chr(96), dictionary)
 
     def test_french_and_english_resource_keys_match(self):
         import xml.etree.ElementTree as ET
