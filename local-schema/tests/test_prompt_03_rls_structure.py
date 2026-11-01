@@ -115,6 +115,21 @@ class Prompt03RlsContractTests(unittest.TestCase):
         self.assertIn("SECURITY INVOKER", public_admin.upper())
         self.assertNotIn("SECURITY DEFINER", public_admin.upper())
 
+    def test_payment_screen_is_parent_or_assigned_manager_only(self):
+        section = self.sql.split("CREATE OR REPLACE FUNCTION private.can_open_payment_screen", 1)[1]
+        section = section.split("CREATE OR REPLACE FUNCTION", 1)[0]
+        self.assertIn("ARRAY['owner','mother_account','org_admin']", section)
+        self.assertIn("ARRAY['manager']", section)
+        self.assertNotIn("can_read_outlet", section)
+        self.assertIn("s.status NOT IN ('cancelled','suspended')", section)
+
+    def test_outlet_enumeration_is_declared_after_valid_subscription_helper(self):
+        helper = self.sql.index("CREATE OR REPLACE FUNCTION private.has_valid_org_app")
+        outlet_ids = self.sql.index("CREATE OR REPLACE FUNCTION private.outlet_ids")
+        self.assertLess(helper, outlet_ids)
+        section = self.sql[outlet_ids:self.sql.index("CREATE OR REPLACE FUNCTION", outlet_ids + 1)]
+        self.assertIn("private.has_valid_org_app", section)
+
     def test_payment_acknowledgement_is_audited_without_creating_payment(self):
         self.assertIn("SET payment_acknowledged_at = now()", self.sql)
         self.assertIn("'payment.acknowledged'", self.sql)
