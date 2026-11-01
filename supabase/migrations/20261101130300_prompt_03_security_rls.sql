@@ -497,7 +497,7 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $payment_screen$
   SELECT (SELECT auth.uid()) IS NOT NULL
     AND NOT (SELECT private.is_sales_or_partner())
     AND (
@@ -525,7 +525,7 @@ AS $
           (p_outlet_id IS NOT NULL AND (s.outlet_id IS NULL OR s.outlet_id = p_outlet_id))
         )
     );
-$;
+$payment_screen$;
 
 CREATE OR REPLACE FUNCTION private.can_read_org(p_organization_id uuid)
 RETURNS boolean
