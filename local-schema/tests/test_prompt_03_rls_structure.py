@@ -39,13 +39,13 @@ class Prompt03RlsContractTests(unittest.TestCase):
     def test_definer_functions_pin_empty_search_path(self):
         functions = []
         for match in re.finditer(
-            r"CREATE OR REPLACE FUNCTION\\s+([a-z_]+\\.[a-z_]+)",
+            r"CREATE OR REPLACE FUNCTION\s+([a-z_]+\.[a-z_]+)",
             self.sql,
             flags=re.IGNORECASE,
         ):
             body_start = match.start()
             as_match = re.search(
-                r"\\nAS \\$[A-Za-z_0-9]*\\$",
+                r"\nAS \$[A-Za-z_0-9]*\$",
                 self.sql[match.end():],
                 flags=re.IGNORECASE,
             )
@@ -62,7 +62,7 @@ class Prompt03RlsContractTests(unittest.TestCase):
         for name, declaration in private_functions:
             with self.subTest(function=name):
                 self.assertIn("SECURITY DEFINER", declaration.upper())
-                self.assertRegex(declaration, r"SET search_path\\s*=\\s*''")
+                self.assertRegex(declaration, r"SET search_path\s*=\s*''")
 
         for name, declaration in public_functions:
             with self.subTest(function=name):
