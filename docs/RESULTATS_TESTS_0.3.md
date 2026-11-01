@@ -25,7 +25,7 @@ Scénarios couverts :
 14. Les métadonnées de profil modifiables ne créent pas de rôle admin.
 15. Plan inactif ou abonnement supprimé invalide l'accès.
 
-## Contrôles statiques sur la migration courante — 18/18
+## Contrôles statiques sur la migration courante — 19/19
 
 Contrôles réalisés sur le contenu relu depuis `main` :
 1. Délimiteurs SQL, chaînes, dollar quotes et parenthèses équilibrés.
