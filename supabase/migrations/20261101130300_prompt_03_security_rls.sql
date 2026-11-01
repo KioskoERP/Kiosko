@@ -121,6 +121,10 @@ ON CONFLICT (code) DO NOTHING;
 
 -- Identity mapping: authorization is based on auth.uid() and server-managed
 -- user_roles and server-controlled Auth identity mapping; authorization is never read from mutable JWT profile claims.
+CREATE INDEX IF NOT EXISTS user_roles_org_outlet_active_idx
+  ON public.user_roles(organization_id, outlet_id, user_id)
+  WHERE revoked_at IS NULL;
+
 CREATE OR REPLACE FUNCTION private.current_user_record_id()
 RETURNS uuid
 LANGUAGE sql
@@ -323,6 +327,7 @@ AS $$
   SELECT COALESCE(array_agg(o.id ORDER BY o.id), ARRAY[]::uuid[])
   FROM public.outlets AS o
   WHERE o.organization_id = p_organization_id
+    AND (SELECT private.has_valid_org_app(p_organization_id, NULL::text))
     AND (
       (SELECT private.has_org_role(
         p_organization_id, ARRAY['owner','mother_account','org_admin']::text[]
@@ -495,7 +500,17 @@ SET search_path = ''
 AS $
   SELECT (SELECT auth.uid()) IS NOT NULL
     AND NOT (SELECT private.is_sales_or_partner())
-    AND (SELECT private.can_read_outlet(p_organization_id, p_outlet_id))
+    AND (
+      (SELECT private.has_org_role(
+        p_organization_id, ARRAY['owner','mother_account','org_admin']::text[]
+      ))
+      OR (
+        p_outlet_id IS NOT NULL
+        AND (SELECT private.has_outlet_role(
+          p_organization_id, p_outlet_id, ARRAY['manager']::text[]
+        ))
+      )
+    )
     AND p_app_code IS NOT NULL
     AND EXISTS (
       SELECT 1
