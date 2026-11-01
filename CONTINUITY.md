@@ -1,26 +1,31 @@
 # Kiosko — Continuité
 
-Dernière mise à jour : 2026-11-01
+Mise à jour : 2026-11-01  
+Référence unique : [docs/EXECUTION_BASELINE.md](docs/EXECUTION_BASELINE.md).
 
-## Source de vérité
-Le journal d'exécution unique est [docs/EXECUTION_BASELINE.md](docs/EXECUTION_BASELINE.md). README.md et STATUS.md le résument.
+## Étape terminée
+**Prompt 0.1 — Cadrage technique et structure du projet.**
+- Décisions : `docs/DECISIONS_TECHNIQUES_0.1.md`.
+- Passation : `docs/PASSATION_0.1.md`.
+- Rapport : `docs/EXECUTION_0.1_CADRAGE_TECHNIQUE.md`.
+- Matrice : `docs/MATRICE_TRAÇABILITE_INITIALE.md`.
 
-## État 0.1
-- Prompt source : `Prompt/Prompts_00_Socle_commun.pdf` dans le dépôt; texte source disponible dans l'archive fournie.
-- Cadrage documentaire livré : `docs/DECISIONS_TECHNIQUES_0.1.md`.
-- Rapport d'exécution : `docs/EXECUTION_0.1_CADRAGE_TECHNIQUE.md`.
-- Choix : Kotlin natif/Jetpack Compose, monorepo, noyau partagé, sept modules autonomes, identifiants Android existants conservés.
-- Version cible proposée : JDK 17, Gradle 9.6.0, AGP 9.5.0, Kotlin 2.4.21, SDK compile/target 36, minSdk 26.
-- Configuration existante non encore migrée : AGP 8.10.1, Kotlin 2.1.20, compile/target SDK 35, minSdk 26.
-- Aucun code/configuration, build, test, migration ou ressource distante modifiés à 0.1, conformément au prompt (cadrage sans code).
+## Architecture retenue
+- Android natif Kotlin + Jetpack Compose, Room et WorkManager.
+- Un monorepo avec `:core:shared` et sept modules d'application autonomes.
+- Variantes `dev`, `staging`, `prod`; types de build `debug`, `release`.
+- Distribution privée directe par APK.
+- Identifiants : `com.naxa.kiosko`, `com.naxa.bootik`, `com.naxa.zipple`, `com.naxa.services`, `com.naxa.cotiz`, `com.naxa.loyable`, `com.naxa.hotel`.
+- Versions de référence : JDK 17, Gradle 9.6.0, AGP 9.5.0, Kotlin 2.4.21, SDK compile/target 36 et min SDK 26.
+- Sécurité projet : aucun PIN/OTP ne doit être lu, conservé, transmis ou affiché; les SMS qui en contiennent sont ignorés.
+
+## État actuel du build
+Les fichiers Gradle committés sont encore configurés sur AGP 8.10.1, Kotlin 2.1.20, compile/target SDK 35 et min SDK 26. La matrice cible est définie; son application et la construction locale sont des tâches d'implémentation ultérieures.
 
 ## Reprise
-1. Obtenir les réponses aux questions de distribution, identifiants et minSdk consignées dans le document de décisions.
-2. Attendre l'accord écrit du porteur pour passer au prompt 0.2.
-3. Exécuter 0.2 : préparer le schéma/migrations/dictionnaire, sans appliquer les migrations.
-4. Après chaque action autorisée, corriger l'écart dans le même lot et actualiser le journal unique.
+1. Recevoir l'accord écrit du porteur pour le prompt 0.2.
+2. Préparer le schéma PostgreSQL commun, les migrations ordonnées non appliquées, `sync_queue` et le dictionnaire de données.
+3. Faire relire les migrations localement puis remettre le fichier de passation du prompt 0.2.
 
-## Contraintes
-- Dépôt `KioskoERP/Kiosko`, branche `main` uniquement.
-- Pas de branche/PR, CI, déploiement, dépense ou mutation Supabase sans autorisation explicite.
-- Aucun code avant l'accord requis par le prompt 0.1.
+## Limites
+Travail sur `main`; pas de branche/PR. Aucune CI, publication, déploiement, dépense ni mutation distante sans autorisation écrite spécifique.
