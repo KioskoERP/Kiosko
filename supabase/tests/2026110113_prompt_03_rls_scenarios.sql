@@ -22,7 +22,7 @@ INSERT INTO auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at
 ) VALUES
-  ('10000000-0000-4000-8000-000000000001','authenticated','authenticated','rls-owner-a@local.test','test-only',now(),'{}','{}',now(),now()),
+  ('10000000-0000-4000-8000-000000000001','authenticated','authenticated','rls-owner-a@local.test','test-only',now(),'{}','{"role":"platform_admin"}',now(),now()),
   ('10000000-0000-4000-8000-000000000002','authenticated','authenticated','rls-manager-a1@local.test','test-only',now(),'{}','{}',now(),now()),
   ('10000000-0000-4000-8000-000000000003','authenticated','authenticated','rls-owner-b@local.test','test-only',now(),'{}','{}',now(),now()),
   ('10000000-0000-4000-8000-000000000004','authenticated','authenticated','rls-platform-admin@local.test','test-only',now(),'{}','{}',now(),now()),
@@ -145,11 +145,12 @@ SET LOCAL ROLE authenticated;
 DO $$
 DECLARE n integer; outlet_count integer;
 BEGIN
+  IF private.is_admin() THEN RAISE EXCEPTION 'FAIL user-editable metadata escalated the mother account to platform admin'; END IF;
   SELECT count(*) INTO n FROM public.rls_prompt03_test_transactions;
   IF n <> 2 THEN RAISE EXCEPTION 'FAIL mother account row count: expected 2, got %', n; END IF;
   SELECT cardinality(private.outlet_ids('20000000-0000-4000-8000-000000000001')) INTO outlet_count;
   IF outlet_count <> 2 THEN RAISE EXCEPTION 'FAIL mother account outlet_ids: expected 2, got %', outlet_count; END IF;
-  RAISE NOTICE 'PASS 1 — mother account sees both own outlets and no other tenant';
+  RAISE NOTICE 'PASS 1 — mother account sees both own outlets, no other tenant, and cannot self-assign platform admin via profile metadata';
 END $$;
 RESET ROLE;
 
@@ -288,16 +289,24 @@ RESET ROLE;
 
 -- Verify that the payment acknowledgement created a claim but did not create
 -- or confirm a payment record. The check runs as the local migration owner.
-DO $$
-DECLARE claim_count integer; confirmed_payment_count integer;
+DO $
+DECLARE claim_count integer; confirmed_payment_count integer; audit_count integer; acknowledged_at timestamptz;
 BEGIN
   SELECT count(*) INTO claim_count FROM public.payment_claims
   WHERE subscription_id='70000000-0000-4000-8000-000000000004' AND status='submitted';
   SELECT count(*) INTO confirmed_payment_count FROM public.payments
   WHERE subscription_id='70000000-0000-4000-8000-000000000004';
+  SELECT count(*) INTO audit_count FROM public.audit_log
+  WHERE entity_table='subscriptions'
+    AND entity_id='70000000-0000-4000-8000-000000000004'
+    AND action='payment.acknowledged';
+  SELECT payment_acknowledged_at INTO acknowledged_at FROM public.subscriptions
+  WHERE id='70000000-0000-4000-8000-000000000004';
   IF claim_count <> 1 THEN RAISE EXCEPTION 'FAIL expected one payment claim, got %', claim_count; END IF;
   IF confirmed_payment_count <> 0 THEN RAISE EXCEPTION 'FAIL acknowledgement created a payment row'; END IF;
-  RAISE NOTICE 'PASS 8 — payment button creates an acknowledgement only; it never confirms a payment';
-END $$;
+  IF audit_count <> 1 THEN RAISE EXCEPTION 'FAIL expected one payment acknowledgement audit row, got %', audit_count; END IF;
+  IF acknowledged_at IS NULL THEN RAISE EXCEPTION 'FAIL subscription payment acknowledgement timestamp not set'; END IF;
+  RAISE NOTICE 'PASS 8 — button records a claim, timestamp and audit event; no payment is confirmed';
+END $;
 
 ROLLBACK;
