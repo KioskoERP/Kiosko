@@ -125,7 +125,7 @@ class MigrationStructureTests(unittest.TestCase):
         ]
         for entity in required:
             with self.subTest(entity=entity):
-                self.assertIn("| " + entity + " |", dictionary)
+                self.assertIn("| `" + entity + "` |", dictionary)
 
     def test_french_and_english_resource_keys_match(self):
         import xml.etree.ElementTree as ET
