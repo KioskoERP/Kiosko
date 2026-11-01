@@ -1,22 +1,14 @@
 # Kiosko
 
-Application Android de gestion de caisse et d’activités commerciales, avec fonctionnement hors ligne et synchronisation via Supabase.
+Famille de sept applications Android partageant un socle commun et un backend Supabase.
 
-## Source de vérité et règle de travail
+## Source de vérité et méthode
+Les prompts et cahiers des charges pertinents du dépôt sont prioritaires. Toute IA/intervenant doit les consulter avant chaque réponse, décision ou action liée au projet et suivre leur canevas sans improvisation. Après chaque action/réponse projet, mettre à jour README.md, STATUS.md et CONTINUITY.md sur main.
 
-**Règle obligatoire pour toute IA/intervenant : avant chaque réponse, décision ou action concernant le projet, consulter les prompts et cahiers des charges pertinents du dépôt et s’y conformer strictement.** Ils sont la source de vérité prioritaire; respecter leur canevas, ordre et contraintes, sans improvisation ni extrapolation. Si une source n’a pas été lue ou si une exigence est ambiguë, le signaler et ne pas décider sur supposition.
+## État
+Prompt 0.1 (cadrage technique et structure) est en cours, non terminé et non approuvé. Aucune code applicatif n’a été écrit pour cette étape. Voir STATUS.md et CONTINUITY.md.
 
-## État du projet
-
-Voir [STATUS.md](STATUS.md) pour l’état vérifié, les éléments en attente et les prochaines étapes.
-
-## Continuité
-
-Voir [CONTINUITY.md](CONTINUITY.md) pour les décisions, contraintes permanentes, historique et consignes de reprise. Mettre à jour ces documents ainsi que ce README à chaque réponse/action de travail concernant le projet, sur la branche `main`.
-
-## Contraintes d’exécution
-
-- Travailler uniquement sur `main`; ne pas créer de branche ni de pull request.
-- Ne pas lancer de CI, migration ou déploiement.
-- N’engager aucun frais sans autorisation explicite.
-- Vérifier les changements et distinguer clairement ce qui est réalisé de ce qui reste à vérifier.
+## Contraintes
+- main uniquement; aucune branche ni PR.
+- Pas de CI, migration appliquée, déploiement ou dépense sans accord explicite écrit.
+- Ne pas passer au Prompt 0.2 avant validation explicite du document de décisions du Prompt 0.1.
