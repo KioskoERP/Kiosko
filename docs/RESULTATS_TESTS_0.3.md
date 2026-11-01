@@ -25,7 +25,7 @@ Scénarios couverts :
 14. Les métadonnées de profil modifiables ne créent pas de rôle admin.
 15. Plan inactif ou abonnement supprimé invalide l'accès.
 
-## Contrôles statiques sur la migration courante — 16/16
+## Contrôles statiques sur la migration courante — 18/18
 
 Contrôles réalisés sur le contenu relu depuis `main` :
 1. Délimiteurs SQL, chaînes, dollar quotes et parenthèses équilibrés.
@@ -43,7 +43,7 @@ Contrôles réalisés sur le contenu relu depuis `main` :
 13. Écran de paiement réservé au parent/administrateur d'organisation/gérant affecté.
 14. Déclaration de paiement enregistrée comme claim et audit, sans créer de paiement.
 15. RPC admin renvoie des agrégats uniquement.
-16. Huit scénarios SQL présents avec ROLLBACK final; clés FR/EN identiques (56 par ressource).
+16. Huit scénarios SQL présents avec ROLLBACK final.\n17. Clés FR/EN identiques (56 par ressource).\n18. Le statut d'envoi des notifications est modifiable uniquement par le serveur; le client ne peut renseigner que read_at/action_done_at.
 
 ## Intégration PostgreSQL
 
