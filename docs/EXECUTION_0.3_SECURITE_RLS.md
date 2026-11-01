@@ -46,7 +46,7 @@ Ce bouton **ne crée pas de paiement et ne confirme pas le règlement**.
 ## Contrôles livrés
 
 - Matrice de rôles et d'abonnements : **15/15 tests exécutés et réussis**.
-- Contrôle statique de la migration : **16/16 vérifications au vert**.
+- Contrôle statique de la migration : **19/19 vérifications au vert**.
 - Ressources FR/EN : 56 clés dans chacune, avec parité complète.
 - Tests PostgreSQL : huit scénarios prêts, fixtures créées dans une transaction et ROLLBACK final; script livré pour environnement local jetable.
 
