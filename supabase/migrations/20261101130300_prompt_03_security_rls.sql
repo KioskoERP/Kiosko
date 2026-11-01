@@ -590,7 +590,7 @@ AS $
             c.organization_id, ARRAY['owner','mother_account','org_admin']::text[]
           ))
           AND (
-            (SELECT private.user_has_active_app(NULL::text))
+            (SELECT private.has_valid_org_app(c.organization_id, NULL::text))
             OR EXISTS (
               SELECT 1
               FROM public.subscriptions AS s
@@ -872,7 +872,7 @@ GRANT SELECT ON public.plans, public.localized_content TO anon;
 -- Organization directory: members see only their tenant; no global admin data dump.
 CREATE POLICY organizations_select_member
   ON public.organizations FOR SELECT TO authenticated
-  USING ((SELECT private.is_org_member(id)));
+  USING ((SELECT private.can_read_org(id)));
 
 CREATE POLICY organization_members_select_self_or_parent
   ON public.organization_members FOR SELECT TO authenticated
@@ -989,6 +989,7 @@ CREATE POLICY partners_select_parent_org
   ON public.partners FOR SELECT TO authenticated
   USING (
     organization_id IS NOT NULL
+    AND (SELECT private.has_valid_org_app(organization_id, NULL::text))
     AND (SELECT private.has_org_role(
       organization_id, ARRAY['owner','mother_account','org_admin']::text[]
     ))
