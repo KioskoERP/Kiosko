@@ -7,6 +7,17 @@ CREATE SCHEMA IF NOT EXISTS private;
 REVOKE ALL ON SCHEMA private FROM PUBLIC, anon;
 GRANT USAGE ON SCHEMA private TO authenticated;
 
+-- Future database objects default to no client/API access; each later feature
+-- must add explicit least-privilege GRANTs and matching RLS policies.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+  REVOKE ALL ON TABLES FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+  REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+  REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES IN SCHEMA private
+  REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+
 -- Scope subscriptions to a specific outlet when required. A NULL outlet_id means
 -- the subscription applies to the whole organization (the parent account).
 ALTER TABLE public.plans
