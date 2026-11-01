@@ -174,6 +174,16 @@ class Prompt03PolicyMatrixTests(unittest.TestCase):
         self.assertTrue(can_open_payment_screen(manager, sub, self.now))
         self.assertFalse(subscription_is_valid(sub, self.now))
 
+    def test_only_parent_or_assigned_manager_can_open_payment_screen(self):
+        sub = Subscription("org-a", "kiosko", "outlet-a1", "active",
+                           self.now - timedelta(days=2), self.now + timedelta(days=10))
+        manager = User(outlet_roles={("org-a", "outlet-a1"): {"manager"}})
+        operator = User(outlet_roles={("org-a", "outlet-a1"): {"operator"}})
+        viewer = User(outlet_roles={("org-a", "outlet-a1"): {"viewer"}})
+        self.assertTrue(can_open_payment_screen(manager, sub, self.now))
+        self.assertFalse(can_open_payment_screen(operator, sub, self.now))
+        self.assertFalse(can_open_payment_screen(viewer, sub, self.now))
+
     def test_cancelled_or_suspended_subscription_cannot_open_payment_screen(self):
         owner = User(org_roles={"org-a": {"owner"}})
         for status in ("cancelled", "suspended"):
