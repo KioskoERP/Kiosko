@@ -229,4 +229,10 @@ COMMENT ON COLUMN public.backups.storage_reference IS 'Private storage object ke
 COMMENT ON COLUMN public.parser_rules.rule_definition IS 'Versioned parsing definition; never contains raw SMS, PIN, OTP or personal message content.';
 COMMENT ON COLUMN public.app_versions.download_storage_key IS 'Private object key resolved by an authorized delivery service; not a public or signed URL.';
 
+-- Deny API roles until Prompt 0.3 defines least-privilege grants and policies.
+REVOKE ALL ON TABLE
+  public.notifications, public.notification_preferences, public.audit_log,
+  public.app_versions, public.parser_rules, public.support_tickets, public.backups
+FROM anon, authenticated;
+
 COMMIT;
