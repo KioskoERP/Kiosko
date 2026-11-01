@@ -73,7 +73,7 @@ CREATE TABLE public.audit_log (
   organization_id uuid REFERENCES public.organizations(id) ON DELETE RESTRICT,
   action text NOT NULL,
   entity_table text NOT NULL,
-  entity_id uuid,
+  entity_id text,
   occurred_at timestamptz NOT NULL DEFAULT now(),
   before_data jsonb,
   after_data jsonb,
