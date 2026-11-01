@@ -37,3 +37,10 @@ Finaliser Prompt 0.1 dans son canevas exact, résoudre les questions ouvertes un
 - Bibliothèques candidates, non intégrées : ML Kit Barcode Scanning (conditions Google, non OSS classique), Tesseract OCR (Apache-2.0), Android SpeechRecognizer (API système), Android PdfDocument (API système), MPAndroidChart (Apache-2.0; vérifier maintenance). Licences/versions à revalider avant implémentation.
 - Questions ouvertes : confirmer les applicationId proposés et les recommandations techniques; décider des bibliothèques; accord explicite requis pour démarrer 0.2.
 - Aucun code ni migration appliquée; aucune CI/branche/PR/déploiement/dépense.
+
+
+## Mise à jour — 2026-11-01
+- **Prompt 0.1 : validé explicitement par le porteur** dans la conversation.
+- **Prompt 0.2 : démarré**, objectif : migrations PostgreSQL ordonnées non appliquées, description de SQLite `sync_queue`, dictionnaire de données.
+- Aucun fichier SQL créé/testé dans cette mise à jour documentaire. Le schéma détaillé reste à élaborer après inspection des cahiers et de l'état du dépôt.
+- Pas de CI, migration appliquée, déploiement, branche, PR ni dépense.
