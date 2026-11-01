@@ -52,7 +52,7 @@ Construire et livrer les sept applications Android avec un noyau commun et un ba
 - « J'ai payé » crée une déclaration payment_claims et un audit, jamais un paiement confirmé; accès limité au parent/org_admin ou manager affecté.
 - Privilèges par défaut des futurs objets public/private fermés; GRANT explicites exigés.
 - Matrice locale : 15/15 tests exécutés et réussis; résultats dans docs/RESULTATS_TESTS_0.3.md.
-- Contrôles statiques du SQL committé : 16/16 au vert.
+- Contrôles statiques du SQL committé : 18/18 au vert.
 - Huit scénarios d'intégration PostgreSQL sont livrés avec fixtures et ROLLBACK dans supabase/tests/2026110113_prompt_03_rls_scenarios.sql; script non exécuté contre le projet distant.
 - Aucune migration 0.3 appliquée au projet Supabase distant; historique distant inchangé.
 
