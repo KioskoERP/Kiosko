@@ -25,7 +25,7 @@ Les anciennes colonnes plans.price_minor et subscriptions.ends_at restent prése
 Rapport détaillé : [docs/RESULTATS_TESTS_0.2.md](RESULTATS_TESTS_0.2.md).
 
 - Tests SQLite de sync_queue : 8/8 réussis.
-- Tests de structure des migrations et ressources : 6/6 réussis.
+- Tests de structure des migrations, ressources et dictionnaire : 7/7 réussis.
 - Total local : **14/14 tests réussis**.
 - Les tests couvrent les contraintes de la file, l'idempotence, les états et tentatives, les index, les transactions et délimiteurs des migrations, la présence des tables, les fichiers préparés uniquement, les droits API révoqués par défaut et la parité FR/EN.
 - Le script de contrat PostgreSQL est livré dans supabase/tests/2026110113_prompt_02_schema_contract.sql. Il vérifie tables, colonnes, FK composées, index de rapprochement unique, trigger append-only, RLS et absence de privilège SELECT aux rôles anon/authenticated.
