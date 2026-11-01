@@ -3,19 +3,23 @@
 Famille de sept applications Android partageant un socle commun et un backend Supabase.
 
 ## Source normative et état courant
-Les prompts et cahiers des charges versionnés dans le dépôt sont la source normative. Le tableau d'exécution courant unique est [docs/EXECUTION_BASELINE.md](docs/EXECUTION_BASELINE.md). Les anciens rapports sont historiques et ne valent preuve d'état actuel qu'après revalidation.
+Les prompts et cahiers des charges versionnés sont la source normative. Le journal courant unique est [docs/EXECUTION_BASELINE.md](docs/EXECUTION_BASELINE.md).
 
-## Décisions et contraintes
-- Prompt 0.1 : validation explicite rapportée; les livrables techniques restent à vérifier contre les sources.
-- Architecture cible : Android natif Kotlin, monorepo avec socle partagé et sept applications.
-- Branche autorisée : main uniquement; aucun PR/branche.
-- Aucune CI, déploiement, dépense ni mutation Supabase sans autorisation explicite.
+## Cadrage technique 0.1
+- Livrable documentaire terminé : [docs/DECISIONS_TECHNIQUES_0.1.md](docs/DECISIONS_TECHNIQUES_0.1.md).
+- Choix retenu : Android natif Kotlin/Compose, monorepo, sept modules indépendants et un socle partagé.
+- Identifiants des sept applications conservés comme identifiants cibles.
+- Référentiel proposé : JDK 17, Gradle 9.6.0, AGP 9.5.0, Kotlin 2.4.21, compile/target SDK 36, min SDK 26.
+- Le code et les configurations n'ont pas été modifiés au prompt 0.1, qui impose un cadrage sans code et un accord écrit avant 0.2.
 
-## État de référence
-- Structure Gradle déclarée : :app, :core:shared et six modules :apps:*.
-- Inspection statique des huit fichiers Gradle : effectuée; compilation/tests non prouvés.
-- Migrations Supabase 0001–0007 et RLS sur 10 tables : état antérieurement observé, à revalider si une tâche backend en dépend.
-- Conformité détaillée aux prompts/cahiers : en reconstruction depuis les sources normatives; ne pas reprendre les anciens verdicts sans preuve.
+## État technique actuel
+- Configuration réellement présente : AGP 8.10.1, Kotlin 2.1.20, compile/target SDK 35, min SDK 26.
+- Modules Gradle : `:app` (Kiosko), `:core:shared` et six modules `:apps:*`.
+- Le renommage cible uniforme `:apps:kiosko` est documenté mais non appliqué.
+- Build Android et tests non exécutés.
+- Aucun changement Supabase, CI ou déploiement dans le cadrage 0.1.
 
-## Règles
-Voir [ASSISTANT_EXECUTION_RULES.md](ASSISTANT_EXECUTION_RULES.md). Après chaque lot, mettre à jour le tableau unique et ce résumé.
+## Contraintes
+- `main` uniquement; pas de branche/PR.
+- Pas de CI, déploiement, dépense ni mutation Supabase sans autorisation explicite.
+- Voir [ASSISTANT_EXECUTION_RULES.md](ASSISTANT_EXECUTION_RULES.md).
