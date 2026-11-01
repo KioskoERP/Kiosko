@@ -233,4 +233,10 @@ COMMENT ON TABLE public.payment_matches IS 'One-to-one payment reconciliation; u
 COMMENT ON COLUMN public.subscriptions.expires_at IS 'Canonical expiry alias synchronized with the legacy ends_at column.';
 COMMENT ON COLUMN public.plans.price_xaf IS 'Canonical integer XAF amount synchronized with the legacy price_minor column.';
 
+-- Deny API roles until Prompt 0.3 defines least-privilege grants and policies.
+REVOKE ALL ON TABLE
+  public.payments, public.payment_matches, public.promo_codes, public.referrals,
+  public.partner_commissions
+FROM anon, authenticated;
+
 COMMIT;
