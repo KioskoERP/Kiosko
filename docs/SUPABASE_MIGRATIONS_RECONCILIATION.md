@@ -4,7 +4,10 @@
 
 Le dépôt suit maintenant les dix versions déjà présentes dans
 `supabase_migrations.schema_migrations` du projet Supabase, avec les mêmes
-horodatages et suffixes :
+horodatages et suffixes : les sept versions historiques 0001–0007 et les trois
+migrations Prompt 0.2 (`20261101130000` à `20261101130200`). La prochaine
+migration non enregistrée dans cet historique est Prompt 0.3
+(`20261101130300`).
 
 - `20261101115716` à `20261101115734` : migrations de socle 0001–0003,
   reprises depuis les trois anciens fichiers non horodatés du dépôt.
@@ -15,13 +18,15 @@ horodatages et suffixes :
   l'ensemble des policies RLS gérées et redéfinit les helpers nécessaires.
 - `20261101120002` : index FK historiques 0007, reconstruits à partir du
   catalogue du projet (cinq index non uniques).
-- Les migrations Prompt 0.2 à 0.11 restent ensuite appliquées par ordre
-  horodaté.
+- Après les dix versions déjà enregistrées, les migrations Prompt 0.3 à 0.11
+  sont en attente et restent ordonnées par horodatage.
 
 Les marqueurs 0004–0006 ne reproduisent pas les anciennes policies intermédiaires.
 Ils ne doivent donc pas être traités comme une version de schéma autonome à
-déployer avant Prompt 0.3. Le résultat final du reset est garanti par Prompt 0.3
-et les migrations suivantes.
+déployer avant Prompt 0.3. Sur une reconstruction propre, le jeu de policies
+intermédiaires est volontairement omis ; Prompt 0.3 installe directement le
+jeu final avant toute exécution applicative. Cette stratégie n'a pas encore été
+validée par un reset PostgreSQL 17.
 
 ## Corrections de compatibilité PostgreSQL
 
