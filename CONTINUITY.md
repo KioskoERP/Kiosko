@@ -1,52 +1,41 @@
-# Kiosko — Continuité
+# Kiosko — Continuité d'exécution
 
-Mise à jour : 2 novembre 2026  
-Source unique : [docs/EXECUTION_BASELINE.md](docs/EXECUTION_BASELINE.md).
+Mise à jour : 2 novembre 2026.
 
-## Étapes terminées
+## Dernier lot intégré
 
-### Prompt 0.1 — Cadrage technique
-- Décisions : docs/DECISIONS_TECHNIQUES_0.1.md.
-- Passation : docs/PASSATION_0.1.md.
-- Kotlin natif/Compose, monorepo, noyau partagé, sept APK, distribution privée directe.
+Les lots 0.4–0.13 sont intégrés au dépôt `KioskoERP/Kiosko` sur `main`, à partir du HEAD `e97ce539b434728556afebe567623edfe5185628`.
 
-### Prompt 0.2 — Schéma de données commun
-- Rapport : docs/EXECUTION_0.2_SCHEMA_DONNEES.md.
-- Passation : docs/PASSATION_0.2.md.
-- Dictionnaire : docs/data-dictionary.md.
-- Trois migrations additives, 21 tables nouvelles, trois tables étendues, sync_queue SQLite, ressources FR/EN.
-- Tests locaux : 15/15 réussis.
-- Script contrat PostgreSQL préparé; migration non appliquée.
+- 0.4–0.7 : provisionnement administrateur/Auth, offline-first, notifications, WhatsApp/briefings.
+- 0.8–0.9 : abonnements/paiements, thèmes/langues, Montserrat/Nunito et Poppins provisionnée au build.
+- 0.10 : PWA admin FR/EN, MFA TOTP/AAL2, rôle `platform_admin`, six KPI agrégés, paiements, clients, abonnements, réglages/catalogues et audit.
+- 0.11 : R8, vérification d'empreinte certificat + version installée au démarrage et en synchronisation, exports PDF/XLSX marqués, scripts de build/fingerprint.
+- 0.12 : moteur local d'insights, prévisions/anomalies/score/coach, questions hors ligne, voix FR/EN ; l'écran assistant est raccordé au shell commun des sept apps. Les métriques restent explicitement indisponibles jusqu'au raccordement des repositories métier.
+- 0.13 : manifeste et page statique de téléchargement de sept applications, guides Android, politique de mise à jour et cache de dernière politique vérifiée.
 
-### Prompt 0.3 — Sécurité / RLS
-- Migration : supabase/migrations/20261101130300_prompt_03_security_rls.sql.
-- Scénarios PostgreSQL : supabase/tests/2026110113_prompt_03_rls_scenarios.sql.
-- Tests modèle : local-schema/tests/test_prompt_03_policy_matrix.py (15/15 réussis).
-- Contrats statiques : local-schema/tests/test_prompt_03_rls_structure.py.
-- Rapport : docs/EXECUTION_0.3_SECURITE_RLS.md.
-- Revue : docs/review-prompt-03.md.
-- Passation : docs/PASSATION_0.3.md.
-- Tables nouvelles : client_outlets et payment_claims.
-- Colonnes : grace_days, outlet_id, payment_acknowledged_at/by.
-- 33 tables sous RLS, 35 policies; 27 fonctions privées definer search_path vide; deux wrappers publics invoker.
-- Le bouton « J'ai payé » crée une déclaration et un audit, pas un paiement confirmé.
-- Huit scénarios SQL avec fixtures et ROLLBACK; migration préparée, non appliquée au projet distant.
-- Matrice locale : 15/15 tests réussis; contrôles statiques : 19/19 au vert.
-- Le statut d'envoi des notifications reste serveur; le client ne renseigne que read_at/action_done_at.
-- Ressources FR/EN avec 56 clés identiques chacune.
+## Preuves locales réexécutées
 
-## Décisions de sécurité et de compatibilité
-- Les droits proviennent des affectations server-side user_roles; aucune métadonnée utilisateur mutable n'est une source d'autorisation.
-- Parent/owner/org_admin voit les points de sa propre organisation; manager limité au point attribué; operator écrit uniquement dans son point; viewer lecture seule.
-- Platform admin accède aux abonnements et agrégats, jamais aux détails transactionnels; commercial/partenaire ne voient aucune transaction.
-- L'abonnement conditionne la lecture/écriture; le délai de tolérance est configurable.
-- Au-delà de la tolérance, seules la récupération d'abonnement et la déclaration « J'ai payé » restent accessibles au parent/org_admin et manager affecté.
-- Les privilèges par défaut des nouveaux objets sont fermés; les futurs GRANT doivent être explicites.
+193/193 tests Python PASS ; contrat JVM pur PASS ; 19 fichiers TypeScript transpilés syntaxiquement ; 20 fichiers Python compilés ; 25 fichiers XML parsés dans l'arbre fusionné ; 2 JS et 2 scripts shell validés ; génération site 7/7 ; parcours Chromium simulé avec client Supabase factice PASS. Voir `docs/EXECUTION_0.10_0.13_TESTS.md`.
 
-## Reprise recommandée
-**Prompt 0.4 — Provisionnement administrateur et authentification.** Créer/relier les utilisateurs Auth, profils, annuaire users et affectations de rôle à partir du flux d'administration; vérifier qu'aucun libre-enregistrement n'est possible.
+## Réserves réelles
 
-## Autorisations
-- Les migrations 0.2 et 0.3 sont présentes dans GitHub mais non appliquées à Supabase.
-- Toute application distante de migration, mutation Supabase, CI, publication, déploiement ou dépense requiert un accord écrit spécifique.
-- Dépôt main uniquement; aucune branche ni PR.
+- PostgreSQL 17 : migrations 0.2–0.11 non exécutées sur un environnement temporaire.
+- Android : Gradle/Wrapper et Android SDK non disponibles ici ; APK, Compose, Room/KAPT, R8, PDF Android et partage sur appareil non vérifiés.
+- Poppins : récupération épinglée par SHA et automatisée au build, non exécutée dans ce workspace.
+- Deno : transpilation syntaxique seulement ; pas de `deno check` ni runtime Edge.
+- Auth : TOTP/AAL2 testé en simulation UI, pas contre Supabase Auth réel.
+- IA : écran et moteur local présents ; les repositories métier des sept applications ne fournissent pas encore les agrégats allowlistés. Aucun fournisseur distant ni secret IA n'est configuré.
+- Distribution : sept fiches présentes ; aucun APK signé, certificat, hash réel ou URL de release n'est inventé ou publié.
+- Le contrôle d'empreinte au démarrage n'est pas une attestation matérielle inviolable ; un appareil compromis peut falsifier une valeur cliente.
+
+## Reprise de recette
+
+1. Créer une branche Supabase temporaire après accord explicite sur le coût (actuellement 0,01344 USD/heure), puis exécuter les migrations préparées 0.2–0.11 dans l'ordre et les contrats SQL ; ne jamais les appliquer à la production dans cette étape.
+2. Compiler les sept APK dans un environnement Android équipé, fournir Poppins depuis l'artefact vérifié ou depuis un cache de build, puis vérifier Compose/Room/KAPT/R8/manifestes.
+3. Exécuter `deno check` et les tests des Edge Functions, puis une recette PWA/Auth/MFA réelle sur l'environnement temporaire.
+4. Brancher les sources métier locales des sept apps aux adaptateurs d'IA et valider sur fixtures de données réalistes.
+5. Préparer keystore de production hors dépôt et comparer certificat/hash réels ; garder tous les APK non publiés.
+
+## Gouvernance
+
+L'autorisation écrite couvre intégration, corrections, commit/push sur `main` et essais sur environnement temporaire. Elle exclut explicitement publication APK, déploiement Vercel et mise en production. Aucun workflow CI n'a été lancé. La création de la branche Supabase temporaire reste conditionnée à l'accord sur le coût horaire ci-dessus.

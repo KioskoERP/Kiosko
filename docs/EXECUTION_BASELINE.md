@@ -1,60 +1,74 @@
-# Kiosko — État d'exécution unique
+# Kiosko — Journal d'exécution et état de référence
 
-Mise à jour : 2 novembre 2026  
-Référentiel normatif : prompts communs 00–07 et cahiers des charges 01–07.  
-Journal de travail unique sur la branche main.
+Mise à jour : 2 novembre 2026. Dépôt `KioskoERP/Kiosko`, branche `main`.
 
-## Objectif
-Construire et livrer les sept applications Android avec un noyau commun et un backend Supabase partagé, en conservant des artefacts et preuves vérifiables à chaque prompt.
+## Sources et invariants
 
-## Règles actives
-- Dépôt KioskoERP/Kiosko, branche main uniquement; aucune branche ni PR.
-- Pas de CI, publication, déploiement, dépense ni mutation Supabase à distance sans accord écrit spécifique.
-- Les migrations indiquées « préparées non appliquées » restent dans GitHub et ne modifient pas le schéma distant.
-- Toute anomalie détectée devient une correction dans le périmètre autorisé; elle ne remplace pas l'exécution.
-- Un contrôle de modèle/référence ne doit jamais être présenté comme un test d'intégration du moteur PostgreSQL.
+- Les prompts communs et les sept cahiers des charges du dépôt restent la source normative.
+- Une donnée de rôle n'est jamais acceptée depuis `user_metadata`; l'autorisation est déterminée côté serveur par les rôles administratifs et les politiques RLS.
+- La PWA n'embarque jamais de clé `service_role`.
+- Les transactions, opérations sensibles et événements d'audit doivent être transactionnels côté serveur.
+- Aucun code PIN, OTP, mot de passe, SMS brut ou secret ne doit être transmis à l'assistant IA distant ni aux messages préparés WhatsApp.
+- Les valeurs XAF sont des entiers ; les calculs de pourcentage et de score doivent rejeter NaN/Infinity.
+- Les APK et URLs de téléchargement restent non publiés tant qu'une release réellement signée n'est pas enregistrée.
+- Aucun build, test, migration ou résultat simulé ne doit être présenté comme une preuve d'intégration réelle.
 
-## État d'architecture
-- Modules actuels : :app (Kiosko), :core:shared et six modules :apps:*.
-- Configuration Android présente : AGP 8.10.1, Kotlin 2.1.20, compile/target SDK 35, min SDK 26.
-- Cadrage 0.1 : Kotlin natif/Compose, monorepo, sept applications, Room/WorkManager, distribution privée par APK; matrice de référence JDK 17 / Gradle 9.6.0 / AGP 9.5.0 / Kotlin 2.4.21 / SDK 36 / min SDK 26.
+## Architecture
 
-## Journal d'exécution
-| ID | Action | État | Livrable |
+Sept applications Android natives Kotlin/Compose, modules `:app`, `:apps:bootik`, `:apps:zipple`, `:apps:naxa-services`, `:apps:cotiz`, `:apps:loyable`, `:apps:naxa-hotel` et noyau `:core:shared`. Backend Supabase partagé. Distribution privée APK.
+
+Cible technique issue du cadrage 0.1 : JDK 17, Gradle 9.6.0, AGP 9.5.0, Kotlin 2.4.21, compile/target SDK 36, min SDK 26. La configuration réellement compilée reste à valider sur environnement Android.
+
+## Journal des prompts
+
+| Prompt | Périmètre | Livrable local | État |
 |---|---|---|---|
-| RESET-001 | Fixer prompts/cahiers comme sources normatives | Terminé | Ce journal |
-| RESET-002 | Inventorier les prompts 00–07 et cahiers 01–07 | Terminé | docs/MATRICE_TRAÇABILITE_INITIALE.md |
-| 0.1 | Choix de pile, monorepo, conventions, IDs, licences, versions et distribution | **Terminé** | docs/DECISIONS_TECHNIQUES_0.1.md |
-| 0.1-HO | Passation du cadrage | **Terminé** | docs/PASSATION_0.1.md |
-| 0.2 | Schéma partagé, migrations additives, sync_queue, dictionnaire, FR/EN et tests | **Terminé — migrations préparées non appliquées** | docs/EXECUTION_0.2_SCHEMA_DONNEES.md |
-| 0.2-HO | Passation du schéma | **Terminé** | docs/PASSATION_0.2.md |
-| 0.3 | Helpers d'autorisation, droits SQL minimaux, 33 tables RLS, 35 policies, tolérance et récupération paiement | **Terminé — migration préparée non appliquée** | docs/EXECUTION_0.3_SECURITE_RLS.md |
-| 0.3-HO | Passation sécurité/RLS | **Terminé** | docs/PASSATION_0.3.md |
-| 0.4 | Provisionnement administrateur, liaison Auth/profiles/users, aucun signup libre | Prochaine étape | — |
+| 0.1 | Cadrage, pile, applications, licences et distribution | Décisions et passation | Terminé/documenté |
+| 0.2 | Schéma commun, données, queue, dictionnaire, FR/EN | 3 migrations additives + tests 15/15 | Préparé ; PG à exécuter |
+| 0.3 | RLS, rôles, scope, helpers, récupération paiement | Migration + 35 policies + tests modèle 15/15, statique 19/19 | Préparé ; PG à exécuter |
+| 0.4 | Provisionnement et Auth administrés | Migration, Edge Function, modèle et écrans | Local livré ; Auth/PG à tester |
+| 0.5 | Offline-first/synchronisation | Room/outbox, Worker, Edge Function, moteur de référence | Local livré ; PG/Android à tester |
+| 0.6 | Notifications | politiques, WorkManager, inbox et FCM préparés | Local livré ; Android/FCM à tester |
+| 0.7 | WhatsApp et briefings | templates sûrs, worker quotidien et migration | Local livré ; Android/PG à tester |
+| 0.8 | Abonnements, paiements et restrictions | moteur et migration | Local livré ; PG à tester |
+| 0.9 | Design system, thèmes et langues | UI partagée, trois typographies provisionnées | Local livré ; build Android à tester |
+| 0.10 | Console admin | PWA FR/EN, TOTP/AAL2, 6 KPI, paiement/client/réglages | Local livré ; Auth/PG à tester |
+| 0.11 | Signature/version APK et exports | attestation, R8, PDF/XLSX, scripts | Local livré ; APK/appareil à tester |
+| 0.12 | Assistant IA | moteur local, Q/R hors ligne, voix FR/EN, API optionnelle | Local livré ; données métier à brancher |
+| 0.13 | Téléchargements et mise à jour | site statique généré, sept applications et guides | Local livré ; release signée non créée |
 
-## État détaillé du Prompt 0.2
-- Trois migrations additives : 20261101130000, 20261101130100, 20261101130200.
-- 21 nouvelles tables et trois tables existantes étendues (organizations, plans, subscriptions).
-- Dix tables historiques conservées.
-- File locale SQLite/Room sync_queue, dictionnaire, textes et ressources FR/EN.
-- Tests locaux 0.2 : 15/15 réussis; détails dans docs/RESULTATS_TESTS_0.2.md.
-- Script de contrat PostgreSQL livré dans supabase/tests/2026110113_prompt_02_schema_contract.sql.
-- Aucun changement de schéma ou de données appliqué au projet Supabase distant.
+## Preuves de la dernière exécution locale
 
-## État détaillé du Prompt 0.3
-- Migration additive : supabase/migrations/20261101130300_prompt_03_security_rls.sql.
-- 33 tables gérées avec RLS activée; 35 policies.
-- 27 fonctions SECURITY DEFINER dans private avec search_path vide et privilèges EXECUTE limités; deux wrappers RPC publics SECURITY INVOKER seulement.
-- Rôles parent/mère/admin d'organisation, manager, operator, viewer, platform_admin, sales_rep et partner.
-- Helpers de scope tenant/point et d'abonnement; période de tolérance configurable par plan ou abonnement.
-- Admin plateforme limité aux abonnements et agrégats; aucun détail transactionnel.
-- Sales rep/partner exclus des transactions même en cas de rôle outlet additionnel.
-- « J'ai payé » crée une déclaration payment_claims et un audit, jamais un paiement confirmé; accès limité au parent/org_admin ou manager affecté.
-- Privilèges par défaut des futurs objets public/private fermés; GRANT explicites exigés.
-- Matrice locale : 15/15 tests exécutés et réussis; résultats dans docs/RESULTATS_TESTS_0.3.md.
-- Contrôles statiques du SQL committé : 19/19 au vert.
-- Huit scénarios d'intégration PostgreSQL sont livrés avec fixtures et ROLLBACK dans supabase/tests/2026110113_prompt_03_rls_scenarios.sql; script non exécuté contre le projet distant.
-- Aucune migration 0.3 appliquée au projet Supabase distant; historique distant inchangé.
+- 192/192 tests Python PASS (`python -m unittest discover -s local-schema/tests -q`).
+- Contrat JVM pur IA/version/signature/XLSX PASS.
+- 19 fichiers TypeScript transpilés sans erreur syntaxique ; aucun type-check Deno.
+- 20 fichiers Python compilés, 25 fichiers XML analysés, 2 JavaScript et 2 scripts shell validés.
+- Page de distribution générée et contrôlée : 7/7 fiches et logos.
+- Parcours Chromium simulé via faux client Supabase : connexion, MFA/TOTP simulé, six KPI, paiements, clients, réglages/catalogues.
+- Recette navigateur simulée uniquement ; pas de preuve d'auth réelle.
 
-## Prochaine action
-Prompt 0.4 — provisionnement contrôlé des utilisateurs, liaison Auth / profiles / users / organization_members / user_roles et interdiction du libre-enregistrement. Les migrations 0.2 et 0.3 restent préparées jusqu'à autorisation écrite distincte.
+Commande : `scripts/verify-prompts-0.10-0.13.sh`.
+
+## Intégration à terminer avant le vert global
+
+1. Base PostgreSQL 17 temporaire : appliquer dans l'ordre les migrations 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.8.1, 0.10 et 0.11 ; exécuter les scripts de contrats et vérifier RLS/GRANTs/advisors.
+2. Android : fournir JDK/Gradle/SDK et compiler les sept APK, vérifier la tâche Poppins, Compose, Room/KAPT, R8, exports et manifest merge ; tester sur appareils.
+3. Edge Functions : `deno check` et runtime avec secrets factices dans un projet de test ; tester Auth AAL2/rôle `platform_admin` réel.
+4. Raccordement : installer le bootstrap offline/version dans chaque Application et brancher les adaptateurs IA aux repositories métier réels.
+5. Distribution : construire et signer de vrais APK avec le keystore externe, calculer les empreintes, enregistrer les releases ; ne pas publier sans autorisation distincte.
+
+## Git et services
+
+HEAD `main` observé avant intégration : `e97ce539b434728556afebe567623edfe5185628`. Les livrables sont conçus comme patch incrémental au-dessus de ce commit. Toute intégration Git doit être un fast-forward avec expected SHA.
+
+La présente autorisation permet les corrections, commits et push sur `main` et les tests sur un environnement Supabase/PostgreSQL temporaire. Une branche Supabase coûte 0,01344 USD/heure ; aucun coût ne doit être engagé sans consentement spécifique. Aucun déploiement Vercel, aucune CI, publication APK, ni mutation de production n'est autorisé.
+
+
+## Intégration des prompts 0.4–0.13
+
+- Les artefacts 0.4–0.13 sont intégrés à partir du HEAD initial `e97ce539b434728556afebe567623edfe5185628` ; les migrations horodatées existantes 0.2/0.3 ont été conservées et les migrations 0.4–0.11 ajoutées dans l'ordre.
+- Contrôles locaux réexécutés : 193/193 tests Python, contrat JVM pur, 19 fichiers TypeScript transpilés, 20 scripts Python compilés, 25 XML parsés, deux JS et deux shell validés, site de téléchargement généré pour 7/7 apps, parcours Chromium simulé.
+- Le certificat APK est maintenant envoyé au contrôle de version au démarrage ; l'Edge Function compare le certificat au build installé et à la clé active et journalise un incident avant refus.
+- L'assistant local est affiché dans le shell partagé des sept applications. Les agrégats métier sont encore indisponibles tant que les repositories métier ne les fournissent pas.
+- Validation d'intégration non réalisée : migrations PostgreSQL 17, build Android/Gradle, runtime Deno, Supabase Auth/MFA réel et appareils.
+- Aucun déploiement Vercel, aucune publication APK, aucune mutation de Supabase production et aucune CI n'ont été exécutés.

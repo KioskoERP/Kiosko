@@ -24,12 +24,21 @@ misc.xml
 deploymentTargetDropDown.xml
 render.experimental.xml
 
-# Keystore files
+# Keystore files and release secrets
 *.jks
 *.keystore
+*.p12
+*.pfx
+key.properties
+release-signing.properties
 
 # Google Services (e.g. APIs or Firebase)
 google-services.json
 
 # Android Profiling
 *.hprof
+
+# Private Android signing material and generated release artifacts
+**/build/outputs/apk/**
+distribution/apk-fingerprints.json
+admin-web/config.js

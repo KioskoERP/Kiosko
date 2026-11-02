@@ -1,36 +1,46 @@
-# Kiosko — Statut courant
+# Kiosko — Statut d'exécution
 
-Mise à jour : 2 novembre 2026  
-Journal unique : [docs/EXECUTION_BASELINE.md](docs/EXECUTION_BASELINE.md).
+Mise à jour : 2 novembre 2026. Dépôt cible : `KioskoERP/Kiosko`, branche `main`.
 
-## Livrables terminés
+## Synthèse
 
-### Prompt 0.1 — Cadrage technique
-- Terminé. [Décisions](docs/DECISIONS_TECHNIQUES_0.1.md) et [passation](docs/PASSATION_0.1.md).
-- Kotlin natif/Compose, monorepo, sept applications, identifiants, bibliothèques/licences, versions et distribution privée par APK.
+| Prompt | Livrable | État code/local | Réserve d'intégration |
+|---|---|---|---|
+| 0.1 | Cadrage technique | Terminé/documenté | Build Gradle à confirmer |
+| 0.2 | Schéma commun | Terminé, 15/15 tests locaux consignés | Migration et contrat PostgreSQL à exécuter en test |
+| 0.3 | Sécurité/RLS | Terminé, 15/15 modèle et 19/19 contrôles statiques consignés | Scénarios SQL à exécuter en PostgreSQL |
+| 0.4 | Provisionnement/Auth | Livrables intégrés, modèle local testé | Auth réelle, Edge/Deno et intégration Android |
+| 0.5 | Offline-first/sync | Livrables intégrés, moteur de référence testé | PostgreSQL, WorkManager runtime et sept repositories |
+| 0.6 | Notifications | Livrables intégrés, contrats locaux testés | FCM et appareil réel |
+| 0.7 | WhatsApp/briefings | Livrables intégrés, tests locaux exécutés | Android/WorkManager et sources métier |
+| 0.8 | Abonnements/paiements | Moteur local et contrat SQL préparés | Recette PostgreSQL + intégrations réelles |
+| 0.9 | Thèmes/langues/design | Design system et ressources livrés | Build Android/appareil ; Poppins provisionnée et vérifiée au build |
+| 0.10 | Console admin | PWA FR/EN, MFA TOTP/AAL2, six KPI, clients/paiements/réglages | Auth/AAL2 réel + PostgreSQL |
+| 0.11 | Sécurité APK/exports | R8, attestation certifiée au démarrage et en sync, PDF/XLSX | Build Android, keystore réel, appareils |
+| 0.12 | IA locale | Prévisions, anomalies, score, coach, Q/R hors ligne et voix FR/EN, UI raccordée au shell | Données métier des sept apps non encore branchées ; API externe facultative |
+| 0.13 | Distribution | Générateur/site FR/EN, sept fiches et guides | APK signés/URL réelles avant publication |
 
-### Prompt 0.2 — Schéma de données commun
-- Terminé. [Rapport](docs/EXECUTION_0.2_SCHEMA_DONNEES.md), [dictionnaire](docs/data-dictionary.md), [revue](docs/review-prompt-02.md), [passation](docs/PASSATION_0.2.md).
-- Trois migrations additives préparées, 21 tables nouvelles, trois tables existantes étendues, sync_queue locale et ressources FR/EN.
-- Tests locaux : 15/15 réussis.
-- Migrations non appliquées au projet Supabase distant.
+## Preuves locales réexécutées
 
-### Prompt 0.3 — Sécurité des données et règles RLS
-- Terminé. [Rapport](docs/EXECUTION_0.3_SECURITE_RLS.md), [revue](docs/review-prompt-03.md), [passation](docs/PASSATION_0.3.md).
-- Migration additive préparée; 33 tables sous RLS et 35 policies.
-- 27 helpers privés SECURITY DEFINER avec search_path verrouillé; deux wrappers RPC publics SECURITY INVOKER.
-- Rôles et portées tenant/point de vente, exclusions admin/commercial/partenaire, tolérance abonnement et déclaration de paiement.
-- Modèle local : 15/15 tests réussis; contrôles statiques : 19/19 au vert.
-- Huit scénarios SQL PostgreSQL préparés avec ROLLBACK final, destinés à une base locale jetable.
-- Migration 0.3 non appliquée à la base distante.
+- `python -m unittest discover -s local-schema/tests -q` : **193/193 PASS**.
+- Contrat JVM pur IA/version/signature/XLSX : **PASS**.
+- Transpilation syntaxique TypeScript : 19 fichiers, **0 erreur** (pas un type-check Deno).
+- Compilation syntaxique Python : 20 fichiers, **PASS**.
+- Analyse XML Android dans l'arbre fusionné : 25 fichiers, **PASS**.
+- `node --check` : 2 fichiers, **PASS**.
+- `bash -n` : 2 scripts, **PASS**.
+- Générateur de distribution : **7/7** fiches et logos ; APK non publiés tant qu'ils ne sont pas signés.
+- Parcours Chromium simulé : **PASS** avec client Supabase factice (connexion, TOTP/AAL2 simulé, six KPI, paiements, clients, réglages/catalogues).
+- Test statique ajouté : l'assistant hors ligne est affiché dans le shell partagé utilisé par les sept `MainActivity`; les valeurs vides sont déclarées indisponibles plutôt que simulées.
 
-## État de configuration Android
-La configuration actuelle est encore AGP 8.10.1, Kotlin 2.1.20, compile/target SDK 35, min SDK 26. La matrice de référence du prompt 0.1 sera appliquée dans la tranche de construction Android.
+Commande reproductible : `scripts/verify-prompts-0.10-0.13.sh`.
 
-## Prochaine étape
-**Prompt 0.4 — Provisionnement administrateur et authentification.** Relier Auth, profiles, users, organization_members et user_roles, en assurant le provisionnement par l'administration et l'absence de libre-inscription.
+## État d'intégration
 
-## Autorisations
-- main uniquement; pas de branche/PR.
-- Pas de CI, publication, déploiement, dépense ni mutation Supabase distante sans accord écrit spécifique.
-- Migrations 0.2 et 0.3 préparées dans GitHub, non appliquées.
+**JAUNE au niveau intégration globale.** Aucun build des sept APK, test Android réel, type-check/runtime Deno, recette PostgreSQL 17 ou vérification Supabase Auth/AAL2 réelle n'a été exécuté dans ce workspace. La navigation Chromium vers localhost est bloquée par l'environnement ; le banc en mémoire ne remplace pas une recette réseau. Le contrôle de signature au démarrage transmet maintenant l'empreinte issue de `PackageManager`, et l'Edge Function vérifie version installée, clé active et certificat enregistré avant de délivrer la politique d'update ; ce chemin reste à tester contre PostgreSQL/Supabase réel.
+
+Poppins est provisionnée via `fetchPrompt09Poppins`, avec contrôle du Git blob SHA amont, avant `preBuild`. Son inclusion effective dans un APK reste à confirmer par Gradle/Android SDK.
+
+## État distant et restrictions
+
+L'intégration GitHub `main` est basée sur le HEAD de départ `e97ce539b434728556afebe567623edfe5185628`; le commit résultant figure dans l'historique de `main`. Aucune CI, aucun déploiement Vercel, aucune publication APK et aucune mutation Supabase de production n'ont été déclenchés. La recette PostgreSQL sur branche Supabase temporaire attend l'accord explicite sur le coût horaire indiqué dans la passation.
