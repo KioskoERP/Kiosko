@@ -37,6 +37,17 @@ class SupabaseMigrationLedgerTests(unittest.TestCase):
         self.assertTrue(all(re.fullmatch(r"\d{14}", version) for version in versions))
         self.assertEqual(len(versions), len(set(versions)))
 
+    def test_all_migration_and_sql_test_dollar_quotes_are_balanced(self):
+        sql_files = sorted(MIGRATIONS.glob("*.sql")) + sorted((ROOT / "supabase" / "tests").glob("*.sql"))
+        self.assertTrue(sql_files)
+        for path in sql_files:
+            with self.subTest(path=path.relative_to(ROOT).as_posix()):
+                sql = path.read_text(encoding="utf-8")
+                tags = re.findall(r"\$[A-Za-z_0-9]*\$", sql)
+                for tag in set(tags):
+                    self.assertEqual(tags.count(tag) % 2, 0, f"Unbalanced {tag} in {path.name}")
+                self.assertNotRegex(sql, r"(?mi)^\s*DO\s+\$(?:\r?\n|$)")
+
     def test_historical_security_checkpoints_are_explicitly_superseded(self):
         expected = {
             "20261101115833_0004_enable_rls_and_tenant_policies.sql": "20261101130300_prompt_03_security_rls.sql",

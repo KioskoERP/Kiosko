@@ -2,7 +2,7 @@
 
 ## Historique de migrations
 
-Le dépôt suit maintenant les sept versions déjà présentes dans
+Le dépôt suit maintenant les dix versions déjà présentes dans
 `supabase_migrations.schema_migrations` du projet Supabase, avec les mêmes
 horodatages et suffixes :
 
