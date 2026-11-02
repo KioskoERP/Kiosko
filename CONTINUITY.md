@@ -15,7 +15,7 @@ Les lots 0.4–0.13 sont intégrés au dépôt `KioskoERP/Kiosko` sur `main`, à
 
 ## Preuves locales réexécutées
 
-193/193 tests Python PASS ; contrat JVM pur PASS ; 19 fichiers TypeScript transpilés syntaxiquement ; 20 fichiers Python compilés ; 25 fichiers XML parsés dans l'arbre fusionné ; 2 JS et 2 scripts shell validés ; génération site 7/7 ; parcours Chromium simulé avec client Supabase factice PASS. Voir `docs/EXECUTION_0.10_0.13_TESTS.md`.
+193/193 tests Python PASS ; contrat JVM pur PASS ; 19 fichiers TypeScript transpilés syntaxiquement ; 20 fichiers Python compilés ; 4 fichiers XML du patch parsés (21 fichiers XML historiques sont restés inchangés) dans l'arbre fusionné ; 2 JS et 2 scripts shell validés ; génération site 7/7 ; parcours Chromium simulé avec client Supabase factice PASS. Voir `docs/EXECUTION_0.10_0.13_TESTS.md`.
 
 ## Réserves réelles
 

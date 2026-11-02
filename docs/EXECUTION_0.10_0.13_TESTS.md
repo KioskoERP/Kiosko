@@ -14,7 +14,7 @@
 | `node --check distribution/site/site.js` | **PASS** |
 | Transpilation syntaxique TypeScript des Edge Functions | **19 fichiers, 0 erreur** ; aucun type-check Deno |
 | Compilation syntaxique Python | **20 fichiers PASS** |
-| Analyse XML Android sur l'arbre fusionné | **25 fichiers PASS** |
+| Analyse XML Android sur l'arbre fusionné | **4 fichiers du patch PASS** (21 XML historiques de `main` conservés inchangés) |
 | `bash -n` build APK et fingerprint | **2 scripts PASS** |
 | Générateur de la page de téléchargement | **7/7 applications et logos présents** |
 | Parcours Chromium simulé de la console admin | **PASS** : connexion, TOTP/AAL2 simulé, 6 KPI, paiement, client, réglages/catalogues |
