@@ -101,7 +101,7 @@ END $$;
 REVOKE ALL ON FUNCTION private.admin_gift_subscription_months(uuid,uuid,integer,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION private.admin_gift_subscription_months(uuid,uuid,integer,text) TO service_role;
 CREATE OR REPLACE FUNCTION public.admin_gift_subscription_months(p_actor_user_id uuid,p_subscription_id uuid,p_months integer,p_reason text)
-RETURNS timestamptz LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = '' AS $$
+RETURNS timestamptz LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path = '' AS $
   SELECT private.admin_gift_subscription_months($1,$2,$3,$4);
 $$;
 REVOKE ALL ON FUNCTION public.admin_gift_subscription_months(uuid,uuid,integer,text) FROM PUBLIC,anon,authenticated;

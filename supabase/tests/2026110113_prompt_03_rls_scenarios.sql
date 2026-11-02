@@ -289,7 +289,7 @@ RESET ROLE;
 
 -- Verify that the payment acknowledgement created a claim but did not create
 -- or confirm a payment record. The check runs as the local migration owner.
-DO $
+DO $$
 DECLARE claim_count integer; confirmed_payment_count integer; audit_count integer; acknowledged_at timestamptz;
 BEGIN
   SELECT count(*) INTO claim_count FROM public.payment_claims
@@ -307,6 +307,6 @@ BEGIN
   IF audit_count <> 1 THEN RAISE EXCEPTION 'FAIL expected one payment acknowledgement audit row, got %', audit_count; END IF;
   IF acknowledged_at IS NULL THEN RAISE EXCEPTION 'FAIL subscription payment acknowledgement timestamp not set'; END IF;
   RAISE NOTICE 'PASS 8 — button records a claim, timestamp and audit event; no payment is confirmed';
-END $;
+END $$;
 
 ROLLBACK;

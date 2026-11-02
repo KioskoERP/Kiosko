@@ -9,14 +9,19 @@ GRANT USAGE ON SCHEMA private TO authenticated;
 
 -- Future database objects default to no client/API access; each later feature
 -- must add explicit least-privilege GRANTs and matching RLS policies.
-ALTER DEFAULT PRIVILEGES IN SCHEMA public
-  REVOKE ALL ON TABLES FROM anon, authenticated;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public
-  REVOKE ALL ON SEQUENCES FROM anon, authenticated;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public
+-- Supabase's enforced Data API defaults apply to objects created by postgres.
+-- Revoke API grants from future objects; later feature migrations grant only
+-- the exact roles and operations they require.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON TABLES FROM anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON FUNCTIONS FROM anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres
   REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
-ALTER DEFAULT PRIVILEGES IN SCHEMA private
-  REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA private
+  REVOKE ALL ON FUNCTIONS FROM PUBLIC, anon, authenticated, service_role;
 
 -- Scope subscriptions to a specific outlet when required. A NULL outlet_id means
 -- the subscription applies to the whole organization (the parent account).
@@ -170,7 +175,7 @@ AS $$
   SELECT (SELECT private.has_global_role(ARRAY['platform_admin']::text[]));
 $$;
 
-CREATE OR REPLACE FUNCTION private.has_org_role(p_organization_id uuid, p_role_codes text[])
+CREATE OR REPLACE FUNCTION private.has_org_role(org_id uuid, allowed_roles text[])
 RETURNS boolean
 LANGUAGE sql
 STABLE
@@ -184,19 +189,19 @@ AS $$
         FROM public.user_roles AS ur
         JOIN public.roles AS r ON r.id = ur.role_id
         WHERE ur.user_id = (SELECT private.current_user_record_id())
-          AND ur.organization_id = p_organization_id
+          AND ur.organization_id = org_id
           AND ur.outlet_id IS NULL
           AND ur.revoked_at IS NULL
-          AND r.code = ANY (p_role_codes)
+          AND r.code = ANY (allowed_roles)
       )
       OR EXISTS (
         SELECT 1
         FROM public.organization_members AS om
-        WHERE om.organization_id = p_organization_id
+        WHERE om.organization_id = org_id
           AND om.user_id = (SELECT auth.uid())
           AND (
-            om.role = ANY (p_role_codes)
-            OR (om.role = 'admin' AND 'org_admin' = ANY (p_role_codes))
+            om.role = ANY (allowed_roles)
+            OR (om.role = 'admin' AND 'org_admin' = ANY (allowed_roles))
           )
       )
     );
@@ -231,7 +236,7 @@ AS $$
     );
 $$;
 
-CREATE OR REPLACE FUNCTION private.is_org_member(p_organization_id uuid)
+CREATE OR REPLACE FUNCTION private.is_org_member(org_id uuid)
 RETURNS boolean
 LANGUAGE sql
 STABLE
@@ -242,12 +247,12 @@ AS $$
     AND (
       EXISTS (
         SELECT 1 FROM public.organization_members AS om
-        WHERE om.organization_id = p_organization_id
+        WHERE om.organization_id = org_id
           AND om.user_id = (SELECT auth.uid())
       )
       OR EXISTS (
         SELECT 1 FROM public.user_roles AS ur
-        WHERE ur.organization_id = p_organization_id
+        WHERE ur.organization_id = org_id
           AND ur.user_id = (SELECT private.current_user_record_id())
           AND ur.revoked_at IS NULL
       )

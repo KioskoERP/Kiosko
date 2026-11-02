@@ -1,4 +1,4 @@
--- Prompt 0.2 — subscriptions and payment records (draft; not applied)
+-- Historical baseline migration 0002 — plans, subscriptions and payment records.
 create table if not exists public.plans (id uuid primary key default gen_random_uuid(), code text not null unique, name text not null, price_minor bigint not null default 0 check (price_minor >= 0), currency char(3) not null default 'XAF', interval_unit text not null check (interval_unit in ('month','year')), active boolean not null default true, created_at timestamptz not null default now());
 create table if not exists public.subscriptions (id uuid primary key default gen_random_uuid(), organization_id uuid not null references public.organizations(id) on delete cascade, plan_id uuid not null references public.plans(id), status text not null check (status in ('trialing','active','past_due','cancelled','expired')), starts_at timestamptz not null default now(), ends_at timestamptz, provider text, provider_reference text, created_at timestamptz not null default now());
 create index if not exists subscriptions_org_status_idx on public.subscriptions(organization_id,status);

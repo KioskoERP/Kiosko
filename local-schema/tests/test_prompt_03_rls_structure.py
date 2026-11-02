@@ -160,11 +160,27 @@ class Prompt03RlsContractTests(unittest.TestCase):
         self.assertIn("FROM anon, authenticated;", self.sql)
 
     def test_future_public_objects_default_to_no_api_privileges(self):
-        self.assertIn("ALTER DEFAULT PRIVILEGES IN SCHEMA public", self.sql)
-        self.assertIn("REVOKE ALL ON TABLES FROM anon, authenticated", self.sql)
-        self.assertIn("REVOKE ALL ON SEQUENCES FROM anon, authenticated", self.sql)
-        self.assertIn("ALTER DEFAULT PRIVILEGES IN SCHEMA private", self.sql)
+        self.assertIn("ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public", self.sql)
+        self.assertIn("REVOKE ALL ON TABLES FROM anon, authenticated, service_role", self.sql)
+        self.assertIn("REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role", self.sql)
+        self.assertIn("REVOKE ALL ON FUNCTIONS FROM anon, authenticated, service_role", self.sql)
+        self.assertIn("ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA private", self.sql)
         self.assertIn("REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC", self.sql)
+
+    def test_legacy_private_helper_argument_names_are_preserved(self):
+        # Existing baseline helpers already have these argument names. PostgreSQL
+        # rejects renaming function arguments through CREATE OR REPLACE FUNCTION.
+        self.assertRegex(self.sql, r"CREATE OR REPLACE FUNCTION private\.has_org_role\(org_id uuid, allowed_roles text\[\]\)")
+        self.assertRegex(self.sql, r"CREATE OR REPLACE FUNCTION private\.is_org_member\(org_id uuid\)")
+
+    def test_rls_scenario_script_has_balanced_dollar_quotes(self):
+        tags = re.findall(r"\$[A-Za-z_0-9]*\$", self.scenarios)
+        self.assertTrue(tags, "Expected dollar-quoted PL/pgSQL test blocks")
+        for tag in set(tags):
+            with self.subTest(tag=tag):
+                self.assertEqual(tags.count(tag) % 2, 0, f"Unbalanced SQL dollar quote: {tag}")
+        self.assertNotRegex(self.scenarios, r"(?mi)^\s*DO\s+\$(?!\$)")
+        self.assertRegex(self.scenarios.rstrip(), r"END \$\$;\s*ROLLBACK;\s*$")
 
     def test_all_managed_tables_have_rls_enabled(self):
         names = (

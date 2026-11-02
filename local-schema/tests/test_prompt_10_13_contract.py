@@ -51,6 +51,13 @@ class Prompt10AdminContractTests(unittest.TestCase):
         self.assertIn('admin.rpc("admin_dashboard_metrics"', edge)
         self.assertIn("admin_dashboard_metrics", migration)
 
+    def test_public_admin_gift_wrapper_is_security_invoker(self):
+        migration = read("supabase/migrations/20261102150000_prompt_10_admin_console.sql")
+        wrapper = migration.split("CREATE OR REPLACE FUNCTION public.admin_gift_subscription_months", 1)[1]
+        wrapper = wrapper.split("REVOKE ALL ON FUNCTION public.admin_gift_subscription_months", 1)[0]
+        self.assertIn("SECURITY INVOKER", wrapper.upper())
+        self.assertNotIn("SECURITY DEFINER", wrapper.upper())
+
     def test_payment_review_and_client_mutations_are_audited_and_atomic(self):
         migration = read("supabase/migrations/20261102150000_prompt_10_admin_console.sql")
         edge = read("supabase/functions/admin-console/index.ts")
