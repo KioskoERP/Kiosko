@@ -13,7 +13,7 @@ on:
       - ".github/workflows/supabase-db-tests.yml"
   workflow_dispatch:
 
-# Validation cycle 6: verify RLS sessions, enum casts, contracts and SQL lint.
+# Validation cycle 7: confirm provisioned RLS fixtures and clean SQL lint.
 permissions:
   contents: read
 
