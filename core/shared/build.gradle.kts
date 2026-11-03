@@ -12,6 +12,14 @@ android {
     namespace = "com.naxa.core"
     compileSdk = 36
     defaultConfig { minSdk = 26 }
+    // Keep Java, Kotlin and KAPT bytecode targets aligned on the CI JDK 17 toolchain.
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
     buildFeatures { compose = true }
 }
 
