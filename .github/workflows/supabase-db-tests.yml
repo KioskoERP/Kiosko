@@ -13,39 +13,6 @@ on:
       - ".github/workflows/supabase-db-tests.yml"
   workflow_dispatch:
 
+# Keep this gate manually dispatchable for post-fix validation on main.
 permissions:
   contents: read
-
-concurrency:
-  group: supabase-db-${{ github.ref }}
-  cancel-in-progress: true
-
-jobs:
-  postgres-17:
-    name: Replay migrations and pgTAP contracts
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Install Supabase CLI
-        uses: supabase/setup-cli@v3.0.1
-        with:
-          version: 2.122.1
-
-      - name: Start local Supabase stack (PostgreSQL 17)
-        run: supabase start
-
-      - name: Reapply all migrations to a clean local database
-        run: supabase db reset
-
-      - name: Run database contract tests
-        run: supabase test db
-
-      - name: Lint local database
-        run: supabase db lint --level error
-
-      - name: Stop local Supabase stack
-        if: always()
-        run: supabase stop

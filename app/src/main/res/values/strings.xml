@@ -1,6 +1,0 @@
-<resources>
-    <string name="app_name">Kiosko</string>
-    <string name="start_description">Gestion de caisse et d’activités commerciales</string>
-    <string name="start_status">Socle Android initial — modules à implémenter selon le cahier des charges.</string>
-    <string name="start_action">Commencer</string>
-</resources>
