@@ -1,3 +1,6 @@
+import java.net.URL
+import java.security.MessageDigest
+
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.android")
@@ -48,7 +51,7 @@ val fetchPrompt09Poppins = tasks.register("fetchPrompt09Poppins") {
 
         fun gitBlobSha(bytes: ByteArray): String {
             val header = "blob ${bytes.size}\u0000".toByteArray(Charsets.US_ASCII)
-            val digest = java.security.MessageDigest.getInstance("SHA-1")
+            val digest = MessageDigest.getInstance("SHA-1")
             digest.update(header)
             digest.update(bytes)
             return digest.digest().joinToString("") { "%02x".format(it) }
@@ -87,11 +90,11 @@ val fetchPrompt09Poppins = tasks.register("fetchPrompt09Poppins") {
             val failures = mutableListOf<String>()
             for (source in sources) {
                 try {
-                    val connection = java.net.URL(source).openConnection()
+                    val connection = URL(source).openConnection()
                     connection.connectTimeout = 15_000
                     connection.readTimeout = 30_000
                     connection.setRequestProperty("User-Agent", "Kiosko-Prompt09-FontBootstrap")
-                    val candidate = connection.getInputStream().use { it.readBytes() }
+                    val candidate = connection.getInputStream().use { it.readAllBytes() }
                     validate(candidate, source)
                     downloaded = candidate
                     break

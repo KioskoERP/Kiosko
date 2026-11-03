@@ -1,4 +1,23 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.118.0";
+
+type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
+type JsonObject = { [key: string]: JsonValue };
+
+function isJsonValue(value: unknown): value is JsonValue {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return true;
+  if (typeof value === "number") return Number.isFinite(value);
+  if (Array.isArray(value)) return value.every(isJsonValue);
+  if (typeof value === "object") {
+    return Object.values(value as Record<string, unknown>).every(isJsonValue);
+  }
+  return false;
+}
+
+function asJsonObject(value: unknown): JsonObject | null {
+  return isJsonValue(value) && typeof value === "object" && value !== null && !Array.isArray(value)
+    ? value as JsonObject
+    : null;
+}
 const allowedOrigin = Deno.env.get("ADMIN_ALLOWED_ORIGIN") ?? "";
 const headers={"Access-Control-Allow-Origin":allowedOrigin||"null","Access-Control-Allow-Headers":"authorization, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","Cache-Control":"no-store"};
 const reply=(status:number,body:unknown)=>new Response(JSON.stringify(body),{status,headers:{...headers,"Content-Type":"application/json"}});
@@ -17,7 +36,8 @@ Deno.serve(async(req)=>{
   const {data:user,error:userError}=await admin.from("users").select("id").eq("auth_user_id",authData.user.id).maybeSingle();if(userError||!user)return reply(403,{error:"ADMIN_DIRECTORY_RECORD_REQUIRED"});
   const {data:roles,error:roleError}=await admin.from("user_roles").select("id,organization_id,outlet_id,revoked_at,roles!inner(code)").eq("user_id",user.id).is("organization_id",null).is("outlet_id",null).is("revoked_at",null);
   if(roleError||!(roles??[]).some((r:any)=>r.roles?.code==="platform_admin"))return reply(403,{error:"GLOBAL_PLATFORM_ADMIN_REQUIRED"});
-  let body:Record<string,unknown>;try{body=await req.json();}catch{return reply(400,{error:"INVALID_JSON"});}
+  let rawBody: unknown;try{rawBody=await req.json();}catch{return reply(400,{error:"INVALID_JSON"});}
+  const body=asJsonObject(rawBody);if(!body)return reply(400,{error:"INVALID_JSON_OBJECT"});
   const action=String(body.action??"");const actor=String(user.id);
   try{
     if(action==="dashboard"){
@@ -62,12 +82,12 @@ Deno.serve(async(req)=>{
       const {data,error}=await admin.from("promo_codes").select("id,code,discount_type,discount_value,starts_at,expires_at,max_redemptions,redemption_count,app,active").is("deleted_at",null).order("created_at",{ascending:false}).limit(200);if(error)throw error;return reply(200,{items:data??[]});
     }
     if(action==="promo_code_save"){
-      const c=body.promo;if(!c||!String(c.code??"").trim()||!["percent","fixed_xaf"].includes(String(c.discount_type))||!Number.isSafeInteger(Number(c.discount_value))||Number(c.discount_value)<=0||(c.discount_type==="percent"&&Number(c.discount_value)>100))throw Error("INVALID_PROMO_CODE");
+      const c=asJsonObject(body.promo);if(!c||!String(c.code??"").trim()||!["percent","fixed_xaf"].includes(String(c.discount_type))||!Number.isSafeInteger(Number(c.discount_value))||Number(c.discount_value)<=0||(c.discount_type==="percent"&&Number(c.discount_value)>100))throw Error("INVALID_PROMO_CODE");
       const app=c.app?String(c.app):null;if(app&&!validApps.includes(app))throw Error("INVALID_PROMO_APP");
       const {data:id,error}=await admin.rpc("admin_save_promo_code",{p_actor_user_id:actor,p_promo_id:c.id?String(c.id):null,p_code:String(c.code).trim().toUpperCase(),p_discount_type:String(c.discount_type),p_discount_value:Number(c.discount_value),p_starts_at:c.starts_at||null,p_expires_at:c.expires_at||null,p_max_redemptions:c.max_redemptions?Number(c.max_redemptions):null,p_app:app,p_active:c.active!==false});if(error)throw error;return reply(200,{ok:true,id});
     }
     if(action==="release_register"){
-      const r=body.release??{};const app=String(r.app??""),version=Number(r.version_code),min=Number(r.min_supported_version_code);const hash=String(r.apk_sha256??"").toUpperCase(),cert=String(r.signing_certificate_sha256??"").toUpperCase(),urlValue=String(r.download_url??"");
+      const r=asJsonObject(body.release)??{};const app=String(r.app??""),version=Number(r.version_code),min=Number(r.min_supported_version_code);const hash=String(r.apk_sha256??"").toUpperCase(),cert=String(r.signing_certificate_sha256??"").toUpperCase(),urlValue=String(r.download_url??"");
       if(!validApps.includes(app)||!Number.isSafeInteger(version)||version<1||!Number.isSafeInteger(min)||min<1||min>version||!(/^[0-9A-F]{64}$/).test(hash)||!(/^[0-9A-F]{64}$/).test(cert)||!urlValue.startsWith("https://"))throw Error("SIGNED_RELEASE_METADATA_REQUIRED");
       const {data:releaseId,error}=await admin.rpc("admin_register_signed_release",{
         p_actor_user_id:actor,p_app:app,p_version_name:String(r.version_name??version),
@@ -81,12 +101,16 @@ Deno.serve(async(req)=>{
       const {data,error}=await admin.from("plans").select("id,app,tier_code,duration_days,price_xaf,features,active").is("deleted_at",null).order("app").order("tier_code");if(error)throw error;return reply(200,{items:data??[]});
     }
     if(action==="plans_update"){
-      const items=body.items;if(!Array.isArray(items)||items.length>100)throw Error("INVALID_PLAN_LIST");
-      for(const item of items){if(!item?.id||!Number.isSafeInteger(Number(item.price_xaf))||Number(item.price_xaf)<0||!Number.isInteger(Number(item.duration_days))||Number(item.duration_days)<1)throw Error("INVALID_PLAN_VALUE");}
+      const rawItems=body.items;if(!Array.isArray(rawItems)||rawItems.length>100)throw Error("INVALID_PLAN_LIST");
+      const items:JsonObject[]=[];
+      for(const rawItem of rawItems){const item=asJsonObject(rawItem);if(!item||!item.id||!Number.isSafeInteger(Number(item.price_xaf))||Number(item.price_xaf)<0||!Number.isInteger(Number(item.duration_days))||Number(item.duration_days)<1)throw Error("INVALID_PLAN_VALUE");items.push(item);}
       const {data,error}=await admin.rpc("admin_update_plans",{p_actor_user_id:actor,p_items:items});if(error)throw error;return reply(200,{ok:true,updated:data});
     }
     if(action==="technical_save"){
-      const networks=Array.isArray(body.networks)?body.networks:[];const parserRules=Array.isArray(body.parser_rules)?body.parser_rules:[];
+      const rawNetworks=Array.isArray(body.networks)?body.networks:[];const rawParserRules=Array.isArray(body.parser_rules)?body.parser_rules:[];
+      const networks:JsonObject[]=[];const parserRules:JsonObject[]=[];
+      for(const rawNetwork of rawNetworks){const network=asJsonObject(rawNetwork);if(!network)throw Error("INVALID_NETWORK");networks.push(network);}
+      for(const rawRule of rawParserRules){const rule=asJsonObject(rawRule);if(!rule)throw Error("INVALID_PARSER_RULE");parserRules.push(rule);}
       if(networks.length>100||parserRules.length>100)throw Error("TECHNICAL_LIST_LIMIT");
       for(const n of networks){if(!/^[a-z0-9_-]{2,40}$/i.test(String(n.code??""))||!String(n.display_name??"").trim())throw Error("INVALID_NETWORK");}
       for(const rule of parserRules){const serialized=JSON.stringify(rule.rule_definition??{});if(/\b(pin|otp|password|token|sms_body|raw_sms)\b/i.test(serialized))throw Error("SENSITIVE_PARSER_RULE_REJECTED");if(!rule.provider_code||!rule.rule_name||!Number.isInteger(Number(rule.version)))throw Error("INVALID_PARSER_RULE");}
@@ -96,11 +120,12 @@ Deno.serve(async(req)=>{
       const {data,error}=await admin.from("admin_settings").select("setting_key,setting_value");if(error)throw error;return reply(200,{settings:Object.fromEntries((data??[]).map((r:any)=>[r.setting_key,r.setting_value]))});
     }
     if(action==="settings_save"){
-      const settings=body.settings;if(!settings||typeof settings!=="object"||Array.isArray(settings))throw Error("INVALID_SETTINGS");const allowed=new Set(["app_prices_xaf","durations_days","discounts","promo_codes","offline_grace_days"]);for(const k of Object.keys(settings))if(!allowed.has(k))throw Error("SETTING_NOT_ALLOWED");
+      const settings=asJsonObject(body.settings);if(!settings)throw Error("INVALID_SETTINGS");const allowed=new Set(["app_prices_xaf","durations_days","discounts","promo_codes","offline_grace_days"]);for(const k of Object.keys(settings))if(!allowed.has(k))throw Error("SETTING_NOT_ALLOWED");
       const {data,error}=await admin.rpc("admin_save_settings",{p_actor_user_id:actor,p_settings:settings});if(error)throw error;return reply(200,{ok:true,updated:data});
     }
     if(action==="provision_client"){
-      const {data,error}=await userClient.functions.invoke("admin-provision-account",{body:body.payload});if(error)throw error;return reply(200,{data});
+      const payload=asJsonObject(body.payload);if(!payload)throw Error("INVALID_PROVISION_PAYLOAD");
+      const {data,error}=await userClient.functions.invoke("admin-provision-account",{body:payload});if(error)throw error;return reply(200,{data});
     }
     if(action==="technical_lists"){
       const [networks,parsers,versions]=await Promise.all([admin.from("network_catalog").select("*").order("display_name"),admin.from("parser_rules").select("id,app,provider_code,version,rule_name,enabled,effective_from,effective_until").is("deleted_at",null),admin.from("app_versions").select("id,app,version_name,version_code,min_supported_version_code,release_channel,is_mandatory,apk_sha256,signing_certificate_sha256,download_url").is("deleted_at",null).order("version_code",{ascending:false})]);for(const x of [networks,parsers,versions])if(x.error)throw x.error;return reply(200,{networks:networks.data,parser_rules:parsers.data,app_versions:versions.data});

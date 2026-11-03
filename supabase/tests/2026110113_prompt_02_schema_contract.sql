@@ -20,13 +20,13 @@ BEGIN
   END LOOP;
 
   IF NOT EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema='public' AND table_name='plans' AND column_name='price_xaf' AND data_type='bigint'
+    SELECT 1 FROM information_schema.columns AS ic
+    WHERE ic.table_schema='public' AND ic.table_name='plans' AND ic.column_name='price_xaf' AND ic.data_type='bigint'
   ) THEN RAISE EXCEPTION 'plans.price_xaf bigint column missing'; END IF;
   IF NOT EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema='public' AND table_name='subscriptions' AND column_name='expires_at'
-      AND data_type='timestamp with time zone'
+    SELECT 1 FROM information_schema.columns AS ic
+    WHERE ic.table_schema='public' AND ic.table_name='subscriptions' AND ic.column_name='expires_at'
+      AND ic.data_type='timestamp with time zone'
   ) THEN RAISE EXCEPTION 'subscriptions.expires_at timestamptz column missing'; END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint

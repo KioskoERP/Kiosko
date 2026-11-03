@@ -1,41 +1,37 @@
 # Kiosko — Continuité d'exécution
 
-Mise à jour : 2 novembre 2026.
+Mise à jour : 3 novembre 2026.
 
-## Dernier lot intégré
+## Révision de référence
 
-Les lots 0.4–0.13 sont intégrés au dépôt `KioskoERP/Kiosko` sur `main`, à partir du HEAD `e97ce539b434728556afebe567623edfe5185628`.
+- Dépôt : `KioskoERP/Kiosko`.
+- Branche : `main` uniquement.
+- Dernier HEAD audité avant correction : `5c7c242158512f4e9c4c9c8ec03e825c207f7e1a`.
+- Le lot de correction courant est intégré avec un message `[skip ci]` afin de ne pas lancer automatiquement les workflows ; les validations CI restent à exécuter après autorisation explicite.
 
-- 0.4–0.7 : provisionnement administrateur/Auth, offline-first, notifications, WhatsApp/briefings.
-- 0.8–0.9 : abonnements/paiements, thèmes/langues, Montserrat/Nunito et Poppins provisionnée au build.
-- 0.10 : PWA admin FR/EN, MFA TOTP/AAL2, rôle `platform_admin`, six KPI agrégés, paiements, clients, abonnements, réglages/catalogues et audit.
-- 0.11 : R8, vérification d'empreinte certificat + version installée au démarrage et en synchronisation, exports PDF/XLSX marqués, scripts de build/fingerprint.
-- 0.12 : moteur local d'insights, prévisions/anomalies/score/coach, questions hors ligne, voix FR/EN ; l'écran assistant est raccordé au shell commun des sept apps. Les métriques restent explicitement indisponibles jusqu'au raccordement des repositories métier.
-- 0.13 : manifeste et page statique de téléchargement de sept applications, guides Android, politique de mise à jour et cache de dernière politique vérifiée.
+## Résultats des actions GitHub auditées
 
-## Preuves locales réexécutées
+- PostgreSQL 17, run `41610909761` : la stack démarre et toutes les migrations 0.2–0.11 sont rejouées sur une base locale propre. pgTAP s'arrête sur le contrat 0.2 (`table_name` ambigu) et le scénario 0.3 (5 lignes visibles au compte mère, attendu 2). Le lint n'a pas été atteint.
+- Android, run `41610819244` : le script `core/shared/build.gradle.kts` échoue sur `java.security`, `java.net` et `readBytes`, avant la compilation des sept applications.
+- Deno, run `41611082988` : 30 erreurs concentrées dans `supabase/functions/admin-console/index.ts`, provoquées par des objets JSON imbriqués non validés et un payload `unknown`.
+- Anciennes erreurs Supabase de migration : `public.digest` corrigé vers `extensions.digest`, contrainte notification déjà existante gérée, index `apk_signing_keys` réécrit en index partiels compatibles avec PostgreSQL.
 
-193/193 tests Python PASS ; contrat JVM pur PASS ; 19 fichiers TypeScript transpilés syntaxiquement ; 20 fichiers Python compilés ; 4 fichiers XML du patch parsés (21 fichiers XML historiques sont restés inchangés) dans l'arbre fusionné ; 2 JS et 2 scripts shell validés ; génération site 7/7 ; parcours Chromium simulé avec client Supabase factice PASS. Voir `docs/EXECUTION_0.10_0.13_TESTS.md`.
+## Corrections intégrées dans le présent lot
 
-## Réserves réelles
+- `supabase/tests/2026110113_prompt_02_schema_contract.sql` : alias `ic` et qualification des colonnes `information_schema.columns` pour éviter l'ambiguïté avec la variable PL/pgSQL.
+- `supabase/tests/2026110113_prompt_03_rls_scenarios.sql` : garde sur `current_user` et `rolsuper/rolbypassrls`, puis journal des décisions de `can_access_transaction_scope` pour les deux points propres, un autre tenant, un abonnement expiré et un cas de grâce. La résolution du résultat 5 au lieu de 2 n'est pas déclarée tant que le test PostgreSQL n'a pas été réexécuté.
+- `core/shared/build.gradle.kts` : imports explicites de `URL` et `MessageDigest`, lecture du flux par l'API Java 17 `readAllBytes()`.
+- `supabase/functions/admin-console/index.ts` : type JSON récursif, validation d'objet JSON, rétrécissement de `promo`, `release`, `items`, `networks`, `parser_rules`, `settings` et `payload`. Les entrées invalides sont rejetées avant l'appel RPC/Edge.
+- `README.md`, `STATUS.md`, `CONTINUITY.md` : résultats réels, anomalies et limites de vérification actualisés.
 
-- PostgreSQL 17 : migrations 0.2–0.11 non exécutées sur un environnement temporaire.
-- Android : Gradle/Wrapper et Android SDK non disponibles ici ; APK, Compose, Room/KAPT, R8, PDF Android et partage sur appareil non vérifiés.
-- Poppins : récupération épinglée par SHA et automatisée au build, non exécutée dans ce workspace.
-- Deno : transpilation syntaxique seulement ; pas de `deno check` ni runtime Edge.
-- Auth : TOTP/AAL2 testé en simulation UI, pas contre Supabase Auth réel.
-- IA : écran et moteur local présents ; les repositories métier des sept applications ne fournissent pas encore les agrégats allowlistés. Aucun fournisseur distant ni secret IA n'est configuré.
-- Distribution : sept fiches présentes ; aucun APK signé, certificat, hash réel ou URL de release n'est inventé ou publié.
-- Le contrôle d'empreinte au démarrage n'est pas une attestation matérielle inviolable ; un appareil compromis peut falsifier une valeur cliente.
+## Contrôles à exécuter après autorisation CI
 
-## Reprise de recette
+1. Workflow PostgreSQL 17 : migration reset, pgTAP complet, puis lint. Vérifier les valeurs helper dans le message NOTICE du scénario RLS avant tout changement de politique.
+2. Workflow Android : compilation debug/release des sept applications, tests JVM et vérification des APK ; la correction Gradle ne prouve pas encore la compilation métier.
+3. Workflow Deno : `deno check` des 17 entrypoints et vérification qu'aucune erreur TypeScript ne subsiste dans la console admin.
 
-1. Créer une branche Supabase temporaire après accord explicite sur le coût (actuellement 0,01344 USD/heure), puis exécuter les migrations préparées 0.2–0.11 dans l'ordre et les contrats SQL ; ne jamais les appliquer à la production dans cette étape.
-2. Compiler les sept APK dans un environnement Android équipé, fournir Poppins depuis l'artefact vérifié ou depuis un cache de build, puis vérifier Compose/Room/KAPT/R8/manifestes.
-3. Exécuter `deno check` et les tests des Edge Functions, puis une recette PWA/Auth/MFA réelle sur l'environnement temporaire.
-4. Brancher les sources métier locales des sept apps aux adaptateurs d'IA et valider sur fixtures de données réalistes.
-5. Préparer keystore de production hors dépôt et comparer certificat/hash réels ; garder tous les APK non publiés.
+## Limites et sécurité
 
-## Gouvernance
-
-L'autorisation écrite couvre intégration, corrections, commit/push sur `main` et essais sur environnement temporaire. Elle exclut explicitement publication APK, déploiement Vercel et mise en production. Aucun workflow CI n'a été lancé. La création de la branche Supabase temporaire reste conditionnée à l'accord sur le coût horaire ci-dessus.
+- Aucun workflow n'a été relancé après ce lot ; les nouveaux résultats de test sont donc non vérifiés.
+- Aucune migration n'a été appliquée sur Supabase distant ; la branche temporaire facturée (0,01344 USD/heure) requiert l'accord explicite déjà demandé dans la passation.
+- Aucun APK signé avec le keystore de production, aucune publication et aucun déploiement.

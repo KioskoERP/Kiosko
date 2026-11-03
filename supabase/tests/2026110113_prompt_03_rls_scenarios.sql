@@ -146,7 +146,23 @@ SET LOCAL ROLE authenticated;
 DO $$
 DECLARE n integer; outlet_count integer;
 BEGIN
+  IF current_user <> 'authenticated' THEN
+    RAISE EXCEPTION 'FAIL RLS test context: expected current_user authenticated, got % (session_user=%)',
+      current_user, session_user;
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_roles
+    WHERE rolname = current_user AND (rolsuper OR rolbypassrls)
+  ) THEN
+    RAISE EXCEPTION 'FAIL RLS test context: role % can bypass row security', current_user;
+  END IF;
   IF private.is_admin() THEN RAISE EXCEPTION 'FAIL user-editable metadata escalated the mother account to platform admin'; END IF;
+  RAISE NOTICE 'RLS helper decisions for mother account: own outlet 1=%, own outlet 2=%, tenant B=%, expired tenant=%, grace tenant=%',
+    private.can_access_transaction_scope('20000000-0000-4000-8000-000000000001','kiosko','30000000-0000-4000-8000-000000000001'),
+    private.can_access_transaction_scope('20000000-0000-4000-8000-000000000001','kiosko','30000000-0000-4000-8000-000000000002'),
+    private.can_access_transaction_scope('20000000-0000-4000-8000-000000000002','kiosko','30000000-0000-4000-8000-000000000003'),
+    private.can_access_transaction_scope('20000000-0000-4000-8000-000000000003','kiosko','30000000-0000-4000-8000-000000000004'),
+    private.can_access_transaction_scope('20000000-0000-4000-8000-000000000004','kiosko','30000000-0000-4000-8000-000000000005');
   SELECT count(*) INTO n FROM public.rls_prompt03_test_transactions;
   IF n <> 2 THEN RAISE EXCEPTION 'FAIL mother account row count: expected 2, got %', n; END IF;
   SELECT cardinality(private.outlet_ids('20000000-0000-4000-8000-000000000001')) INTO outlet_count;

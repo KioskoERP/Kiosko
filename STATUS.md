@@ -1,46 +1,49 @@
 # Kiosko — Statut d'exécution
 
-Mise à jour : 2 novembre 2026. Dépôt cible : `KioskoERP/Kiosko`, branche `main`.
+Mise à jour : 3 novembre 2026. Dépôt cible : `KioskoERP/Kiosko`, branche `main`.
 
 ## Synthèse
 
 | Prompt | Livrable | État code/local | Réserve d'intégration |
 |---|---|---|---|
-| 0.1 | Cadrage technique | Terminé/documenté | Build Gradle à confirmer |
-| 0.2 | Schéma commun | Terminé, 15/15 tests locaux consignés | Migration et contrat PostgreSQL à exécuter en test |
-| 0.3 | Sécurité/RLS | Terminé, 15/15 modèle et 19/19 contrôles statiques consignés | Scénarios SQL à exécuter en PostgreSQL |
-| 0.4 | Provisionnement/Auth | Livrables intégrés, modèle local testé | Auth réelle, Edge/Deno et intégration Android |
-| 0.5 | Offline-first/sync | Livrables intégrés, moteur de référence testé | PostgreSQL, WorkManager runtime et sept repositories |
-| 0.6 | Notifications | Livrables intégrés, contrats locaux testés | FCM et appareil réel |
+| 0.1 | Cadrage technique | Terminé/documenté | Matrice de build à confirmer |
+| 0.2 | Schéma commun | Migrations rejouées avec succès en CI PostgreSQL 17 ; test de contrat SQL corrigé dans ce lot | Rejouer pgTAP : l'ambiguïté `table_name` était bloquante |
+| 0.3 | Sécurité/RLS | Helpers/policies présents ; diagnostic de contexte et des helpers ajouté au test | Dernier run : le compte mère voyait 5 lignes au lieu de 2 ; résultat après diagnostic à confirmer |
+| 0.4 | Provisionnement/Auth | Livrables intégrés ; migration digest corrigée vers `extensions.digest()` | Auth réelle et intégration Edge/Android à valider |
+| 0.5 | Offline-first/sync | Livrables intégrés, moteur de référence testé | PostgreSQL/WorkManager et sept repositories à valider |
+| 0.6 | Notifications | Contrats et migration intégrés ; doublon de contrainte traité | Rejouer les tests PostgreSQL |
 | 0.7 | WhatsApp/briefings | Livrables intégrés, tests locaux exécutés | Android/WorkManager et sources métier |
 | 0.8 | Abonnements/paiements | Moteur local et contrat SQL préparés | Recette PostgreSQL + intégrations réelles |
-| 0.9 | Thèmes/langues/design | Design system et ressources livrés | Build Android/appareil ; Poppins provisionnée et vérifiée au build |
-| 0.10 | Console admin | PWA FR/EN, MFA TOTP/AAL2, six KPI, clients/paiements/réglages | Auth/AAL2 réel + PostgreSQL |
-| 0.11 | Sécurité APK/exports | R8, attestation certifiée au démarrage et en sync, PDF/XLSX | Build Android, keystore réel, appareils |
-| 0.12 | IA locale | Prévisions, anomalies, score, coach, Q/R hors ligne et voix FR/EN, UI raccordée au shell | Données métier des sept apps non encore branchées ; API externe facultative |
+| 0.9 | Thèmes/langues/design | Design system et ressources livrés ; imports Gradle/URL/readBytes corrigés | Build réel des sept applications à confirmer |
+| 0.10 | Console admin | PWA FR/EN, MFA TOTP/AAL2 ; payload JSON validés et typés dans `admin-console` | `deno check` après correction à exécuter |
+| 0.11 | Sécurité APK/exports | R8, attestation de certificat au démarrage et en sync ; index d'empreinte remplacé par index partiels | Build Android et tests de signature à confirmer |
+| 0.12 | IA locale | Prévisions, anomalies, score, coach, Q/R hors ligne et voix FR/EN, UI raccordée au shell | Données métier des sept apps non encore branchées |
 | 0.13 | Distribution | Générateur/site FR/EN, sept fiches et guides | APK signés/URL réelles avant publication |
 
-## Preuves locales réexécutées
+## Échecs GitHub Actions audités (3 novembre 2026)
 
-- `python -m unittest discover -s local-schema/tests -q` : **193/193 PASS**.
-- Contrat JVM pur IA/version/signature/XLSX : **PASS**.
-- Transpilation syntaxique TypeScript : 19 fichiers, **0 erreur** (pas un type-check Deno).
-- Compilation syntaxique Python : 20 fichiers, **PASS**.
-- Analyse XML Android dans l'arbre fusionné : 25 fichiers, **PASS**.
-- `node --check` : 2 fichiers, **PASS**.
-- `bash -n` : 2 scripts, **PASS**.
-- Générateur de distribution : **7/7** fiches et logos ; APK non publiés tant qu'ils ne sont pas signés.
-- Parcours Chromium simulé : **PASS** avec client Supabase factice (connexion, TOTP/AAL2 simulé, six KPI, paiements, clients, réglages/catalogues).
-- Test statique ajouté : l'assistant hors ligne est affiché dans le shell partagé utilisé par les sept `MainActivity`; les valeurs vides sont déclarées indisponibles plutôt que simulées.
+- [PostgreSQL 17 — run 41610909761](https://github.com/KioskoERP/Kiosko/actions/runs/41610909761) : `supabase start` et `supabase db reset` réussis ; deux assertions de contrats SQL échouent. Le lint est ignoré après l'échec pgTAP.
+- [Android — run 41610819244](https://github.com/KioskoERP/Kiosko/actions/runs/41610819244) : erreur de compilation du script `core/shared/build.gradle.kts`, avant la compilation des APK.
+- [Deno — run 41611082988](https://github.com/KioskoERP/Kiosko/actions/runs/41611082988) : 30 erreurs de type concentrées dans `supabase/functions/admin-console/index.ts` ; les 16 autres points d'entrée n'ont pas produit d'erreur dans ce run.
+- Runs PostgreSQL précédents : erreur `public.digest` (corrigée), contrainte de notification déjà existante (corrigée), et index non immuable (corrigé).
+- Le lot de corrections courant n'a pas déclenché de workflows automatiques : commit `[skip ci]`. Les vérifications après correction restent à exécuter après autorisation.
 
-Commande reproductible : `scripts/verify-prompts-0.10-0.13.sh`.
+## Contrôles locaux antérieurs
 
-## État d'intégration
+- `python -m unittest discover -s local-schema/tests -q` : 193/193 tests consignés dans le rapport précédent.
+- Contrat JVM pur IA/version/signature/XLSX : PASS antérieur.
+- Transpilation TypeScript, compilation syntaxique Python, XML Android, `node --check`, `bash -n`, génération page 7/7 et parcours Chromium simulé : PASS antérieurs.
+- Ces contrôles ne remplacent pas le rejeu pgTAP, `deno check` ni les builds Gradle Android réels.
 
-**JAUNE au niveau intégration globale.** Aucun build des sept APK, test Android réel, type-check/runtime Deno, recette PostgreSQL 17 ou vérification Supabase Auth/AAL2 réelle n'a été exécuté dans ce workspace. La navigation Chromium vers localhost est bloquée par l'environnement ; le banc en mémoire ne remplace pas une recette réseau. Le contrôle de signature au démarrage transmet maintenant l'empreinte issue de `PackageManager`, et l'Edge Function vérifie version installée, clé active et certificat enregistré avant de délivrer la politique d'update ; ce chemin reste à tester contre PostgreSQL/Supabase réel.
+## Réserves réelles
 
-Poppins est provisionnée via `fetchPrompt09Poppins`, avec contrôle du Git blob SHA amont, avant `preBuild`. Son inclusion effective dans un APK reste à confirmer par Gradle/Android SDK.
+**JAUNE au niveau intégration globale.** Les migrations 0.2–0.11 ont été rejouées sur une base locale PostgreSQL 17 propre lors du run 41610909761. Les tests pgTAP 0.2/0.3 ont échoué et le lint n'a pas été exécuté. Les builds Android et le type-check Deno échouent sur les révisions précédentes ; les corrections de ce lot ne sont pas encore vérifiées par CI.
 
-## État distant et restrictions
+Aucune recette Supabase Auth/AAL2 réelle, aucun appareil Android physique, aucun APK de production signé ou publié ne sont revendiqués.
 
-L'intégration GitHub `main` est basée sur le HEAD de départ `e97ce539b434728556afebe567623edfe5185628`; le commit résultant figure dans l'historique de `main`. Aucune CI, aucun déploiement Vercel, aucune publication APK et aucune mutation Supabase de production n'ont été déclenchés. La recette PostgreSQL sur branche Supabase temporaire attend l'accord explicite sur le coût horaire indiqué dans la passation.
+## Gouvernance et reprise
+
+- Branche `main` uniquement ; aucun changement de branche ni PR.
+- Aucune exécution GitHub Actions après le commit de correction (commit marqué `[skip ci]`). Une exécution manuelle des workflows nécessite une autorisation écrite spécifique.
+- Aucun déploiement Vercel, publication APK ou migration Supabase de production.
+- La recette sur branche Supabase temporaire reste conditionnée à l'accord sur le coût horaire de 0,01344 USD/heure.
