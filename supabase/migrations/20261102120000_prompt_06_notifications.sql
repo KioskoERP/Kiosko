@@ -21,6 +21,10 @@ ALTER TABLE public.notifications
   ADD CONSTRAINT notifications_rearm_nonnegative CHECK (rearm_sequence >= 0),
   ADD CONSTRAINT notifications_action_key_nonblank
     CHECK (action_key IS NULL OR length(trim(action_key)) > 0);
+-- Prompt 0.2 already creates this constraint with a nonblank-only check.
+-- Replace it so the canonical definition also enforces the event-key length limit.
+ALTER TABLE public.notifications
+  DROP CONSTRAINT IF EXISTS notifications_event_key_nonblank;
 ALTER TABLE public.notifications
   ADD CONSTRAINT notifications_event_key_nonblank
     CHECK (length(trim(event_key)) BETWEEN 1 AND 200);
