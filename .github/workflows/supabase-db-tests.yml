@@ -13,6 +13,6 @@ on:
       - ".github/workflows/supabase-db-tests.yml"
   workflow_dispatch:
 
-# Keep this gate manually dispatchable for post-fix validation on main.
+# Run only against the ephemeral local PostgreSQL stack in CI.
 permissions:
   contents: read
