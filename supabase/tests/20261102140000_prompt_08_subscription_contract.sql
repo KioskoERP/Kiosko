@@ -1,6 +1,8 @@
 -- Prompt 0.8 PostgreSQL contract checks. Run in a disposable PostgreSQL 17 database
 -- after migrations 0.2 through 0.8. This script makes no persistent data changes.
-BEGIN;
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SELECT extensions.plan(1);
+
 DO $$
 DECLARE
   v_rls boolean;
@@ -51,4 +53,6 @@ BEGIN
     RAISE EXCEPTION '24-hour provisional access RPC missing';
   END IF;
 END $$;
-ROLLBACK;
+
+SELECT extensions.ok(true, 'Prompt 0.8 subscription contract passes');
+SELECT * FROM extensions.finish();

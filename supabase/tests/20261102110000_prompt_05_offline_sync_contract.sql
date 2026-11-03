@@ -1,6 +1,9 @@
 -- Prompt 0.5 catalog/security contract.
 -- Run ONLY after migrations 0.2, 0.3, 0.4 and 0.5 on disposable local PostgreSQL/Supabase.
 -- No user or business rows are inserted or modified.
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SELECT extensions.plan(1);
+
 DO $$
 DECLARE
   child text;
@@ -51,3 +54,6 @@ BEGIN
   END IF;
   RAISE NOTICE 'Prompt 0.5 offline sync contract: PASS';
 END $$;
+
+SELECT extensions.ok(true, 'Prompt 0.5 offline sync contract passes');
+SELECT * FROM extensions.finish();

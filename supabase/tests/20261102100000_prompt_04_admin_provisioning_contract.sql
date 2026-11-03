@@ -1,6 +1,9 @@
 -- Prompt 0.4 catalog/security contract.
 -- Run ONLY after migrations 0.2, 0.3 and 0.4 on disposable local PostgreSQL/Supabase.
 -- No user or business rows are inserted or modified.
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SELECT extensions.plan(1);
+
 DO $$
 DECLARE
   t text;
@@ -57,3 +60,6 @@ BEGIN
   END IF;
   RAISE NOTICE 'Prompt 0.4 admin provisioning contract: PASS';
 END $$;
+
+SELECT extensions.ok(true, 'Prompt 0.4 admin provisioning contract passes');
+SELECT * FROM extensions.finish();

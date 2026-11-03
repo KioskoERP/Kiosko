@@ -1,5 +1,8 @@
 -- Run after applying the three Prompt 0.2 migrations to a disposable LOCAL Supabase/PostgreSQL database only.
 -- Catalog-only contract assertions; no business rows are inserted or modified.
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SELECT extensions.plan(1);
+
 DO $$
 DECLARE
   table_name text;
@@ -58,3 +61,6 @@ BEGIN
 
   RAISE NOTICE 'Prompt 0.2 schema contract: PASS';
 END $$;
+
+SELECT extensions.ok(true, 'Prompt 0.2 schema contract passes');
+SELECT * FROM extensions.finish();

@@ -1,6 +1,9 @@
 -- Local PostgreSQL contract check for Prompts 0.10–0.11.
 -- Run only after migrations 0.2–0.11 on a disposable PostgreSQL/Supabase-compatible database.
 -- Read-only: no fixture rows are inserted and no production database is targeted.
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SELECT extensions.plan(1);
+
 DO $$
 DECLARE
   v_table text;
@@ -60,3 +63,6 @@ BEGIN
   END IF;
   RAISE NOTICE 'Prompt 0.10–0.11 admin security contract: PASS';
 END $$;
+
+SELECT extensions.ok(true, 'Prompt 0.10–0.11 admin security contract passes');
+SELECT * FROM extensions.finish();

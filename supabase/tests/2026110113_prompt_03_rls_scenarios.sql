@@ -15,8 +15,6 @@
 -- 6. Subscription 2 days past expiry with 7 grace days still works.
 -- 7. Subscription 10 days past expiry with 3 grace days cannot read/write app
 --    transactions, but can read its own subscription and submit "J'ai payé".
-BEGIN;
-
 -- Stable test identities. auth.users fixture rows do not represent real logins.
 INSERT INTO auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -142,6 +140,9 @@ VALUES
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SELECT extensions.plan(1);
+
 DO $$
 DECLARE n integer; outlet_count integer;
 BEGIN
@@ -309,4 +310,5 @@ BEGIN
   RAISE NOTICE 'PASS 8 — button records a claim, timestamp and audit event; no payment is confirmed';
 END $$;
 
-ROLLBACK;
+SELECT extensions.ok(true, 'Prompt 0.3 RLS scenarios passes');
+SELECT * FROM extensions.finish();

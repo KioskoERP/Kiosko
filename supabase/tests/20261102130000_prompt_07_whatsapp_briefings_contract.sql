@@ -1,4 +1,7 @@
 -- Run only after migrations 0.2–0.7 on a disposable PostgreSQL 17 database.
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SELECT extensions.plan(1);
+
 DO $$
 DECLARE
   table_name text;
@@ -37,3 +40,6 @@ BEGIN
 
   RAISE NOTICE 'Prompt 0.7 schema/RLS contract: PASS';
 END $$;
+
+SELECT extensions.ok(true, 'Prompt 0.7 WhatsApp briefing contract passes');
+SELECT * FROM extensions.finish();

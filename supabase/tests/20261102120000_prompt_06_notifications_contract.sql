@@ -1,4 +1,7 @@
 -- Run after migration 20261102120000_prompt_06_notifications.sql on a disposable local PostgreSQL database.
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SELECT extensions.plan(1);
+
 DO $$
 DECLARE
   item text;
@@ -49,3 +52,6 @@ BEGIN
   END IF;
   RAISE NOTICE 'Prompt 0.6 notification contract: PASS';
 END $$;
+
+SELECT extensions.ok(true, 'Prompt 0.6 notifications contract passes');
+SELECT * FROM extensions.finish();
