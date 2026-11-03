@@ -66,6 +66,31 @@ VALUES
  ('40000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000008','rls-grace-manager@local.test','Grace Manager','active')
 ON CONFLICT (id) DO NOTHING;
 
+-- Prompt 0.4 requires a completed password change and an active device bound
+-- to the exact JWT session. These fixtures model fully provisioned accounts.
+INSERT INTO public.account_security (user_id,must_change_password,password_changed_at)
+VALUES
+ ('40000000-0000-4000-8000-000000000001',false,now()),
+ ('40000000-0000-4000-8000-000000000002',false,now()),
+ ('40000000-0000-4000-8000-000000000003',false,now()),
+ ('40000000-0000-4000-8000-000000000004',false,now()),
+ ('40000000-0000-4000-8000-000000000005',false,now()),
+ ('40000000-0000-4000-8000-000000000006',false,now()),
+ ('40000000-0000-4000-8000-000000000007',false,now()),
+ ('40000000-0000-4000-8000-000000000008',false,now());
+
+INSERT INTO public.devices (
+  user_id,device_id,app,app_version_code,organization_id,outlet_id,auth_session_id,last_seen_at
+) VALUES
+ ('40000000-0000-4000-8000-000000000001','rls-device-01','kiosko',1,'20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-000000000001',now()),
+ ('40000000-0000-4000-8000-000000000002','rls-device-02','kiosko',1,'20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-000000000002',now()),
+ ('40000000-0000-4000-8000-000000000003','rls-device-03','kiosko',1,'20000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000003','a0000000-0000-4000-8000-000000000003',now()),
+ ('40000000-0000-4000-8000-000000000004','rls-device-04','kiosko',1,NULL,NULL,'a0000000-0000-4000-8000-000000000004',now()),
+ ('40000000-0000-4000-8000-000000000005','rls-device-05','kiosko',1,'20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-000000000005',now()),
+ ('40000000-0000-4000-8000-000000000006','rls-device-06','kiosko',1,'20000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-000000000006',now()),
+ ('40000000-0000-4000-8000-000000000007','rls-device-07','kiosko',1,'20000000-0000-4000-8000-000000000003','30000000-0000-4000-8000-000000000004','a0000000-0000-4000-8000-000000000007',now()),
+ ('40000000-0000-4000-8000-000000000008','rls-device-08','kiosko',1,'20000000-0000-4000-8000-000000000004','30000000-0000-4000-8000-000000000005','a0000000-0000-4000-8000-000000000008',now());
+
 INSERT INTO public.user_roles (user_id,role_id,organization_id,outlet_id)
 VALUES
  ('40000000-0000-4000-8000-000000000001',(SELECT id FROM public.roles WHERE code='mother_account'),'20000000-0000-4000-8000-000000000001',NULL),
@@ -146,7 +171,7 @@ VALUES
 -- Scenario 1: parent/mother account sees all outlets and rows of its own tenant only.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
-SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated","session_id":"a0000000-0000-4000-8000-000000000001"}',true);
 
 -- Assert each authorization layer independently so failures identify the
 -- exact boundary instead of collapsing into a generic zero-row RLS failure.
@@ -209,7 +234,7 @@ SELECT extensions.ok(
   'Mother account resolves exactly two authorized outlets'
 );
 
-DO $
+DO $$
 DECLARE n integer; outlet_count integer;
 BEGIN
   IF current_user <> 'authenticated' THEN
@@ -240,7 +265,7 @@ RESET ROLE;
 -- Scenario 2: manager sees only its explicitly assigned outlet.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
-SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002","role":"authenticated","session_id":"a0000000-0000-4000-8000-000000000002"}',true);
 
 DO $$
 DECLARE n integer; owner_count integer;
@@ -257,7 +282,7 @@ RESET ROLE;
 -- Scenario 3: another organization owner sees only its own organization's rows.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
-SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
+SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000003","role":"authenticated","session_id":"a0000000-0000-4000-8000-000000000003"}',true);
 
 DO $$
 DECLARE n integer;
@@ -271,7 +296,7 @@ RESET ROLE;
 -- Scenario 4: platform admin gets subscription data and aggregate metrics only.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
-SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000004","role":"authenticated"}',true);
+SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000004","role":"authenticated","session_id":"a0000000-0000-4000-8000-000000000004"}',true);
 
 DO $$
 DECLARE tx_count integer; pay_count integer; sub_count integer; aggregate_total bigint;
@@ -292,7 +317,7 @@ RESET ROLE;
 -- Scenario 5a: sales rep cannot read transaction or payment rows, even with outlet role.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
-SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000005","role":"authenticated"}',true);
+SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000005","role":"authenticated","session_id":"a0000000-0000-4000-8000-000000000005"}',true);
 
 DO $$
 DECLARE tx_count integer; pay_count integer;
@@ -307,7 +332,7 @@ RESET ROLE;
 -- Scenario 5b: partner cannot read transaction or payment rows, even with outlet role.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000006',true);
-SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000006","role":"authenticated"}',true);
+SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000006","role":"authenticated","session_id":"a0000000-0000-4000-8000-000000000006"}',true);
 
 DO $$
 DECLARE tx_count integer; pay_count integer;
@@ -322,7 +347,7 @@ RESET ROLE;
 -- Scenario 6: past-due subscription remains usable inside its 7-day grace period.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000008',true);
-SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated"}',true);
+SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated","session_id":"a0000000-0000-4000-8000-000000000008"}',true);
 
 DO $$
 DECLARE n integer;
@@ -340,7 +365,7 @@ RESET ROLE;
 -- the subscription/payment screen and "J'ai payé" acknowledgement remain usable.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000007',true);
-SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000007","role":"authenticated"}',true);
+SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000007","role":"authenticated","session_id":"a0000000-0000-4000-8000-000000000007"}',true);
 
 DO $$
 DECLARE n integer; claim_id uuid; affected integer;
