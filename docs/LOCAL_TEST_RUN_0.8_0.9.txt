@@ -1,0 +1,35 @@
+Exécution locale consolidée — 2026-11-02
+
+Python:
+  python -m unittest discover -s local-schema/tests -v
+  Ran 175 tests — OK (réexécuté après intégration Poppins)
+
+Kotlin/JVM Prompt 0.7:
+  PROMPT_07_JVM_ASSERTIONS=10
+  PASS
+
+Kotlin/JVM Prompt 0.8:
+  PROMPT_08_JVM_ASSERTIONS=29
+  PASS
+
+Room SQLite in-memory migration checks:
+  MIGRATION_2_3: 6 SQL instructions executed successfully
+  MIGRATION_3_4: 2 SQL instructions executed successfully
+  subscription_access_snapshot: 10 columns; index on subscription_id verified
+
+Resources:
+  FR XML valid; 226 unique string keys
+  EN XML valid; 226 unique string keys
+  exact FR/EN key parity
+
+Prompt 0.9 design:
+  Exact palettes: 7/7 PASS
+  Semantic colors and link foreground contrast: PASS, WCAG AA >= 4.5:1 for tested combinations
+  Seven MainActivity entry points route to ProductAppRoot: PASS (static contract)
+  Device locale first-launch default and persisted preference: PASS (static contract)
+  Montserrat and Nunito embedded OpenType files: valid, family names/glyph tables verified
+  Poppins: checksum-pinned Gradle build-time resource generation wired into :core:shared preBuild; offline override via POPPINS_FONT_FILE or -PpoppinsFontFile; Android package inclusion awaits an actual Android build
+
+Not executed:
+  PostgreSQL migration / RLS integration, Supabase Edge runtime, Android Gradle/Compose/KAPT build,
+  Android device/emulator runtime, FCM provider delivery and runtime visual captures. Poppins source integration is static-test green; generated resource/APK inclusion still awaits an Android Gradle build.

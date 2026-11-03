@@ -1,0 +1,40 @@
+import com.naxa.core.subscription.*
+import java.time.Instant
+
+fun main() {
+    check(SubscriptionPricing.planPriceXaf(1_000, 3) == 2_700L)
+    check(SubscriptionPricing.planPriceXaf(1_500, 3) == 4_000L)
+    check(SubscriptionPricing.planPriceXaf(1_000, 6) == 5_000L)
+    check(SubscriptionPricing.planPriceXaf(1_000, 12) == 10_000L)
+    check(SubscriptionPricing.upgradeProrataXaf(1_000, 3_000, 15) == 1_000L)
+    check(SubscriptionPricing.upgradeProrataXaf(1_000, 2_000, 1) == 100L)
+    val start = Instant.parse("2026-11-01T12:00:00Z")
+    val expiry = start.plusSeconds(30 * 86_400L)
+    val snapshot = SubscriptionSnapshot("sub-1", "kiosko", SubscriptionStatus.ACTIVE, start, expiry, 7)
+    check(SubscriptionAccessPolicy.evaluate(snapshot, expiry).state == SubscriptionAccessState.ACTIVE)
+    check(SubscriptionAccessPolicy.evaluate(snapshot, expiry.plusSeconds(1)).state == SubscriptionAccessState.GRACE_PERIOD)
+    check(SubscriptionAccessPolicy.evaluate(snapshot, expiry.plusSeconds(7 * 86_400L)).canSynchronize)
+    check(!SubscriptionAccessPolicy.evaluate(snapshot, expiry.plusSeconds(7 * 86_400L + 1)).canSynchronize)
+    check(SubscriptionAccessPolicy.evaluate(snapshot, expiry.plusSeconds(8 * 86_400L)).canCaptureLocally)
+    check(!SubscriptionAccessPolicy.evaluate(snapshot, expiry.plusSeconds(60 * 86_400L + 1)).canCaptureLocally)
+    val provisional = snapshot.copy(provisionalAccessUntil = expiry.plusSeconds(8 * 86_400L))
+    check(SubscriptionAccessPolicy.evaluate(provisional, expiry.plusSeconds(8 * 86_400L)).state == SubscriptionAccessState.PROVISIONAL_ACCESS)
+    check(!SubscriptionAccessPolicy.evaluate(provisional, expiry.plusSeconds(8 * 86_400L + 1)).canSynchronize)
+    val expiredStatus = snapshot.copy(status = SubscriptionStatus.EXPIRED)
+    check(SubscriptionAccessPolicy.evaluate(expiredStatus, expiry.plusSeconds(86_400L)).state == SubscriptionAccessState.GRACE_PERIOD)
+    check(!SubscriptionAccessPolicy.evaluate(expiredStatus, expiry.plusSeconds(8 * 86_400L)).canSynchronize)
+    val notStarted = snapshot.copy(startsAt = start.plusSeconds(86_400L))
+    check(!SubscriptionAccessPolicy.evaluate(notStarted, start).canCaptureLocally)
+    val budget = GiftBudget()
+    check(budget.reserve(2)); check(!budget.reserve(2)); budget.consume(1); budget.release(1)
+    check(budget.consumedMonths == 1 && budget.reservedMonths == 0)
+    check(SubscriptionPricing.welcomeGiftMonths(expiry.plusSeconds(48 * 3600L), expiry) == 1)
+    check(SubscriptionPricing.welcomeGiftMonths(expiry.plusSeconds(48 * 3600L + 1), expiry) == 0)
+    val ref = PaymentReferenceGenerator.newReference("kiosko")
+    check(ref.startsWith("KSK-KIOSKO-") && ref.length == 21)
+    for (app in listOf("kiosko", "bootik", "zipple", "naxa_services", "cotiz", "loyable", "naxa_hotel")) {
+        val appRef = PaymentReferenceGenerator.newReference(app)
+        check(appRef.startsWith("KSK-${app.uppercase()}-") && appRef.matches(Regex("KSK-[A-Z0-9_]+-[A-HJ-NP-Z2-9]{10}")))
+    }
+    println("PROMPT_08_JVM_ASSERTIONS=29")
+}

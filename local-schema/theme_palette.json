@@ -1,0 +1,12 @@
+{
+  "kiosko": {"primary": "#0D2E57", "accent": "#89B255", "default_mode": "light"},
+  "bootik": {"primary": "#052163", "accent": "#FC7820", "default_mode": "light"},
+  "zipple": {"primary": "#0E224D", "accent": "#F56202", "default_mode": "light"},
+  "naxa_services": {"primary": "#111111", "accent": "#DD3A33", "default_mode": "dark"},
+  "cotiz": {"primary": "#012952", "accent": "#018A44", "tertiary": "#D81224", "quaternary": "#FDCC1D", "default_mode": "light"},
+  "loyable": {"primary": "#002C98", "accent": "#FD6213", "default_mode": "light"},
+  "naxa_hotel": {"primary": "#2058F4", "accent": "#FDA601", "default_mode": "light"},
+  "semantic": {"success": "#197A33", "alert": "#C62828", "warning": "#8F5400"},
+  "minimum_text_contrast": 4.5,
+  "surfaces": {"light": "#F7F8FA", "dark": "#111318"}
+}
