@@ -507,7 +507,7 @@ CREATE OR REPLACE FUNCTION private.get_login_lock(p_phone_e164 text)
 RETURNS timestamptz LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
 AS $$
   SELECT l.locked_until FROM private.login_attempt_locks l
-  WHERE l.identity_hash=public.digest(convert_to(lower(trim(p_phone_e164)),'UTF8'),'sha256')
+  WHERE l.identity_hash=extensions.digest(convert_to(lower(trim(p_phone_e164)),'UTF8'),'sha256')
     AND l.locked_until>now();
 $$;
 REVOKE ALL ON FUNCTION private.get_login_lock(text) FROM PUBLIC,anon,authenticated;
@@ -528,11 +528,11 @@ BEGIN
   END IF;
   IF p_succeeded THEN
     DELETE FROM private.login_attempt_locks
-      WHERE identity_hash=public.digest(convert_to(lower(trim(p_phone_e164)),'UTF8'),'sha256');
+      WHERE identity_hash=extensions.digest(convert_to(lower(trim(p_phone_e164)),'UTF8'),'sha256');
     RETURN NULL;
   END IF;
   INSERT INTO private.login_attempt_locks(identity_hash,failed_attempts,locked_until,updated_at)
-    VALUES(public.digest(convert_to(lower(trim(p_phone_e164)),'UTF8'),'sha256'),1,NULL,now())
+    VALUES(extensions.digest(convert_to(lower(trim(p_phone_e164)),'UTF8'),'sha256'),1,NULL,now())
   ON CONFLICT (identity_hash) DO UPDATE SET
     failed_attempts=CASE WHEN private.login_attempt_locks.locked_until IS NOT NULL
       AND private.login_attempt_locks.locked_until<=now() THEN 1
