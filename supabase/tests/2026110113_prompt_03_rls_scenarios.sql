@@ -1,8 +1,8 @@
 -- Prompt 0.3 — Local PostgreSQL/Supabase RLS scenario tests.
 -- Run ONLY on a disposable local Supabase database after migrations 0.2 and 0.3.
--- This script creates fixtures and a throwaway test table inside one transaction,
--- switches to the authenticated role with test JWT claims, asserts results,
--- and ROLLBACKs every fixture at the end. Never run against production.
+-- The pgTAP runner wraps this file in a transaction and rolls back all fixtures.
+-- The script switches to authenticated with test JWT claims and asserts isolation.
+-- Never run against production.
 --
 -- Expected:
 -- 1. Mother account sees both outlets and all rows of its organization only.
@@ -15,6 +15,9 @@
 -- 6. Subscription 2 days past expiry with 7 grace days still works.
 -- 7. Subscription 10 days past expiry with 3 grace days cannot read/write app
 --    transactions, but can read its own subscription and submit "J'ai payé".
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SELECT extensions.plan(1);
+
 -- Stable test identities. auth.users fixture rows do not represent real logins.
 INSERT INTO auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -140,9 +143,6 @@ VALUES
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
-CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(1);
-
 DO $$
 DECLARE n integer; outlet_count integer;
 BEGIN
