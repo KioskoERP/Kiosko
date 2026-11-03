@@ -5,11 +5,11 @@ Famille de sept applications Android partageant un noyau commun et un backend Su
 ## Socle commun
 
 - **0.1 — Cadrage technique :** Kotlin/Compose, monorepo, sept applications, Room/WorkManager, identifiants Android, licences et distribution privée APK. Décisions : `docs/DECISIONS_TECHNIQUES_0.1.md`.
-- **0.2 — Schéma partagé :** migrations additives horodatées, 21 tables nouvelles, trois tables historiques étendues, file `sync_queue`, dictionnaire et ressources FR/EN. Rejeu des migrations confirmé en CI locale PostgreSQL 17 ; contrat pgTAP corrigé dans ce lot.
-- **0.3 — Sécurité/RLS :** 33 tables sous RLS, 35 policies, helpers privés, deux wrappers RPC invoker, portées organisation/point et récupération de paiement. Scénario RLS mère renforcé avec garde sur le rôle effectif et diagnostic des helpers ; résultat final à confirmer par test.
+- **0.2 — Schéma partagé :** migrations additives horodatées, 21 tables nouvelles, trois tables historiques étendues, file `sync_queue`, dictionnaire et ressources FR/EN. Rejeu des migrations validé en CI locale PostgreSQL 17 ; le contrat pgTAP vérifie les SELECT authentifiés explicitement permis par les policies RLS.
+- **0.3 — Sécurité/RLS :** 33 tables sous RLS, 35 policies, helpers privés, deux wrappers RPC invoker, portées organisation/point et récupération de paiement. Scénarios RLS rendus transactionnels pour appliquer SET LOCAL ROLE authenticated et les claims JWT ; résultat de visibilité à reconfirmer.
 - **0.4–0.7 :** provisionnement administrateur, offline-first/synchronisation, notifications, WhatsApp préparé et briefings.
-- **0.8–0.9 :** règles d'abonnement/paiement, thèmes, composants, langues et typographies Montserrat/Poppins/Nunito. Poppins est récupérée au build et vérifiée par empreinte Git amont ; le script Gradle a été corrigé, build Android complet encore à valider.
-- **0.10–0.13 :** PWA admin/MFA, contrôles de signature/version APK au démarrage et en synchronisation, exports marqués, assistant local et page de téléchargement des sept applications. Le typage des payloads JSON de `admin-console` est renforcé ; vérification Deno complète encore à effectuer.
+- **0.8–0.9 :** règles d'abonnement/paiement, thèmes, composants, langues et typographies Montserrat/Poppins/Nunito. Poppins est récupérée au build et vérifiée par empreinte Git amont ; le script Gradle est corrigé ; les huit modules utilisent compileSdk 36, requis par AndroidX Core 1.17.0. targetSdk reste 35 en attendant une recette des changements de comportement Android 16.
+- **0.10–0.13 :** PWA admin/MFA, contrôles de signature/version APK au démarrage et en synchronisation, exports marqués, assistant local et page de téléchargement des sept applications. Le typage des payloads JSON de `admin-console` est renforcé ; vérification Deno terminée avec succès sur les 17 fonctions.
 
 ## Architecture et versions de référence
 
@@ -21,17 +21,14 @@ Famille de sept applications Android partageant un noyau commun et un backend Su
 
 ## État de validation
 
-**Statut global : JAUNE — corrections intégrées, validations à relancer après autorisation.**
+**Statut global : JAUNE — Deno vert ; tests PostgreSQL et build Android à relancer après corrections.**
 
-Derniers résultats GitHub Actions audités (3 novembre 2026) :
-- PostgreSQL 17 — run [41610909761](https://github.com/KioskoERP/Kiosko/actions/runs/41610909761) : démarrage et rejeu des migrations réussis ; pgTAP échoue encore sur une ambiguïté `table_name` du test 0.2 et sur la visibilité du scénario RLS mère 0.3 (5 lignes au lieu de 2).
-- Android — run [41610819244](https://github.com/KioskoERP/Kiosko/actions/runs/41610819244) : compilation du script Gradle échoue sur les imports Java `security` / `net` et `readBytes`. Ce lot corrige ces références ; les builds des sept APK ne sont pas encore prouvés.
-- Edge Functions — run [41611082988](https://github.com/KioskoERP/Kiosko/actions/runs/41611082988) : 30 erreurs de typage dans `supabase/functions/admin-console/index.ts`, dues aux objets JSON imbriqués et à `body.payload`. Ce lot ajoute une validation JSON récursive et un rétrécissement explicite des types.
+Validations GitHub Actions du 3 novembre 2026 :
+- [Edge Functions — run 41623043983](https://github.com/KioskoERP/Kiosko/actions/runs/41623043983) : **SUCCÈS**. Deno 2.9.8 a contrôlé les 17 points d’entrée, sans erreur.
+- [PostgreSQL 17 — run 41623050621](https://github.com/KioskoERP/Kiosko/actions/runs/41623050621) : migrations 0.2–0.11 **SUCCÈS** sur base locale éphémère ; pgTAP échoue sur le contrat 0.2 (grant SELECT authentifié voulu par la policy RLS mais refusé par le test) et sur 0.3 (SET LOCAL ROLE hors transaction). Ce lot corrige ces deux tests. Le lint n'a pas été atteint.
+- [Android — run 41623039659](https://github.com/KioskoERP/Kiosko/actions/runs/41623039659) : le script Gradle est interprété et la compilation démarre ; l'échec vient d'AndroidX Core 1.17.0 qui exige compileSdk 36, alors que les modules étaient en 35. Ce lot met les huit modules et le workflow à API 36.
 
-Les 3 workflows ne sont donc pas encore certifiés verts. Aucune exécution complète après les corrections de ce commit n'est revendiquée. Les corrections sont préparées sur `main` avec un commit `[skip ci]` afin de ne pas relancer automatiquement les workflows ; une exécution manuelle nécessite une autorisation explicite.
-
-Les APK restent non publiés ; aucune URL/hash de release ni signature de production n'est revendiquée. Aucune migration n'a été appliquée à Supabase distant.
-
+Les corrections sont poussées sur main ; elles ne sont pas encore prouvées par un nouveau run. Les APK temporaires CI ne sont pas publiés. Aucune migration n'a été appliquée à Supabase distant.
 ## Journal et règles
 
 - Journal unique : `docs/EXECUTION_BASELINE.md`.

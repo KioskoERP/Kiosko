@@ -6,6 +6,12 @@ SELECT extensions.plan(1);
 DO $$
 DECLARE
   table_name text;
+  -- Authenticated SELECT is intentional only for tables with tenant-scoped RLS.
+  authenticated_select_tables text[] := ARRAY[
+    'outlets','users','roles','user_roles','devices','clients','client_apps',
+    'sales_reps','partners','payments','promo_codes','notifications',
+    'notification_preferences','audit_log','app_versions','parser_rules','support_tickets'
+  ];
   required_tables text[] := ARRAY[
     'organizations','outlets','users','roles','user_roles','devices','clients','client_apps',
     'sales_reps','partners','plans','subscriptions','payments','payment_matches','promo_codes',
@@ -54,8 +60,17 @@ BEGIN
     IF has_table_privilege('anon', format('public.%I', table_name), 'SELECT') THEN
       RAISE EXCEPTION 'Unexpected anon SELECT grant on public.%', table_name;
     END IF;
-    IF has_table_privilege('authenticated', format('public.%I', table_name), 'SELECT') THEN
+    IF has_table_privilege('authenticated', format('public.%I', table_name), 'SELECT')
+       AND NOT (table_name = ANY(authenticated_select_tables)) THEN
       RAISE EXCEPTION 'Unexpected authenticated SELECT grant on public.%', table_name;
+    END IF;
+  END LOOP;
+
+  -- Positive assertions prevent accidental loss of required Data API access.
+  -- GRANT makes a table addressable; the matching RLS policy still scopes rows.
+  FOREACH table_name IN ARRAY authenticated_select_tables LOOP
+    IF NOT has_table_privilege('authenticated', format('public.%I', table_name), 'SELECT') THEN
+      RAISE EXCEPTION 'Missing authenticated SELECT grant on RLS-protected public.%', table_name;
     END IF;
   END LOOP;
 

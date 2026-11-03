@@ -3,7 +3,7 @@ val supabaseUrl = providers.gradleProperty("SUPABASE_URL").orElse("").get().repl
 val supabasePublishableKey = providers.gradleProperty("SUPABASE_PUBLISHABLE_KEY").orElse("").get().replace("\\", "\\\\").replace("\"", "\\\"")
 android {
     namespace = "com.naxa.loyable"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.naxa.loyable"
          minSdk = 26

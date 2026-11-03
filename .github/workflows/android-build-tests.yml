@@ -49,8 +49,8 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install Android API 35 and build tools
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Install Android API 36 and build tools
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
       - name: Set up Gradle 8.13 (free basic cache)
         uses: gradle/actions/setup-gradle@v6
@@ -83,7 +83,7 @@ jobs:
           test "${#debug_apks[@]}" -eq 7
           test "${#release_apks[@]}" -eq 7
 
-          signer="$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner"
+          signer="$ANDROID_SDK_ROOT/build-tools/36.0.0/apksigner"
           for apk in "${debug_apks[@]}"; do
             "$signer" verify "$apk"
           done

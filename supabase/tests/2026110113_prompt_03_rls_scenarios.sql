@@ -16,6 +16,10 @@
 -- 7. Subscription 10 days past expiry with 3 grace days cannot read/write app
 --    transactions, but can read its own subscription and submit "J'ai payé".
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+
+-- The Supabase pgTAP runner executes statements in autocommit mode. Keep fixture
+-- rows, JWT claims and SET LOCAL ROLE changes in an explicit transaction.
+BEGIN;
 SELECT extensions.plan(1);
 
 -- Stable test identities. auth.users fixture rows do not represent real logins.
@@ -328,3 +332,4 @@ END $$;
 
 SELECT extensions.ok(true, 'Prompt 0.3 RLS scenarios passes');
 SELECT * FROM extensions.finish();
+ROLLBACK;

@@ -2,18 +2,15 @@
 
 Mise à jour : 3 novembre 2026.
 
-## Révision de référence et validations après correction
+## Révision de référence et état des validations
 
-- Dépôt : `KioskoERP/Kiosko`.
-- Branche : `main` uniquement.
-- HEAD actuel : `e99a1c9cd6ae87230921e2cc7159b0bf7fbdc42a`.
-- Lot de correction : `67fd01e19fedae78008f678d0273c23d15f23bf6`.
-- [Deno run 41623043983](https://github.com/KioskoERP/Kiosko/actions/runs/41623043983) : **SUCCÈS**, Deno 2.9.8, les 17 entrées passées sans erreur.
-- [Android run 41623039659](https://github.com/KioskoERP/Kiosko/actions/runs/41623039659) : **EN COURS** ; JDK17, SDK35, build-tools et Gradle8.13 configurés ; tâche de build des sept applications toujours active.
-- [PostgreSQL run 41623050621](https://github.com/KioskoERP/Kiosko/actions/runs/41623050621) : **EN COURS** ; CLI installée, stack PostgreSQL locale éphémère en démarrage ; migrations, pgTAP et lint non terminés.
-- La comparaison du HEAD actuel avec `67fd01e` ne montre que trois commentaires ajoutés dans les workflows. Les trois définitions complètes sont restaurées et l'arbre actuel contient 459 entrées.
-- Les runs intermédiaires invalides sans jobs ne doivent pas être utilisés pour juger les corrections.
-
+- Dépôt : KioskoERP/Kiosko.
+- Branche : main uniquement.
+- Lot de correction initial : 67fd01e19fedae78008f678d0273c23d15f23bf6.
+- [Deno run 41623043983](https://github.com/KioskoERP/Kiosko/actions/runs/41623043983) : SUCCÈS, 17/17 entrypoints.
+- [PostgreSQL run 41623050621](https://github.com/KioskoERP/Kiosko/actions/runs/41623050621) : migrations 0.2–0.11 réussies ; pgTAP échoue sur le test des grants 0.2 et le contexte rôle du test 0.3 ; lint non atteint.
+- [Android run 41623039659](https://github.com/KioskoERP/Kiosko/actions/runs/41623039659) : échec après analyse du build script sur le besoin compileSdk 36 d'AndroidX Core 1.17.0.
+- Le lot courant met les tests SQL en cohérence avec les grants RLS explicites, rend le test 0.3 transactionnel et harmonise compileSdk 36 sur tous les modules Android. Aucun run post-correction encore disponible.
 ## Résultats des actions précédentes
 
 - PostgreSQL 17, run `41610909761` : la stack démarrait et les migrations 0.2–0.11 étaient rejouées sur une base locale propre ; pgTAP échouait sur 0.2 (`table_name` ambigu) et 0.3 (5 lignes visibles au compte mère, attendu 2). Ce résultat doit être remplacé par le nouveau run encore actif.
@@ -23,20 +20,20 @@ Mise à jour : 3 novembre 2026.
 
 ## Corrections intégrées dans le présent lot
 
-- `supabase/tests/2026110113_prompt_02_schema_contract.sql` : alias `ic` et qualification des colonnes `information_schema.columns` pour éviter l'ambiguïté avec la variable PL/pgSQL.
-- `supabase/tests/2026110113_prompt_03_rls_scenarios.sql` : garde sur `current_user` et `rolsuper/rolbypassrls`, puis journal des décisions de `can_access_transaction_scope` pour les deux points propres, un autre tenant, un abonnement expiré et un cas de grâce. La résolution du résultat 5 au lieu de 2 n'est pas déclarée tant que le test PostgreSQL n'a pas été réexécuté.
-- `core/shared/build.gradle.kts` : imports explicites de `URL` et `MessageDigest`, lecture du flux par l'API Java 17 `readAllBytes()`.
+- `supabase/tests/2026110113_prompt_02_schema_contract.sql` : qualification des colonnes `information_schema.columns`, allowlist des SELECT authentifiés correspondant aux tables protégées par RLS, plus assertions positives et négatives sur les privilèges.
+- `supabase/tests/2026110113_prompt_03_rls_scenarios.sql` : transaction explicite pour que SET LOCAL ROLE authenticated et set_config(..., true) prennent effet ; les fixtures sont annulées par ROLLBACK après les assertions.
+- `core/shared/build.gradle.kts` : imports explicites de URL et MessageDigest, lecture par readAllBytes ; compileSdk 36 dans ce module et les sept applications.
 - `supabase/functions/admin-console/index.ts` : type JSON récursif, validation d'objet JSON, rétrécissement de `promo`, `release`, `items`, `networks`, `parser_rules`, `settings` et `payload`. Les entrées invalides sont rejetées avant l'appel RPC/Edge.
 - `README.md`, `STATUS.md`, `CONTINUITY.md` : résultats réels, anomalies et limites de vérification actualisés.
 
-## Contrôles encore attendus des workflows actifs
+## Contrôles à relancer après autorisation
 
-1. Workflow PostgreSQL 17 actif : attendre migration reset, pgTAP complet, puis lint. Vérifier les valeurs helper dans le message NOTICE du scénario RLS avant tout changement de politique.
-2. Workflow Android actif : confirmer compilation debug/release des sept applications, tests JVM et vérification de 14 APK ; la correction Gradle ne prouve pas encore la compilation métier.
-3. Workflow Deno : terminé avec succès, 17/17 entrypoints vérifiés.
+1. Workflow PostgreSQL 17 : migration reset, pgTAP complet et lint. Confirmer les scénarios d'isolation sous authenticated et l'allowlist des grants sans extra grant.
+2. Workflow Android : compiler les sept APK debug/release, exécuter les tests JVM et vérifier les 14 APK avec apksigner sous SDK 36.
+3. Workflow Deno : déjà terminé avec succès, 17/17 entrypoints vérifiés.
 
 ## Limites et sécurité
 
-- Deno est vérifié vert ; Android et PostgreSQL sont encore actifs au dernier contrôle. Le statut global reste jaune.
+- Deno est vert. Les runs Android et PostgreSQL ont échoué pour les causes décrites ; les correctifs sont poussés mais non retestés. Le statut global reste jaune.
 - Aucune migration n'a été appliquée sur Supabase distant ; les migrations du workflow sont limitées à un PostgreSQL local éphémère. Toute branche temporaire facturée (0,01344 USD/heure) requiert un accord explicite.
 - Aucun APK signé avec le keystore de production, aucune publication et aucun déploiement.
