@@ -433,7 +433,7 @@ BEGIN
       'device.replaced.'||md5(v_oldest_device_id)||'.'||v_existing::text,
       'device.new.title','device.oldest_closed.body',
       jsonb_build_object('outlet_id',p_outlet_id,'closed_device_id',md5(v_oldest_device_id),'new_device_id',v_existing),
-      'created','in_app'
+      'created'::public.kiosko_notification_status,'in_app'
     FROM public.user_roles ur JOIN public.roles r ON r.id=ur.role_id
     WHERE ur.organization_id=p_organization_id AND ur.revoked_at IS NULL
       AND ur.outlet_id IS NULL AND r.code IN ('owner','mother_account','org_admin')
