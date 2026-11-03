@@ -13,6 +13,6 @@ on:
       - ".github/workflows/edge-functions-tests.yml"
   workflow_dispatch:
 
-# Keep this gate manually dispatchable for post-fix validation on main.
+# Re-run after Edge Function fixes; this gate only type-checks local source.
 permissions:
   contents: read
