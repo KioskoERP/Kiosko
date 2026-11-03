@@ -10,8 +10,15 @@ CREATE TABLE IF NOT EXISTS public.apk_signing_keys (
   created_at timestamptz NOT NULL DEFAULT now(),
   CHECK(certificate_sha256 ~ '^[0-9A-Fa-f]{64}$'), CHECK(length(trim(label))>0)
 );
-CREATE UNIQUE INDEX IF NOT EXISTS apk_signing_keys_active_unique
-  ON public.apk_signing_keys(COALESCE(app::text,'*'),lower(certificate_sha256)) WHERE revoked_at IS NULL;
+-- PostgreSQL cannot use an enum-to-text cast in an immutable index expression.
+-- Split global keys from app-scoped keys to preserve NULL/global semantics without a sentinel.
+DROP INDEX IF EXISTS public.apk_signing_keys_active_unique;
+CREATE UNIQUE INDEX IF NOT EXISTS apk_signing_keys_active_global_unique
+  ON public.apk_signing_keys(lower(certificate_sha256))
+  WHERE app IS NULL AND revoked_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS apk_signing_keys_active_app_unique
+  ON public.apk_signing_keys(app,lower(certificate_sha256))
+  WHERE app IS NOT NULL AND revoked_at IS NULL;
 CREATE TABLE IF NOT EXISTS public.app_signature_incidents (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   app public.kiosko_app_key NOT NULL,
