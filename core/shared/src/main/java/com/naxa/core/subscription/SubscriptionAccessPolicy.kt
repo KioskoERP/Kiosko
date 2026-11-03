@@ -82,7 +82,7 @@ object SubscriptionAccessPolicy {
 
 /** Central fail-closed hook used by the sync and FCM workers after the authenticated app installs a snapshot provider. */
 object SubscriptionRuntimeGate {
-    @Volatile var decisionProvider: (() -> SubscriptionAccessDecision)? = null
+    @Volatile var decisionProvider: (() -> SubscriptionAccessDecision?)? = null
 
     fun currentDecision(): SubscriptionAccessDecision? = decisionProvider?.invoke()
     fun canSynchronize(): Boolean = currentDecision()?.canSynchronize ?: false

@@ -5,6 +5,7 @@ import android.os.SystemClock
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
+import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
@@ -209,7 +210,7 @@ object SyncScheduler {
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            UNIQUE_PERIODIC, ExistingWorkPolicy.KEEP, request,
+            UNIQUE_PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request,
         )
     }
 }

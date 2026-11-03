@@ -1,4 +1,5 @@
 package com.naxa.core.notifications
+import com.naxa.core.R
 
 import android.Manifest
 import android.content.Context
