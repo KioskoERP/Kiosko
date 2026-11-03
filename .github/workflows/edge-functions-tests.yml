@@ -16,3 +16,29 @@ on:
 # Re-run after Edge Function fixes; this gate only type-checks local source.
 permissions:
   contents: read
+
+concurrency:
+  group: edge-functions-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deno-check:
+    name: Type-check all Edge Function entry points
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check all Edge Functions
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t entrypoints < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -type f | sort)
+          test "${#entrypoints[@]}" -eq 17
+          deno check "${entrypoints[@]}"
