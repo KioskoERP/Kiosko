@@ -596,7 +596,7 @@ AS $$
           AND privileged_ur.revoked_at IS NULL
           AND privileged_role.code IN ('owner','mother_account','org_admin','platform_admin')
       ));
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION private.user_has_active_app(p_app_code text)
 RETURNS boolean
