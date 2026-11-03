@@ -65,12 +65,12 @@
     <string name="device_new_title">Nouvel appareil connecté</string>
     <string name="device_oldest_closed_body">La limite de deux appareils a été atteinte. Le plus ancien a été déconnecté.</string>
     <string name="password_min_length">Le mot de passe doit contenir au moins six caractères.</string>
-    <string name="payment_acknowledgement_action">J'ai payé</string>
+    <string name="payment_acknowledgement_action">J\'ai payé</string>
     <string name="payment_acknowledgement_submitted">Votre déclaration de paiement a été envoyée pour vérification.</string>
     <string name="payment_acknowledgement_pending">Votre déclaration est déjà en cours de vérification.</string>
     <string name="payment_acknowledgement_not_confirmation">Cette déclaration ne confirme pas le paiement.</string>
     <string name="subscription_grace_notice">Votre accès reste disponible pendant le délai de tolérance.</string>
-    <string name="subscription_expired_payment_only">Votre abonnement est échu. Accédez à l'écran de paiement pour régulariser.</string>
+    <string name="subscription_expired_payment_only">Votre abonnement est échu. Accédez à l\'écran de paiement pour régulariser.</string>
     <string name="password_reset_request_accepted">Votre demande a été prise en compte. Suivez les instructions transmises par votre canal de récupération.</string>
 
     <string name="notification_channel_critical">Critique</string>

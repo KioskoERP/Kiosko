@@ -20,7 +20,7 @@ CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 -- The Supabase pgTAP runner executes statements in autocommit mode. Keep fixture
 -- rows, JWT claims and SET LOCAL ROLE changes in an explicit transaction.
 BEGIN;
-SELECT extensions.plan(1);
+SELECT extensions.plan(11);
 
 -- Stable test identities. auth.users fixture rows do not represent real logins.
 INSERT INTO auth.users (
@@ -144,10 +144,72 @@ VALUES
  ('90000000-0000-4000-8000-000000000005','20000000-0000-4000-8000-000000000004','30000000-0000-4000-8000-000000000005','kiosko','Within grace transaction',500);
 
 -- Scenario 1: parent/mother account sees all outlets and rows of its own tenant only.
+SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
-SET LOCAL ROLE authenticated;
-DO $$
+
+-- Assert each authorization layer independently so failures identify the
+-- exact boundary instead of collapsing into a generic zero-row RLS failure.
+SELECT extensions.ok(
+  auth.uid() = '10000000-0000-4000-8000-000000000001'::uuid,
+  'JWT subject is available after switching to authenticated'
+);
+SELECT extensions.ok(
+  private.current_user_record_id() = '40000000-0000-4000-8000-000000000001'::uuid,
+  'JWT subject resolves to the active application user'
+);
+SELECT extensions.ok(
+  private.has_org_role(
+    '20000000-0000-4000-8000-000000000001',
+    ARRAY['owner','mother_account','org_admin']::text[]
+  ),
+  'Mother account has its organization-level role'
+);
+SELECT extensions.ok(
+  private.has_valid_subscription(
+    '20000000-0000-4000-8000-000000000001','kiosko',
+    '30000000-0000-4000-8000-000000000001'
+  ),
+  'Mother account first outlet has a valid subscription'
+);
+SELECT extensions.ok(
+  private.can_read_outlet(
+    '20000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000001'
+  ),
+  'Mother account can read its first outlet'
+);
+SELECT extensions.ok(
+  private.can_read_outlet(
+    '20000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000002'
+  ),
+  'Mother account can read its second outlet'
+);
+SELECT extensions.ok(
+  private.can_access_transaction_scope(
+    '20000000-0000-4000-8000-000000000001','kiosko',
+    '30000000-0000-4000-8000-000000000001'
+  ),
+  'Mother account can access its first outlet transaction scope'
+);
+SELECT extensions.ok(
+  private.can_access_transaction_scope(
+    '20000000-0000-4000-8000-000000000001','kiosko',
+    '30000000-0000-4000-8000-000000000002'
+  ),
+  'Mother account can access its second outlet transaction scope'
+);
+SELECT extensions.ok(
+  (SELECT count(*) FROM public.rls_prompt03_test_transactions) = 2,
+  'Mother account sees exactly its two transaction rows'
+);
+SELECT extensions.ok(
+  cardinality(private.outlet_ids('20000000-0000-4000-8000-000000000001')) = 2,
+  'Mother account resolves exactly two authorized outlets'
+);
+
+DO $
 DECLARE n integer; outlet_count integer;
 BEGIN
   IF current_user <> 'authenticated' THEN
@@ -176,9 +238,10 @@ END $$;
 RESET ROLE;
 
 -- Scenario 2: manager sees only its explicitly assigned outlet.
+SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
-SET LOCAL ROLE authenticated;
+
 DO $$
 DECLARE n integer; owner_count integer;
 BEGIN
@@ -192,9 +255,10 @@ END $$;
 RESET ROLE;
 
 -- Scenario 3: another organization owner sees only its own organization's rows.
+SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
 SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
-SET LOCAL ROLE authenticated;
+
 DO $$
 DECLARE n integer;
 BEGIN
@@ -205,9 +269,10 @@ END $$;
 RESET ROLE;
 
 -- Scenario 4: platform admin gets subscription data and aggregate metrics only.
+SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
 SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000004","role":"authenticated"}',true);
-SET LOCAL ROLE authenticated;
+
 DO $$
 DECLARE tx_count integer; pay_count integer; sub_count integer; aggregate_total bigint;
 BEGIN
@@ -225,9 +290,10 @@ END $$;
 RESET ROLE;
 
 -- Scenario 5a: sales rep cannot read transaction or payment rows, even with outlet role.
+SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
 SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000005","role":"authenticated"}',true);
-SET LOCAL ROLE authenticated;
+
 DO $$
 DECLARE tx_count integer; pay_count integer;
 BEGIN
@@ -239,9 +305,10 @@ END $$;
 RESET ROLE;
 
 -- Scenario 5b: partner cannot read transaction or payment rows, even with outlet role.
+SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000006',true);
 SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000006","role":"authenticated"}',true);
-SET LOCAL ROLE authenticated;
+
 DO $$
 DECLARE tx_count integer; pay_count integer;
 BEGIN
@@ -253,9 +320,10 @@ END $$;
 RESET ROLE;
 
 -- Scenario 6: past-due subscription remains usable inside its 7-day grace period.
+SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000008',true);
 SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000008","role":"authenticated"}',true);
-SET LOCAL ROLE authenticated;
+
 DO $$
 DECLARE n integer;
 BEGIN
@@ -270,9 +338,10 @@ RESET ROLE;
 
 -- Scenario 7: beyond grace, business data is hidden and writes are denied, but
 -- the subscription/payment screen and "J'ai payé" acknowledgement remain usable.
+SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000007',true);
 SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000007","role":"authenticated"}',true);
-SET LOCAL ROLE authenticated;
+
 DO $$
 DECLARE n integer; claim_id uuid; affected integer;
 BEGIN
