@@ -39,6 +39,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import android.os.SystemClock
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -99,7 +100,7 @@ fun KioskoAuthenticationGate(
     var unlockPin by remember { mutableStateOf("") }
     var errorId by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var currentTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var currentTime by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
 
     val scope = rememberCoroutineScope()
 
@@ -156,10 +157,12 @@ fun KioskoAuthenticationGate(
         if (step == KioskoAuthStep.READY) {
             while (true) {
                 delay(1_000L)
-                currentTime = System.currentTimeMillis()
+                currentTime = SystemClock.elapsedRealtime()
                 val timeout = lockPolicy.timeoutMinutes()
                 val lastActivity = lockPolicy.lastUserActivityAt()
-                val shouldLock = timeout > 0 && currentTime - lastActivity >= timeout * 60_000L
+                val clockValid = lockPolicy.hasValidActivityClock(currentTime)
+                val shouldLock = timeout > 0 &&
+                    (!clockValid || currentTime - lastActivity >= timeout * 60_000L)
                 if (shouldLock) {
                     savedSession = sessionVault.load()
                     activeSession = null
@@ -508,7 +511,8 @@ fun KioskoAuthenticationGate(
                     step = KioskoAuthStep.LOGIN
                 } else {
                     val timeoutMinutes = lockPolicy.timeoutMinutes()
-                    val remainingMillis = if (timeoutMinutes <= 0) 0L else
+                    val activityClockValid = lockPolicy.hasValidActivityClock(currentTime)
+                    val remainingMillis = if (timeoutMinutes <= 0 || !activityClockValid) 0L else
                         (timeoutMinutes * 60_000L - (currentTime - lockPolicy.lastUserActivityAt())).coerceAtLeast(0L)
                     Column(Modifier.fillMaxSize()) {
                         if (timeoutMinutes > 0 && remainingMillis in 1..120_000L) {
