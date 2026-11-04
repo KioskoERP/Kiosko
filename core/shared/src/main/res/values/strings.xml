@@ -325,4 +325,5 @@
     <string name="kiosko_session_security_note">Le délai par défaut est de 30 minutes. Les tâches automatiques ne réinitialisent pas le compteur.</string>
     <string name="kiosko_session_lock_timeout">Délai de verrouillage : %1$d min</string>
 
+    <string name="kiosko_auth_configuration_required">La configuration sécurisée du serveur n’est pas disponible. L’accès à Kiosko est bloqué jusqu’à sa configuration.</string>
 </resources>
