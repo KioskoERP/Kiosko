@@ -149,3 +149,29 @@ Rapport : [docs/AUDIT_SUPABASE_ADVISORS_2026-11-04.md](docs/AUDIT_SUPABASE_ADVIS
 - Commits sur `main` : `b1801f2` (politique), `b460276` (gate), `98a5aac` (dépendance test), `50e0873` (tests).
 - **Exécution des tests : non effectuée.** Aucune CI, aucun workflow, aucun déploiement et aucune migration Supabase n'ont été lancés. Le commit courant reste à valider par Gradle ; aucune preuve « vert » n'est revendiquée.
 - **Réserve :** la lecture du compteur Android doit être vérifiée sur les appareils cibles ; si le système ne le fournit pas, la politique échoue volontairement en verrouillant la session.
+
+## Fondations métier Orange Money — révision de code du 4 novembre 2026
+
+HEAD code avant cette mise à jour documentaire : `6f6d6f64d9acd133da756729015f1d0ae2c7d749`.
+
+**Intégré dans `core/shared` (non encore raccordé aux données persistées) :**
+- `accounting/KioskoAccountingEngine.kt` : règles pures des dépôts, retraits, transferts et remontées de commission ; trois soldes XAF indépendants ; commission uniquement explicite ; historique et statuts non confirmés exclus ; refus d'un solde négatif ; anti-rejeu par ensemble obligatoire des IDs source déjà postés.
+- `sms/KioskoOutletSmsIdentityMatcher.kt` : correspondance conjointe numéro + nom, normalisation des numéros camerounais et des noms ; correspondance partielle/contradictoire => AMBIGUOUS.
+- `sms/KioskoOrangeMoneySmsParser.kt` : sender strict `OrangeMoney`, un seul format d'enveloppe validé à ce stade, ID CI/CO/PP/MP, montant positif en XAF, frais et commission distincts, statuts non confirmés refusés.
+
+**Tests écrits mais NON exécutés : 27 tests JUnit** répartis entre session (4), moteur comptable (8), identité (7), parser (8). Aucun build Gradle, exécution JUnit, workflow GitHub Actions ni test sur appareil n'a été lancé.
+
+**Non livré / ne pas déclarer vert :**
+- aucun SMS BroadcastReceiver, import historique `READ_SMS`, gestion de consentement et permissions ;
+- aucun modèle/DAO Room pour l'historique et les transactions, aucune transaction atomique persistante reliant source SMS et ledger ;
+- aucun raccordement parser → identité → moteur, aucun traitement des préfixes/variantes non représentés par le gabarit fourni ;
+- aucune activation de période comptable, soldes d'ouverture, clôtures/ajustements, recherche client, reçu ou écran listing ;
+- aucun schéma Supabase complémentaire pour ces comptes et écritures. Le serveur ne reçoit pas de nouveau code Edge ou de migration dans ce lot.
+
+**Commits code principaux :**
+- Session : `b1801f2`, `b460276`, `98a5aac`, `50e0873`.
+- Ledger : `45d3409`, `cd0af67`, tests `a3b765a`, `f8db664`.
+- Identité : `2c6297f`, normalisation Cameroun `7aa9bfa`, tests `b21dd1d`.
+- Parser : `d8f9011`, rejet montant zéro `c9bca4c`, tests `d1d0fb7`, `6f6d6f6`.
+
+Le statut global reste **JAUNE**. Les anciens résultats CI sur un commit antérieur ne prouvent pas ces ajouts.
