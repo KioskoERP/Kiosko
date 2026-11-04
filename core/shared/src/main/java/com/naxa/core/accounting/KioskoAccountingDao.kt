@@ -37,13 +37,14 @@ interface KioskoAccountingDao {
         """SELECT * FROM kiosko_sms_transactions
            WHERE organization_id=:organizationId AND outlet_id=:outletId
              AND provider_code=:providerCode AND transaction_id=:transactionId
-             AND is_duplicate=0 LIMIT 1""",
+             AND is_duplicate=0 AND id != :excludedId LIMIT 1""",
     )
     fun findCanonicalTransaction(
         organizationId: String,
         outletId: String,
         providerCode: String,
         transactionId: String,
+        excludedId: String,
     ): KioskoSmsTransactionEntity?
 
     @Query(
