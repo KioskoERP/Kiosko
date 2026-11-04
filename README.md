@@ -59,3 +59,9 @@ Les runs PostgreSQL 17 `41631473906`, Deno `41631473855` et Android `41631473853
 La réponse de `sync-batch` ne déduit plus la fraude du seul conflit `SERVER_RECORD_WINS`. Après la synchronisation, l'Edge Function consulte la RPC `kiosko_sms_duplicate_receipt_status` réservée à `service_role`, puis ne renvoie `DUPLICATE_TRANSACTION_ID_FRAUD` que si le reçu persistant porte réellement le statut `rejected`. La migration et le contrat pgTAP couvrent aussi les reprises idempotentes, la portée par point de vente et les données sensibles.
 
 **À valider avant vert :** le nouveau contrat PostgreSQL, le type-check Deno et les sept builds Android doivent réussir sur le HEAD livré. Le statut actuel reste **JAUNE** ; les tests n'ont pas été exécutés dans cette correction.
+
+## Correction du verrouillage de session — 4 novembre 2026
+
+Le délai d'inactivité du shell Kiosko utilise maintenant `SystemClock.elapsedRealtime()` au lieu de l'horloge civile. Le marqueur d'activité est lié à `Settings.Global.BOOT_COUNT` : un redémarrage, un marqueur absent ou un retour du compteur monotone invalide la fenêtre et force le déverrouillage. Les anciennes valeurs enregistrées en temps civil ne sont pas réutilisées comme horodatages monotones.
+
+Le shell vérifie ce marqueur chaque seconde et le calcul de l'avertissement utilise le même compteur monotone. Quatre tests JVM couvrent le même démarrage, le redémarrage, le retour du compteur et les métadonnées de démarrage manquantes. **Ces tests sont ajoutés mais non exécutés** ; aucune CI n'a été lancée. Le statut reste JAUNE jusqu'à l'exécution des tests et du build Android sur le HEAD courant.
