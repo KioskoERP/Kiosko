@@ -296,6 +296,11 @@ class KioskoSmsAccountingRepository(
         return outcome
     }
 
+    suspend fun outletSettings(session: KioskoAuthSession): KioskoSmsOutletSettingsEntity? {
+        requireKioskoSession(session)
+        return dao.getOutletSettings(session.organizationId, session.outletId)
+    }
+
     suspend fun currentBalances(session: KioskoAuthSession): KioskoBalances? {
         requireKioskoSession(session)
         val opening = dao.getOpening(session.organizationId, session.outletId) ?: return null
