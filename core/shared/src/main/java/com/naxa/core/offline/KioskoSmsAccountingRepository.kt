@@ -256,6 +256,7 @@ class KioskoSmsAccountingRepository(
         senderAddress: String,
         body: String,
         receivedAtEpochMs: Long = System.currentTimeMillis(),
+        sourceMessageId: String? = null,
     ): KioskoSmsIntakeOutcome {
         requireKioskoSession(session)
         require(senderAddress == KioskoOrangeMoneySmsParser.OFFICIAL_SENDER) {
@@ -278,7 +279,7 @@ class KioskoSmsAccountingRepository(
                     transactionAtEpochMs = receivedAtEpochMs,
                     receivedAtEpochMs = receivedAtEpochMs,
                     imported = false,
-                    sourceMessageId = null,
+                    sourceMessageId = sourceMessageId,
                 ),
                 opening = opening,
             ) ?: return@withTransaction KioskoSmsIntakeOutcome.IGNORED_NON_ORANGEMONEY
