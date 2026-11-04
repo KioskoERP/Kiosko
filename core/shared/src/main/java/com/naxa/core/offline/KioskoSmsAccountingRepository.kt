@@ -182,7 +182,6 @@ class KioskoSmsAccountingRepository(
                 when (
                     capture(
                         session = session,
-                        settings = settings,
                         captured = KioskoCapturedSms(
                             senderAddress = sender,
                             body = body,
@@ -192,7 +191,13 @@ class KioskoSmsAccountingRepository(
                             sourceMessageId = cursor.getLong(sourceIdIndex).toString(),
                         ),
                     )
-                ) {
+                ).also { outcome ->
+                    if (outcome == KioskoSmsIntakeOutcome.CONSENT_REVOKED ||
+                        outcome == KioskoSmsIntakeOutcome.NOT_CONFIGURED
+                    ) {
+                        throw SecurityException("SMS consent was revoked during import; the import was not marked complete")
+                    }
+                } {
                     KioskoSmsIntakeOutcome.DUPLICATE_FRAUD -> { stored++; duplicates++ }
                     KioskoSmsIntakeOutcome.STORED_FOR_REVIEW -> { stored++; needsReview++ }
                     KioskoSmsIntakeOutcome.IGNORED_NON_ORANGEMONEY -> ignored++
@@ -375,11 +380,15 @@ class KioskoSmsAccountingRepository(
 
     private suspend fun capture(
         session: KioskoAuthSession,
-        settings: KioskoSmsOutletSettingsEntity,
         captured: KioskoCapturedSms,
     ): KioskoSmsIntakeOutcome {
         var shouldScheduleSync = false
         val result = database.withTransaction {
+        val settings = dao.getOutletSettings(session.organizationId, session.outletId)
+            ?: return@withTransaction KioskoSmsIntakeOutcome.NOT_CONFIGURED
+        if (settings.smsConsentAtEpochMs <= 0L || !hasSmsPermissions()) {
+            return@withTransaction KioskoSmsIntakeOutcome.CONSENT_REVOKED
+        }
         val opening = dao.getOpening(session.organizationId, session.outletId)
         val transaction = parseToEntity(session, settings, captured, opening)
             ?: return@withTransaction KioskoSmsIntakeOutcome.IGNORED_NON_ORANGEMONEY
