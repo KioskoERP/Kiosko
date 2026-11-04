@@ -377,7 +377,13 @@ class KioskoSmsAccountingRepository(
         opening: KioskoAccountingOpeningEntity?,
     ): KioskoSmsTransactionEntity? {
         if (captured.senderAddress != KioskoOrangeMoneySmsParser.OFFICIAL_SENDER) return null
-        val id = stableEventId(captured.senderAddress, captured.receivedAtEpochMs, captured.body)
+        val id = stableEventId(
+            session.organizationId,
+            session.outletId,
+            captured.senderAddress,
+            captured.receivedAtEpochMs,
+            captured.body,
+        )
         return when (val parsed = KioskoOrangeMoneySmsParser.parse(captured.senderAddress, captured.body)) {
             is KioskoOrangeMoneyParseResult.Ignored -> null
             is KioskoOrangeMoneyParseResult.NeedsReview -> KioskoSmsTransactionEntity(
@@ -667,8 +673,13 @@ class KioskoSmsAccountingRepository(
         createdAtEpochMs = createdAtEpochMs,
     )
 
-    private fun stableEventId(sender: String, timestamp: Long, body: String): String =
-        stableId("$sender|$timestamp|$body")
+    private fun stableEventId(
+        organizationId: String,
+        outletId: String,
+        sender: String,
+        timestamp: Long,
+        body: String,
+    ): String = stableId("$organizationId|$outletId|$sender|$timestamp|$body")
 
     private fun stableId(value: String): String {
         val bytes = MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8)).copyOf(16)
