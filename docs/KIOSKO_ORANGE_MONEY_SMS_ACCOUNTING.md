@@ -41,9 +41,27 @@ Chaque SMS distinct doit porter son propre UUID d'opération de synchronisation.
 
 La portée est limitée au même opérateur et au même point de vente. Deux kiosques indépendants ne doivent pas se signaler mutuellement comme fraude pour un même identifiant reçu dans des contextes distincts.
 
-## Limite d'implémentation actuelle
+## État d'implémentation actuel — 5 novembre 2026
 
-Le garde-fou anti-doublon est ajouté au chemin de synchronisation serveur. Le dépôt ne contient pas encore le moteur complet de lecture SMS, de calcul des mouvements OM/cash/commission, ni l'écran Kiosko qui présente le listing et la file d'alertes. Ces composants restent à construire et à tester avant de déclarer la comptabilité Kiosko opérationnelle.
+Le garde-fou anti-doublon serveur est complété par une première tranche Android locale :
+
+- Entités/DAO Room pour la configuration du point de vente, l'ouverture, les transactions SMS et le ledger.
+- Migrations Room 4→5→6→7 et raccordement à la base locale chiffrée existante.
+- Import historique depuis `Telephony.Sms`, récepteur de nouveaux SMS, exact sender `OrangeMoney`, consentement persistant et révocable, permissions Android demandées uniquement après consentement.
+- Identité d'événement par organisation/point de vente/appareil ; réutilisation de l'ID de ligne Android pour aligner import et réception directe sur un même appareil.
+- Source SMS, mouvements du ledger et outbox insérés dans la même transaction Room ; seul le payload métier structuré est synchronisé.
+- Ouverture comptable unique après import, rapprochement et confirmation des trois soldes.
+- UI de paramétrage, soldes, recherche par numéro client et partage/impression du reçu PDF.
+
+**Limites importantes :**
+- Le parseur ne couvre que le seul gabarit réellement fourni et confirmé dans les échanges ; les autres formats client/POS ne doivent pas être supposés pris en charge.
+- Le timestamp de transaction utilisé par cette tranche est actuellement la date de réception/import du SMS, pas une date métier extraite de façon fiable pour tous les formats.
+- Les écritures et soldes sont calculés localement. Le serveur conserve les événements dans l'enveloppe générique `sync_documents`, mais aucune table ledger typée ni agrégat serveur n'a été ajouté.
+- Il n'existe pas encore de synchronisation descendante du ledger spécialisé vers un second appareil ; le rapprochement multi-terminal n'est donc pas certifié.
+- Les clôtures journalières, ajustements post-clôture avec justificatifs, rapports mensuels, hiérarchie parent/enfant, formats SMS additionnels et signature cryptographique des reçus restent à implémenter.
+- Le reçu actuel est un PDF partageable avec les métadonnées de provenance du writer commun, pas une signature cryptographique vérifiable.
+
+40 tests JUnit sont écrits mais non exécutés. Aucun build Gradle/Android, test Room sur appareil ou workflow CI n'a été lancé sur le HEAD courant ; ne pas déclarer le flux vert avant ces validations.
 
 ## Extension du périmètre par l'additif n° 1
 
@@ -70,3 +88,11 @@ Les règles restent inchangées : frais client sans effet comptable ; commission
 `KioskoOrangeMoneyClassificationResolver` combine désormais le libellé reconnu et l'identité du point de vente. Un dépôt requiert le point de vente comme émetteur ; un retrait requiert le point de vente comme bénéficiaire ; un transfert générique suit la partie correspondante. Une direction contradictoire, une identité absente ou une correspondance partielle est renvoyée en vérification.
 
 Les statuts échoué, annulé et en attente sont préservés dans l'opération classifiée mais restent rejetés par le moteur comptable, qui n'accepte que `CONFIRMED` dans la période active. Sept tests de classification sont ajoutés, non exécutés.
+
+## Consentement, dédoublonnage et rôle — précisions de sécurité
+
+- Le paramétrage SMS et l'ouverture comptable sont limités aux rôles `owner`, `mother_account`, `org_admin` et `manager`.
+- L'identité commerciale est verrouillée après ouverture ; une future modification devra passer par une procédure d'audit/ajustement.
+- Le consentement SMS peut être révoqué, il est persisté dans Room et relu au moment de la capture/import. Si l'utilisateur le révoque pendant l'import, celui-ci s'arrête et n'est pas marqué complet.
+- La réautorisation vérifie `READ_SMS` et `RECEIVE_SMS`; un rattrapage historique est lancé par les rôles de gestion pour récupérer les messages manqués.
+- Chaque événement a un UUID local scoped organisation/point de vente/appareil. La clé transactionnelle serveur demeure `sms:orangemoney:<transaction_id>` ; le serveur reste responsable du conflit cross-device.
