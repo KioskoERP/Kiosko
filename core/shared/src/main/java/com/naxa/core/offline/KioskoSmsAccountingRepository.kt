@@ -234,6 +234,9 @@ class KioskoSmsAccountingRepository(
         require(settings.historyImportCompletedAtEpochMs != null) {
             "Complete the historical SMS import before opening the accounting period"
         }
+        require(settings.smsConsentAtEpochMs > 0L && hasSmsPermissions()) {
+            "Current SMS consent and READ_SMS/RECEIVE_SMS permissions are required to open automated accounting"
+        }
         require(openingOmXaf >= 0L && openingCashXaf >= 0L && openingCommissionXaf >= 0L) {
             "Opening balances cannot be negative"
         }
