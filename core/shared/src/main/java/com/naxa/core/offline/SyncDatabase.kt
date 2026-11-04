@@ -284,10 +284,25 @@ data class LocalRecord(
 
 
 object KioskoOfflineDatabaseFactory {
-    fun open(context: android.content.Context): KioskoOfflineDatabase =
-        androidx.room.Room.databaseBuilder(
-            context.applicationContext,
+    fun open(context: android.content.Context): KioskoOfflineDatabase {
+        val appContext = context.applicationContext
+        val databaseFile = appContext.getDatabasePath(KioskoOfflineDatabase.FILE_NAME)
+        val encryptedFactory = EncryptedDatabaseSupport.openHelperFactory(appContext, databaseFile)
+        return androidx.room.Room.databaseBuilder(
+            appContext,
             KioskoOfflineDatabase::class.java,
             KioskoOfflineDatabase.FILE_NAME,
-        ).addMigrations(KioskoOfflineDatabase.MIGRATION_1_2, KioskoOfflineDatabase.MIGRATION_2_3, KioskoOfflineDatabase.MIGRATION_3_4).build()
+        )
+            .openHelperFactory(encryptedFactory)
+            .addMigrations(
+                KioskoOfflineDatabase.MIGRATION_1_2,
+                KioskoOfflineDatabase.MIGRATION_2_3,
+                KioskoOfflineDatabase.MIGRATION_3_4,
+            )
+            .build()
+            .also { database ->
+                // Force the encrypted open now: do not allow callers to use a plaintext fallback.
+                database.openHelper.writableDatabase
+            }
+    }
 }
