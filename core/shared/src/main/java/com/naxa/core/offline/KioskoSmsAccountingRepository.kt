@@ -220,10 +220,13 @@ class KioskoSmsAccountingRepository(
                     transaction = pending,
                 )
                 dao.updateSmsTransaction(finalized)
-                if (finalized.transactionId != null) {
-                    enqueueStructuredTransaction(session, finalized)
-                    shouldScheduleSync = true
-                }
+            }
+
+            // Also queue duplicates captured during import/setup; they remain visible locally
+            // and the server independently confirms the canonical transaction-ID conflict.
+            dao.pendingSyncTransactions(session.organizationId, session.outletId).forEach { pending ->
+                enqueueStructuredTransaction(session, pending)
+                shouldScheduleSync = true
             }
         }
         if (shouldScheduleSync) SyncScheduler.schedule(appContext)
@@ -631,6 +634,7 @@ class KioskoSmsAccountingRepository(
             ),
         )
         database.syncQueueDao().enqueue(queueRow)
+        dao.updateSmsTransaction(transaction.copy(syncEnqueued = true))
     }
 
     private fun KioskoLedgerEntry.toEntity(
