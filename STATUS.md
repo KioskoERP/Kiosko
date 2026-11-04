@@ -93,3 +93,14 @@ Le contrat PostgreSQL ne compte désormais que les deux déclarations de trigger
 - L'additif Kiosko sections 12–13 précise le rattachement sécurisé des appareils, le checkpoint serveur de synchronisation différentielle, le transfert de terminal, l'audit, le verrouillage après inactivité configurable (30 minutes par défaut, choix jusqu'à 60 minutes, sans « Rester connecté ») et le déverrouillage hors connexion protégé.
 - **Document intégré** dans `Cahiers de charge/ADDENDUM_01_Kiosko_ERP_Orange_Money.md`, commit `facd95b5a0f7bb3b72a177759da184d5695be102`.
 - **État d'implémentation : non commencé / non vérifié.** Cette mise à jour est documentaire ; elle ne prouve aucun code applicatif ni test. Le statut global reste JAUNE.
+
+
+## Audit session sécurisée et mode hors connexion — 4 novembre 2026
+
+- Audit détaillé : [docs/AUDIT_SESSION_SECURITE_OFFLINE_2026-11-04.md](docs/AUDIT_SESSION_SECURITE_OFFLINE_2026-11-04.md).
+- Les utilitaires PIN, biométrie, comptes locaux, Room, outbox et WorkManager existent, mais ils ne sont pas raccordés au parcours `MainActivity → ProductAppRoot`.
+- Le client Android n'appelle pas encore `managed-login` ; le parcours de sélection du point de vente doit être concilié avec le contrat serveur actuel.
+- Le verrouillage après inactivité configurable (30 min par défaut) n'est pas intégré au shell.
+- Room utilise actuellement `Room.databaseBuilder` sans chiffrement applicatif visible. Le chiffrement de la base est un prérequis avant de déclarer le mode hors connexion sécurisé.
+- **Statut : OUVERT / NON VERT.** La spécification est validée ; l'intégration Auth/session, le chiffrement local, les tests de sécurité et la recette appareil restent à faire.
+- Référence de l'audit : HEAD `ac5d90f4cd128cc68c8c3b51c15ecb1aa942fa77`. Les trois workflows verts recensés sont sur le commit antérieur `0b8edd5a1d346a0a4df65cdeb8e3e7d09aa4c284` et ne certifient pas les changements ultérieurs de garde-fou SMS.
