@@ -23,6 +23,11 @@ import com.naxa.core.briefing.BriefingSectionSnapshotEntity
 import com.naxa.core.briefing.BriefingRunEntity
 import com.naxa.core.subscription.SubscriptionAccessSnapshotEntity
 import com.naxa.core.subscription.SubscriptionAccessSnapshotDao
+import com.naxa.core.accounting.KioskoAccountingDao
+import com.naxa.core.accounting.KioskoAccountingOpeningEntity
+import com.naxa.core.accounting.KioskoLedgerEntryEntity
+import com.naxa.core.accounting.KioskoSmsOutletSettingsEntity
+import com.naxa.core.accounting.KioskoSmsTransactionEntity
 
 @Dao
 interface SyncQueueDao {
@@ -149,8 +154,10 @@ interface SyncClockDao {
         BriefingPreferenceEntity::class, LocalWhatsAppTemplateEntity::class,
         BriefingSectionSnapshotEntity::class, BriefingRunEntity::class,
         SubscriptionAccessSnapshotEntity::class,
+        KioskoSmsOutletSettingsEntity::class, KioskoAccountingOpeningEntity::class,
+        KioskoSmsTransactionEntity::class, KioskoLedgerEntryEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 abstract class KioskoOfflineDatabase : RoomDatabase() {
@@ -160,6 +167,7 @@ abstract class KioskoOfflineDatabase : RoomDatabase() {
     abstract fun notificationDao(): NotificationDao
     abstract fun briefingDao(): BriefingDao
     abstract fun subscriptionAccessSnapshotDao(): SubscriptionAccessSnapshotDao
+    abstract fun kioskoAccountingDao(): KioskoAccountingDao
 
     companion object {
         const val FILE_NAME = "kiosko_offline.db"
@@ -188,6 +196,20 @@ abstract class KioskoOfflineDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS subscription_access_snapshot (app_key TEXT NOT NULL PRIMARY KEY, subscription_id TEXT NOT NULL, status TEXT NOT NULL, starts_at_epoch_ms INTEGER NOT NULL, expires_at_epoch_ms INTEGER NOT NULL, grace_days INTEGER NOT NULL CHECK(grace_days BETWEEN 0 AND 90), capture_limit_days INTEGER NOT NULL DEFAULT 60 CHECK(capture_limit_days BETWEEN 0 AND 60), provisional_access_until_epoch_ms INTEGER, last_observed_wall_ms INTEGER, refreshed_at_epoch_ms INTEGER NOT NULL)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_subscription_access_snapshot_subscription_id ON subscription_access_snapshot(subscription_id)")
+            }
+        }
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS kiosko_sms_outlet_settings (organization_id TEXT NOT NULL, outlet_id TEXT NOT NULL, commercial_phone TEXT NOT NULL, commercial_account_name TEXT NOT NULL, sms_consent_at_epoch_ms INTEGER NOT NULL, updated_at_epoch_ms INTEGER NOT NULL, PRIMARY KEY(organization_id, outlet_id))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS kiosko_accounting_openings (organization_id TEXT NOT NULL, outlet_id TEXT NOT NULL, accounting_started_at_epoch_ms INTEGER NOT NULL, opening_om_xaf INTEGER NOT NULL, opening_cash_xaf INTEGER NOT NULL, opening_commission_xaf INTEGER NOT NULL, created_by_user_id TEXT NOT NULL, created_at_epoch_ms INTEGER NOT NULL, PRIMARY KEY(organization_id, outlet_id))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS kiosko_sms_transactions (id TEXT NOT NULL PRIMARY KEY, organization_id TEXT NOT NULL, outlet_id TEXT NOT NULL, provider_code TEXT NOT NULL, sender_address TEXT NOT NULL, transaction_id TEXT, transaction_at_epoch_ms INTEGER NOT NULL, received_at_epoch_ms INTEGER NOT NULL, operation_label TEXT, source_status TEXT, record_status TEXT NOT NULL, issue_code TEXT, identity_outcome TEXT, accounting_kind TEXT, emitter_phone TEXT, emitter_name TEXT, beneficiary_phone TEXT, beneficiary_name TEXT, amount_xaf INTEGER, client_fee_xaf INTEGER, commission_xaf INTEGER, is_duplicate INTEGER NOT NULL, is_imported INTEGER NOT NULL, is_historical INTEGER NOT NULL, count_for_balances INTEGER NOT NULL, parser_version INTEGER NOT NULL, created_at_epoch_ms INTEGER NOT NULL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_kiosko_sms_transactions_organization_id_outlet_id_provider_code_transaction_id ON kiosko_sms_transactions(organization_id, outlet_id, provider_code, transaction_id)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_kiosko_sms_transactions_organization_id_outlet_id_transaction_at_epoch_ms ON kiosko_sms_transactions(organization_id, outlet_id, transaction_at_epoch_ms)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_kiosko_sms_transactions_organization_id_outlet_id_record_status ON kiosko_sms_transactions(organization_id, outlet_id, record_status)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS kiosko_ledger_entries (entry_id TEXT NOT NULL PRIMARY KEY, organization_id TEXT NOT NULL, outlet_id TEXT NOT NULL, source_transaction_id TEXT NOT NULL, transaction_id TEXT NOT NULL, account TEXT NOT NULL, delta_xaf INTEGER NOT NULL, created_at_epoch_ms INTEGER NOT NULL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_kiosko_ledger_entries_organization_id_outlet_id_source_transaction_id ON kiosko_ledger_entries(organization_id, outlet_id, source_transaction_id)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_kiosko_ledger_entries_organization_id_outlet_id_account ON kiosko_ledger_entries(organization_id, outlet_id, account)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_kiosko_ledger_entries_source_transaction_id_account ON kiosko_ledger_entries(source_transaction_id, account)")
             }
         }
     }
@@ -298,6 +320,7 @@ object KioskoOfflineDatabaseFactory {
                 KioskoOfflineDatabase.MIGRATION_1_2,
                 KioskoOfflineDatabase.MIGRATION_2_3,
                 KioskoOfflineDatabase.MIGRATION_3_4,
+                KioskoOfflineDatabase.MIGRATION_4_5,
             )
             .build()
             .also { database ->
