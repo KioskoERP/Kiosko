@@ -108,3 +108,15 @@ Référence détaillée : [docs/AUDIT_SESSION_SECURITE_OFFLINE_2026-11-04.md](do
 - Pas de timer/session lock intégré, pas de test spécifique de PIN/biométrie/inactivité, pas de recette appareil.
 - La fonctionnalité reste **OUVERTE / NON VERTE**. Ne pas confondre primitives présentes et parcours livré.
 - CI : Android/Deno/PostgreSQL verts sur `0b8edd5a`, avant les derniers commits anti-doublon SMS ; aucun run GitHub Actions n'est associé au HEAD `ac5d90f` audité. Aucun changement Supabase distant.
+
+
+## Vérification de la liaison Supabase — 4 novembre 2026
+
+Une lecture du projet Supabase lié au dépôt a confirmé :
+- projet `fbdunsplvopdekniyfhx`, état `ACTIVE_HEALTHY`, Postgres 17 ; une seule branche Supabase apparaît, `main`, marquée `is_default=true` ; aucun projet de preview séparé n'a été retourné ;
+- migration distante `20261104132000_kiosko_login_outlet_selection` présente dans l'historique de migrations ;
+- Edge Function `managed-login` active, `verify_jwt=false`, et `complete-first-password-change` active, `verify_jwt=true`.
+
+Ces états distants sont apparus après les commits GitHub via l'intégration GitHub–Supabase du dépôt. Aucun appel manuel à `apply_migration` ou `deploy_edge_function` n'a été effectué pendant cette session. Cela montre néanmoins que les pushes sur `main` peuvent avoir des effets sur le projet Supabase lié : avant d'ajouter d'autres migrations ou changements Edge, vérifier et traiter ce projet comme l'environnement principal relié au dépôt, pas comme une base de test isolée.
+
+La présence des migrations et fonctions ne constitue pas une recette fonctionnelle : le login réel, la sélection par un utilisateur réel, le changement de mot de passe provisoire, l'enregistrement d'appareil et les refus RLS n'ont pas encore été testés sur ce projet.
