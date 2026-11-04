@@ -52,3 +52,10 @@ Les invariants financiers restent : OM, cash et commission séparés ; frais cli
 ### Dernière preuve de validation
 
 Les runs PostgreSQL 17 `41631473906`, Deno `41631473855` et Android `41631473853` ont réussi sur le parent `0b8edd5`. Le HEAD `b50e8f7` qui ajoute l'anti-doublon SMS est postérieur et marqué `[skip ci]` : ce garde-fou n'a pas encore ces preuves. Le statut de la tête actuelle reste **JAUNE**.
+
+## Garde-fou anti-doublon — retour basé sur le reçu PostgreSQL (4 novembre 2026)
+## Garde-fou anti-doublon — retour basé sur le reçu PostgreSQL (4 novembre 2026)
+
+La réponse de `sync-batch` ne déduit plus la fraude du seul conflit `SERVER_RECORD_WINS`. Après la synchronisation, l'Edge Function consulte la RPC `kiosko_sms_duplicate_receipt_status` réservée à `service_role`, puis ne renvoie `DUPLICATE_TRANSACTION_ID_FRAUD` que si le reçu persistant porte réellement le statut `rejected`. La migration et le contrat pgTAP couvrent aussi les reprises idempotentes, la portée par point de vente et les données sensibles.
+
+**À valider avant vert :** le nouveau contrat PostgreSQL, le type-check Deno et les sept builds Android doivent réussir sur le HEAD livré. Le statut actuel reste **JAUNE** ; les tests n'ont pas été exécutés dans cette correction.
