@@ -78,7 +78,7 @@ class LocalUnlockPinVault(context: Context, private val userId: String) {
                     0L
                 } else {
                     val exponent = (failures - MAX_FAILURES_BEFORE_DELAY).coerceAtMost(5)
-                    minOf(MAX_LOCKOUT_MS, INITIAL_LOCKOUT_MS shl exponent)
+                    minOf(MAX_LOCKOUT_MS, INITIAL_LOCKOUT_MS * (1L shl exponent))
                 }
                 preferences.edit()
                     .putInt("$userId.failed_attempts", failures)
