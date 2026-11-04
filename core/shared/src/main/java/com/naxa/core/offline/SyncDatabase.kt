@@ -157,7 +157,7 @@ interface SyncClockDao {
         KioskoSmsOutletSettingsEntity::class, KioskoAccountingOpeningEntity::class,
         KioskoSmsTransactionEntity::class, KioskoLedgerEntryEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 abstract class KioskoOfflineDatabase : RoomDatabase() {
@@ -210,6 +210,11 @@ abstract class KioskoOfflineDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_kiosko_ledger_entries_organization_id_outlet_id_source_transaction_id ON kiosko_ledger_entries(organization_id, outlet_id, source_transaction_id)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_kiosko_ledger_entries_organization_id_outlet_id_account ON kiosko_ledger_entries(organization_id, outlet_id, account)")
                 db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_kiosko_ledger_entries_source_transaction_id_account ON kiosko_ledger_entries(source_transaction_id, account)")
+            }
+        }
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE kiosko_sms_transactions ADD COLUMN sync_enqueued INTEGER NOT NULL DEFAULT 0")
             }
         }
     }
@@ -321,6 +326,7 @@ object KioskoOfflineDatabaseFactory {
                 KioskoOfflineDatabase.MIGRATION_2_3,
                 KioskoOfflineDatabase.MIGRATION_3_4,
                 KioskoOfflineDatabase.MIGRATION_4_5,
+                KioskoOfflineDatabase.MIGRATION_5_6,
             )
             .build()
             .also { database ->
