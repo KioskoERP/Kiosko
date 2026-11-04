@@ -116,3 +116,15 @@ Une lecture du projet Supabase lié au dépôt a confirmé :
 Ces états distants sont apparus après les commits GitHub via l'intégration GitHub–Supabase du dépôt. Aucun appel manuel à `apply_migration` ou `deploy_edge_function` n'a été effectué pendant cette session. Cela montre néanmoins que les pushes sur `main` peuvent avoir des effets sur le projet Supabase lié : avant d'ajouter d'autres migrations ou changements Edge, vérifier et traiter ce projet comme l'environnement principal relié au dépôt, pas comme une base de test isolée.
 
 La présence des migrations et fonctions ne constitue pas une recette fonctionnelle : le login réel, la sélection par un utilisateur réel, le changement de mot de passe provisoire, l'enregistrement d'appareil et les refus RLS n'ont pas encore été testés sur ce projet.
+
+
+## Audit des advisors Supabase — 4 novembre 2026
+
+Rapport : [docs/AUDIT_SUPABASE_ADVISORS_2026-11-04.md](docs/AUDIT_SUPABASE_ADVISORS_2026-11-04.md).
+
+- 29 tables RLS sans policy signalées INFO. Contrôle SQL direct : pour les 29, aucun droit direct anon/authenticated SELECT/INSERT/UPDATE/DELETE ; le verrouillage sans policy est donc volontaire à ce stade et ne doit pas être remplacé par une policy générique.
+- 9 fonctions publiques SECURITY DEFINER signalées WARN. Les corps consultés vérifient l'identité via `private.current_user_record_id()` et les rôles/scope ; elles restent à valider par des tests négatifs dédiés, sans masquer le warning.
+- 90 FK sans index couvrant : chantier performance à prioriser selon plans d'exécution réels.
+- 51 index signalés inutilisés : pas de suppression sans observation d'une charge réelle.
+- 1 doublon exact confirmé sur `public.sync_receipts` : `sync_receipts_device_operation_unique` est redondant avec l'index de la contrainte UNIQUE `sync_receipts_organization_id_device_id_client_mutation_id_key`. Aucune suppression exécutée.
+- Audit en lecture seule ; aucune politique, permission, fonction, index ou contrainte distante modifiée.
