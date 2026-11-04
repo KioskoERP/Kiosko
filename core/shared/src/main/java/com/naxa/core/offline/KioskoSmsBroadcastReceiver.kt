@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 /**
  * Receives only the Android SMS broadcast. No SMS content is logged or persisted in raw form.
@@ -49,12 +50,22 @@ class KioskoSmsBroadcastReceiver : BroadcastReceiver() {
                 val session = KioskoAuthSessionVault(appContext).load() ?: return@launch
                 if (session.appCode != "kiosko") return@launch
 
+                // Wait briefly for the platform SMS provider to persist the message, then
+                // reuse its row ID so a later history import does not flag the same SMS as fraud.
+                delay(500L)
+                val sourceMessageId = findInboxMessageId(
+                    context = appContext,
+                    sender = sender,
+                    body = body,
+                    eventTimestamp = messageTimestamp,
+                )
                 val database = KioskoOfflineDatabaseFactory.open(appContext)
                 KioskoSmsAccountingRepository(appContext, database).captureIncomingMessage(
                     session = session,
                     senderAddress = sender,
                     body = body,
                     receivedAtEpochMs = messageTimestamp,
+                    sourceMessageId = sourceMessageId,
                 )
             } catch (failure: Exception) {
                 // Deliberately exclude sender payload/body, phone numbers, and tokens from logs.
@@ -63,6 +74,40 @@ class KioskoSmsBroadcastReceiver : BroadcastReceiver() {
                 pendingResult.finish()
             }
         }
+    }
+
+    private fun findInboxMessageId(
+        context: Context,
+        sender: String,
+        body: String,
+        eventTimestamp: Long,
+    ): String? {
+        val toleranceMs = 10 * 60 * 1000L
+        val start = (eventTimestamp - toleranceMs).coerceAtLeast(0L).toString()
+        val end = (eventTimestamp + toleranceMs).toString()
+        val projection = arrayOf(Telephony.Sms._ID, Telephony.Sms.DATE)
+        return runCatching {
+            context.contentResolver.query(
+                Telephony.Sms.CONTENT_URI,
+                projection,
+                "${Telephony.Sms.ADDRESS}=? AND ${Telephony.Sms.BODY}=? AND ${Telephony.Sms.DATE} BETWEEN ? AND ?",
+                arrayOf(sender, body, start, end),
+                "${Telephony.Sms.DATE} DESC",
+            )?.use { cursor ->
+                val idColumn = cursor.getColumnIndexOrThrow(Telephony.Sms._ID)
+                val dateColumn = cursor.getColumnIndexOrThrow(Telephony.Sms.DATE)
+                var nearestId: String? = null
+                var nearestDistance = Long.MAX_VALUE
+                while (cursor.moveToNext()) {
+                    val distance = kotlin.math.abs(cursor.getLong(dateColumn) - eventTimestamp)
+                    if (distance < nearestDistance) {
+                        nearestDistance = distance
+                        nearestId = cursor.getLong(idColumn).toString()
+                    }
+                }
+                nearestId
+            }
+        }.getOrNull()
     }
 
     private companion object {
