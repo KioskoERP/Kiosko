@@ -16,7 +16,7 @@ Famille de sept applications Android partageant un noyau commun et un backend Su
 - Le dépôt intègre un garde-fou serveur pour les messages SMS portant un identifiant de transaction déjà reçu : le doublon est rejeté, signalé par `DUPLICATE_TRANSACTION_ID_FRAUD` et marqué `count_for_balances=false`.
 - La clé de déduplication est normalisée et limitée à l'organisation, au point de vente et à l'opérateur ; une répétition technique du même envoi conserve son UUID de synchronisation.
 - Les règles métier de float OM, stock cash, commission et remontée commission sont consignées dans `docs/KIOSKO_ORANGE_MONEY_SMS_ACCOUNTING.md`.
-- Des briques métier pures sont ajoutées dans `core/shared` : calcul des écritures OM/cash/commission, correspondance stricte numéro + nom de compte, et parseur conservateur du seul gabarit OrangeMoney confirmé à ce jour. Elles ne sont pas encore raccordées à Room, à l'importeur SMS Android, à l'écran Kiosko ni à l'outbox.
+- Le flux Kiosko local est raccordé : parseur conservateur, identification numéro + nom, classification directionnelle, stockage Room chiffré, import historique, réception SMS, ledger OM/cash/commission, outbox idempotente, recherche client et partage de reçu PDF. Le périmètre de parsing reste limité au gabarit OrangeMoney fourni.
 
 ## Architecture et versions de référence
 
@@ -77,3 +77,15 @@ Le shell vérifie ce marqueur chaque seconde et le calcul de l'avertissement uti
 ## Classification opérationnelle des SMS — 4 novembre 2026
 
 `KioskoOrangeMoneyClassificationResolver.kt` relie maintenant le libellé SMS à la correspondance d'identité : dépôt uniquement si le point de vente est l'émetteur, retrait uniquement s'il est le bénéficiaire ; transfert générique orienté selon le rôle. Une contradiction ou une identité partielle reste à vérifier. Les statuts échoué/annulé/en attente sont transmis comme statuts non comptabilisables. Sept tests supplémentaires sont écrits pour ces règles. Le total atteint **34 tests JUnit écrits, 0 exécuté**.
+
+## Raccordement du flux OrangeMoney local — 5 novembre 2026
+
+- Room chiffrée : base locale portée à la version 7 avec migrations 4→5 (transactions/ledger/settings), 5→6 (état de synchronisation outbox) et 6→7 (fin d'import historique).
+- Configuration : numéro commercial + nom de compte, consentement explicite, contrôle des rôles de gestion pour le paramétrage et l'ouverture comptable. L'identité commerciale est verrouillée après activation.
+- Import : lecture historique Android par `Telephony.Sms`, expéditeur strict `OrangeMoney`, conservation de l'identifiant de ligne Android pour éviter de compter deux fois le même message à l'import et à la réception directe.
+- Réception : `KioskoSmsBroadcastReceiver` et permissions SMS déclarés uniquement dans l'APK Kiosko. Le corps brut reste en mémoire et n'est jamais persisté ou envoyé au serveur.
+- Comptabilité : source SMS, écritures signées OM/cash/commission et opération outbox sont écrites dans la même transaction Room. Les frais client restent hors ledger ; les historiques/non confirmés/ambigus/doublons ne postent pas.
+- Sécurité : le consentement SMS est révocable et sa révocation est recontrôlée à l'intérieur de la transaction d'import/réception. Le rattrapage des messages manqués est proposé après réautorisation aux rôles de gestion.
+- Interface Kiosko : soldes, recherche par numéro client, détail et partage/impression du reçu PDF.
+
+**Validation actuelle : JAUNE.** 40 tests JUnit sont présents dans le dépôt mais aucun n'a été exécuté ; build Android, migrations Room sur appareil et workflows CI non exécutés. Le parser ne couvre qu'un seul modèle de SMS fourni. Les clôtures journalières, ajustements tardifs avec justificatifs, rapports mensuels, hiérarchie parent/enfant, ledger typé et agrégats serveur, synchronisation descendante multi-appareils, et signature cryptographique des reçus restent ouverts. Les anciens succès CI sur des commits parents ne certifient pas ce HEAD.
