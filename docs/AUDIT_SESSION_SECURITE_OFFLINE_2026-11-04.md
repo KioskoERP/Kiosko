@@ -90,3 +90,15 @@ Ces runs précèdent les commits de garde-fou anti-doublon SMS intégrés ensuit
 **Statut de la fonctionnalité : OUVERT — ne pas déclarer vert.**
 
 Aucun code applicatif, aucune migration Supabase distante, aucun APK de production et aucun déploiement n'ont été modifiés ou effectués pendant cet audit documentaire.
+
+## Réévaluation partielle après intégration — 4 novembre 2026
+
+La conclusion ci-dessus correspond au HEAD ancien `ac5d90f4cd128cc68c8c3b51c15ecb1aa942fa77` et ne doit pas être lue comme l'état de toutes les révisions ultérieures. Depuis cet audit, le parcours Auth/session a été ajouté au shell Kiosko et le support de base locale chiffrée a été introduit dans le code commun. Cette note porte uniquement sur le correctif du compteur d'inactivité ; elle ne certifie pas les autres composants.
+
+Sur le HEAD `50e0873098206642541044eb9e97229fd8be831a` :
+- La politique persistée emploie désormais `SystemClock.elapsedRealtime()`, pas `System.currentTimeMillis()`, pour mesurer l'inactivité.
+- Le compteur `Settings.Global.BOOT_COUNT` est enregistré avec l'activité. Un compteur différent, manquant, un horodatage ancien ou une valeur monotone ayant reculé invalide la fenêtre et impose le verrouillage.
+- Le gate vérifie le marqueur chaque seconde ; l'avertissement utilise la même base monotone.
+- Quatre tests JVM sont présents pour les cas nominal, redémarrage, retour de compteur et métadonnées de démarrage indisponibles.
+
+**Non vérifié :** aucun test Gradle/JUnit ni build Android n'a été exécuté sur ce HEAD. La présence des tests ne vaut pas leur exécution. La fonctionnalité session reste ouverte jusqu'à la validation Gradle et la recette sur appareils réels, notamment la disponibilité de `BOOT_COUNT` sur les modèles ciblés.
