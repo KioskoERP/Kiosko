@@ -127,11 +127,23 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
                 scope.launch {
                     busy = true
                     runCatching {
-                        withContext(Dispatchers.IO) {
-                            repository?.regrantSmsConsent(session)
+                        val summary = withContext(Dispatchers.IO) {
+                            val store = requireNotNull(repository)
+                            store.regrantSmsConsent(session)
+                            if (session.roleCode.trim().lowercase(Locale.ROOT) in setOf(
+                                    "owner", "mother_account", "org_admin", "manager",
+                                )
+                            ) store.importExistingMessages(session) else null
                         }
                         consentAccepted = true
-                        status = "Consentement réactivé. Les nouveaux SMS OrangeMoney seront traités."
+                        importSummary = summary?.let {
+                            "Rattrapage après réactivation : ${it.scanned} lus, ${it.stored} enregistrés, ${it.duplicates} doublons."
+                        }
+                        status = if (summary != null) {
+                            "Consentement réactivé et import complémentaire terminé."
+                        } else {
+                            "Consentement réactivé. Les nouveaux SMS seront reçus ; un responsable devra importer les messages manqués."
+                        }
                     }.onFailure {
                         status = it.message ?: "Le consentement n'a pas pu être réactivé."
                     }
