@@ -16,7 +16,6 @@ import com.naxa.core.accounting.KioskoLedgerEntryEntity
 import com.naxa.core.accounting.KioskoPostingResult
 import com.naxa.core.accounting.KioskoSmsOutletSettingsEntity
 import com.naxa.core.accounting.KioskoSmsTransactionEntity
-import com.naxa.core.sms.KioskoOrangeMoneyClassificationIssue
 import com.naxa.core.sms.KioskoOrangeMoneyClassificationResolver
 import com.naxa.core.sms.KioskoOrangeMoneyClassificationResult
 import com.naxa.core.sms.KioskoOrangeMoneyOperationLabel
@@ -31,7 +30,6 @@ import com.naxa.core.security.KioskoAuthSession
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
-import java.util.UUID
 
 data class KioskoCapturedSms(
     val senderAddress: String,
