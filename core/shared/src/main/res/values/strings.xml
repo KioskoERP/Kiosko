@@ -282,4 +282,47 @@
     <string name="insight_coach_health_reason">Le score agrège les indicateurs pondérés ; concentrez-vous sur les composantes les plus faibles.</string>
 
     <string name="assistant_metrics_not_connected">Les agrégats métier ne sont pas encore connectés. Les valeurs absentes seront indiquées comme non disponibles.</string>
+
+    <string name="kiosko_auth_login_title">Connexion à Kiosko</string>
+    <string name="kiosko_auth_login_description">Connectez-vous avec les identifiants de votre compte. Aucun réglage « Rester connecté » n’est proposé.</string>
+    <string name="kiosko_auth_phone">Téléphone au format international</string>
+    <string name="kiosko_auth_password">Mot de passe</string>
+    <string name="kiosko_auth_sign_in">Se connecter</string>
+    <string name="kiosko_auth_change_password_title">Changer le mot de passe provisoire</string>
+    <string name="kiosko_auth_change_password_description">Définissez un nouveau mot de passe avant d’accéder aux données du point de vente.</string>
+    <string name="kiosko_auth_new_password">Nouveau mot de passe</string>
+    <string name="kiosko_auth_confirm_password">Confirmer le mot de passe</string>
+    <string name="kiosko_auth_change_password">Enregistrer le nouveau mot de passe</string>
+    <string name="kiosko_auth_select_outlet_title">Choisir un point de vente</string>
+    <string name="kiosko_auth_select_outlet_description">Seuls les points de vente auxquels votre compte a accès et qui disposent d’un abonnement actif sont affichés.</string>
+    <string name="kiosko_auth_role">Rôle : %1$s</string>
+    <string name="kiosko_auth_no_outlets">Aucun point de vente actif n’est autorisé pour cette application. Contactez l’administrateur de votre organisation.</string>
+    <string name="kiosko_auth_back_to_login">Revenir à la connexion</string>
+    <string name="kiosko_auth_continue">Continuer</string>
+    <string name="kiosko_auth_set_pin_title">Créer votre code local</string>
+    <string name="kiosko_auth_set_pin_description">Ce code protège l’accès aux données locales et permet le déverrouillage sans Internet. Il reste sur cet appareil.</string>
+    <string name="kiosko_auth_pin">Code PIN à quatre chiffres</string>
+    <string name="kiosko_auth_confirm_pin">Confirmer le code PIN</string>
+    <string name="kiosko_auth_save_pin">Enregistrer le code local</string>
+    <string name="kiosko_auth_unlock_title">Application verrouillée</string>
+    <string name="kiosko_auth_unlock_description">Point de vente : %1$s. Saisissez votre code local pour continuer, même hors connexion.</string>
+    <string name="kiosko_auth_unlock">Déverrouiller</string>
+    <string name="kiosko_auth_use_another_account">Utiliser un autre compte</string>
+    <string name="kiosko_auth_invalid_credentials">Numéro ou mot de passe incorrect.</string>
+    <string name="kiosko_auth_login_failed">Connexion impossible. Vérifiez le réseau et réessayez.</string>
+    <string name="kiosko_auth_password_mismatch">Les deux mots de passe ne correspondent pas.</string>
+    <string name="kiosko_auth_password_gate_not_cleared">Le changement de mot de passe n’a pas été confirmé par le serveur.</string>
+    <string name="kiosko_auth_password_change_failed">Le changement du mot de passe a échoué.</string>
+    <string name="kiosko_auth_device_registration_failed">Ce terminal n’a pas pu être autorisé pour ce point de vente.</string>
+    <string name="kiosko_auth_pin_mismatch">Les deux codes PIN ne correspondent pas.</string>
+    <string name="kiosko_auth_pin_setup_failed">Le code local n’a pas pu être enregistré.</string>
+    <string name="kiosko_auth_pin_invalid">Code incorrect ou délai de sécurité actif. Réessayez plus tard.</string>
+    <string name="kiosko_auth_local_data_unavailable">La base locale sécurisée n’a pas pu être ouverte. Aucune base en clair ne sera utilisée.</string>
+    <string name="kiosko_auth_lock_warning">Verrouillage automatique dans moins de deux minutes.</string>
+    <string name="kiosko_session_security_title">Sécurité de session</string>
+    <string name="kiosko_session_timeout_label">Verrouillage après inactivité</string>
+    <string name="kiosko_session_lock_on_exit">Verrouiller à chaque sortie de l’application</string>
+    <string name="kiosko_session_security_note">Le délai par défaut est de 30 minutes. Les tâches automatiques ne réinitialisent pas le compteur.</string>
+    <string name="kiosko_session_lock_timeout">Délai de verrouillage : %1$d min</string>
+
 </resources>
