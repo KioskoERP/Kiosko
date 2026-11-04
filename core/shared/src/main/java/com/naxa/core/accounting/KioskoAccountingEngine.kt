@@ -95,7 +95,7 @@ object KioskoAccountingEngine {
     fun post(
         operation: KioskoAccountingOperation,
         balances: KioskoBalances,
-        alreadyPostedSourceIds: Set<String> = emptySet(),
+        alreadyPostedSourceIds: Set<String>,
     ): KioskoPostingResult {
         fun reject(reason: KioskoPostingRejection) =
             KioskoPostingResult.Rejected(reason, balances)
