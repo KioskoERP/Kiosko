@@ -282,4 +282,47 @@
     <string name="insight_coach_health_reason">The score combines weighted indicators; focus on the weakest components.</string>
 
     <string name="assistant_metrics_not_connected">Business aggregates are not connected yet. Missing values are explicitly shown as unavailable.</string>
+
+    <string name="kiosko_auth_login_title">Sign in to Kiosko</string>
+    <string name="kiosko_auth_login_description">Sign in with your account credentials. No “Stay connected” option is provided.</string>
+    <string name="kiosko_auth_phone">Phone number in international format</string>
+    <string name="kiosko_auth_password">Password</string>
+    <string name="kiosko_auth_sign_in">Sign in</string>
+    <string name="kiosko_auth_change_password_title">Change temporary password</string>
+    <string name="kiosko_auth_change_password_description">Set a new password before accessing outlet data.</string>
+    <string name="kiosko_auth_new_password">New password</string>
+    <string name="kiosko_auth_confirm_password">Confirm password</string>
+    <string name="kiosko_auth_change_password">Save new password</string>
+    <string name="kiosko_auth_select_outlet_title">Select an outlet</string>
+    <string name="kiosko_auth_select_outlet_description">Only outlets your account can access with an active subscription are shown.</string>
+    <string name="kiosko_auth_role">Role: %1$s</string>
+    <string name="kiosko_auth_no_outlets">No active outlet is authorized for this application. Contact your organization administrator.</string>
+    <string name="kiosko_auth_back_to_login">Back to sign in</string>
+    <string name="kiosko_auth_continue">Continue</string>
+    <string name="kiosko_auth_set_pin_title">Create your local unlock code</string>
+    <string name="kiosko_auth_set_pin_description">This code protects local data and allows unlocking without Internet. It remains on this device.</string>
+    <string name="kiosko_auth_pin">Four-digit PIN</string>
+    <string name="kiosko_auth_confirm_pin">Confirm PIN</string>
+    <string name="kiosko_auth_save_pin">Save local code</string>
+    <string name="kiosko_auth_unlock_title">Application locked</string>
+    <string name="kiosko_auth_unlock_description">Outlet: %1$s. Enter your local code to continue, including offline.</string>
+    <string name="kiosko_auth_unlock">Unlock</string>
+    <string name="kiosko_auth_use_another_account">Use another account</string>
+    <string name="kiosko_auth_invalid_credentials">Incorrect phone number or password.</string>
+    <string name="kiosko_auth_login_failed">Unable to sign in. Check the network and try again.</string>
+    <string name="kiosko_auth_password_mismatch">The passwords do not match.</string>
+    <string name="kiosko_auth_password_gate_not_cleared">The server did not confirm the password change.</string>
+    <string name="kiosko_auth_password_change_failed">Password change failed.</string>
+    <string name="kiosko_auth_device_registration_failed">This device could not be authorized for the selected outlet.</string>
+    <string name="kiosko_auth_pin_mismatch">The PIN entries do not match.</string>
+    <string name="kiosko_auth_pin_setup_failed">The local code could not be saved.</string>
+    <string name="kiosko_auth_pin_invalid">Incorrect code or security delay active. Try again later.</string>
+    <string name="kiosko_auth_local_data_unavailable">The secure local database could not be opened. An unencrypted database will not be used.</string>
+    <string name="kiosko_auth_lock_warning">Automatic lock in less than two minutes.</string>
+    <string name="kiosko_session_security_title">Session security</string>
+    <string name="kiosko_session_timeout_label">Lock after inactivity</string>
+    <string name="kiosko_session_lock_on_exit">Lock every time the app is left</string>
+    <string name="kiosko_session_security_note">The default is 30 minutes. Automatic background tasks do not reset the timer.</string>
+    <string name="kiosko_session_lock_timeout">Lock timeout: %1$d min</string>
+
 </resources>
