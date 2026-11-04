@@ -1,0 +1,70 @@
+# Exécution — Authentification, session et mode hors connexion Kiosko
+
+Date : 4 novembre 2026  
+Branche : `main`  
+Dernier commit applicatif couvert par le build Android en cours : `04f8e4b1e065f0ccaec709ec140084ab34177a7f`.
+
+## Objectif de cette tranche
+
+Mettre en place le parcours validé :
+
+1. Connexion par numéro et mot de passe.
+2. Changement obligatoire du mot de passe provisoire.
+3. Liste serveur des seuls points de vente autorisés et actifs pour l'application Kiosko.
+4. Sélection du point de vente.
+5. Rattachement du terminal au point de vente et à la session Supabase.
+6. Création du PIN local protégé par Android Keystore.
+7. Déverrouillage local hors connexion.
+8. Verrouillage après inactivité (30 minutes par défaut et délai configurable).
+9. Conservation des opérations locales et reprise par l'outbox existante.
+
+## Changements intégrés sur `main`
+
+### Serveur et base
+
+- `supabase/functions/managed-login/index.ts` : authentifie l'utilisateur sans exiger de terminal, d'organisation ou de point de vente dans la requête initiale.
+- `supabase/migrations/20261104132000_kiosko_login_outlet_selection.sql` : ajoute un résolveur privé des points de vente autorisés par `auth.uid()`, rôles actifs, état de compte, abonnement et code application ; wrapper public en `SECURITY INVOKER`.
+- `supabase/tests/20261104132000_kiosko_login_outlet_selection_contract.sql` : contrat pgTAP sur l'existence, la sécurité et les privilèges de la nouvelle RPC.
+- `supabase/config.toml` : `managed-login` est explicitement accessible avant authentification ; `complete-first-password-change` exige toujours un JWT.
+
+### Android
+
+- `KioskoManagedAuthClient.kt` : appels login, changement du premier mot de passe, refresh de jeton et rattachement du terminal après sélection.
+- `KioskoAuthSessionVault.kt` : session et jetons stockés sous forme chiffrée AES-GCM, avec clé non exportable Android Keystore.
+- `KioskoAuthenticationGate.kt` : écrans login, changement de mot de passe, sélection du point de vente, création du PIN, déverrouillage et verrouillage après inactivité.
+- `KioskoSessionLockPolicy.kt` et `KioskoSessionSecuritySettings.kt` : choix 1, 5, 10, 15, 30 ou 60 minutes ; option de verrouillage à chaque sortie ; 30 minutes par défaut.
+- `LocalUnlockPinVault.kt` : PIN quatre chiffres, HMAC-SHA256 avec clé Android Keystore et temporisation progressive après plusieurs erreurs.
+- `EncryptedDatabaseSupport.kt` et `KioskoOfflineDatabaseFactory` : SQLCipher pour Room 2 ; clé de base protégée par Android Keystore ; migration prudente de l'ancienne base SQLite avec validation d'intégrité et récupération sur interruption.
+- `ProductAppRoot.kt` : le workspace Kiosko est derrière le nouveau gate. Les autres applications conservent leur shell actuel.
+- Ressources FR/EN pour les écrans et les erreurs.
+
+### Licence
+
+- `docs/THIRD_PARTY_LICENSES.md` contient le texte BSD-style de SQLCipher Community Edition 4.20.0.
+- L'avis doit encore être rendu consultable directement dans les écrans de licences de toutes les applications qui embarquent le module partagé.
+
+## Preuves de validation déjà obtenues
+
+- PostgreSQL 17, run [41836577743](https://github.com/KioskoERP/Kiosko/actions/runs/41836577743), commit `3c41f174a4ceb7d156c8c3b51d52fd9fb77fa01ba` (la référence exacte du run est enregistrée par GitHub) : migrations, 28 tests pgTAP et lint SQL **SUCCÈS**. Le contrat de sélection des points de vente est inclus.
+- Deno, run [41836555607](https://github.com/KioskoERP/Kiosko/actions/runs/41836555607), commit `1d51ca16fb01a0c3cf31efe3574a00da11758f13` : 17 entrypoints Edge Functions **SUCCÈS**.
+
+## Validation Android en cours
+
+- Workflow [41838039064](https://github.com/KioskoERP/Kiosko/actions/runs/41838039064) : build des sept applications, APK debug et release minifiés, tests JVM et vérification des signatures.
+- Commit testé : `04f8e4b1e065f0ccaec709ec140084ab34177a7f`.
+- À la dernière vérification, le job Gradle était encore en cours ; aucun résultat final ne doit être présumé.
+
+## Limites de validation
+
+Même après un build Android vert, les points suivants exigent encore une recette sur appareils réels :
+
+- conversion d'une base Room déjà existante et conservation de toutes ses lignes ;
+- redémarrage/interruption pendant la conversion SQLCipher ;
+- PIN et verrouillage lors de l'inactivité, du retour d'arrière-plan et du redémarrage ;
+- expiration/refresh du jeton, révocation distante du terminal et refus de synchronisation ;
+- mode avion, perte réseau, reprise WorkManager et absence de doublons ;
+- stockage exporté : la base SQLCipher exportée n'inclut pas la clé Android Keystore et ne constitue pas, à elle seule, une archive restaurable sur un autre appareil.
+
+Aucun déploiement Edge Function ni aucune migration Supabase distante n'ont été effectués par cette tranche. Les migrations SQL ont été validées dans la base PostgreSQL locale éphémère du workflow CI.
+
+**État provisoire : serveur validé ; code Android intégré ; build Android en attente ; recette appareil non effectuée.**
