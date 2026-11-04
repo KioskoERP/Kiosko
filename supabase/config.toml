@@ -23,6 +23,12 @@ enable_confirmations = false
 [auth.rate_limit]
 sign_in_sign_ups = 10
 
+[functions.managed-login]
+verify_jwt = false
+
+[functions.complete-first-password-change]
+verify_jwt = true
+
 [functions.notification-dispatch]
 verify_jwt = false
 
