@@ -102,6 +102,7 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
                         session = session,
                         commercialPhone = commercialPhone,
                         commercialAccountName = accountName,
+                        consentedAtEpochMs = System.currentTimeMillis(),
                     )
                     store.importExistingMessages(session)
                 }
