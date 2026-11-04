@@ -1,6 +1,6 @@
 # Kiosko — Statut d'exécution
 
-Mise à jour : 4 novembre 2026. Dépôt cible : `KioskoERP/Kiosko`, branche `main`.
+Mise à jour : 5 novembre 2026. Dépôt cible : `KioskoERP/Kiosko`, branche `main`.
 
 ## Synthèse
 
@@ -184,3 +184,38 @@ Le statut global reste **JAUNE**. Les anciens résultats CI sur un commit antér
 - Sept tests JUnit ajoutés : `KioskoOrangeMoneyClassificationResolverTest.kt`.
 - Total : **34 tests sources ajoutés, aucun exécuté**. L'intégration Room/outbox/écrans reste ouverte ; statut **JAUNE**.
 - Commit : `32de0f5` (résolveur), `7aabd50` (tests).
+
+## Raccordement local OrangeMoney — état au 5 novembre 2026
+
+HEAD de code avant cette mise à jour documentaire : `588a342864988b04b35ee488e1c585293416b5ab`.
+
+### Livré dans `main`
+
+- **Room v7** : entités `KioskoSmsOutletSettingsEntity`, `KioskoAccountingOpeningEntity`, `KioskoSmsTransactionEntity`, `KioskoLedgerEntryEntity`, DAO et migrations 4→5→6→7.
+- **Import historique** : lecture de la boîte SMS Android, expéditeur exact `OrangeMoney`, extraction du seul format confirmé, stockage de champs structurés uniquement, ID de ligne Android utilisé pour dédupliquer l'import et la réception directe.
+- **Récepteur direct** : `KioskoSmsBroadcastReceiver`, manifest Kiosko seulement, contrôle du consentement et des deux permissions, usage de la session chiffrée. Le corps SMS n'est pas écrit ni loggé.
+- **Comptabilité locale** : source, mouvements OM/cash/commission et outbox sauvegardés atomiquement dans Room. Déduplication locale par ID transactionnel, et serveur conserve son contrôle indépendant par clé `sms:provider:transaction_id`.
+- **Coupure d'ouverture** : import terminé, consentement et permissions actifs, trois soldes d'ouverture non négatifs, ouverture unique par organisation/point de vente. Les messages pré-coupure restent historiques.
+- **Autorisations** : rôles owner/mother_account/org_admin/manager exigés pour configuration, import et activation ; identité commerciale verrouillée après ouverture. Consentement révocable, recontrôlé dans la transaction.
+- **UI Kiosko** : paramétrage, consentement, import, soldes d'ouverture, soldes courants, recherche par numéro client, partage/impression du reçu PDF.
+
+### Preuves et statut
+
+- **40 tests JUnit écrits** : session (4), moteur comptable (8), identité POS (7), parser (8), classification (7), identité d'événement SMS (6).
+- **Tests exécutés : 0.** Aucun `gradle test`, aucune compilation Android et aucun build APK n'ont été lancés sur ce HEAD.
+- **CI non lancée** : les commits utilisent `[skip ci]` conformément aux règles du dépôt, qui demandent une autorisation écrite spécifique avant tout workflow.
+- **Aucune mutation Supabase distante**, migration de production, déploiement Vercel ou publication APK dans ce lot.
+- Les contrôles par lecture GitHub confirment les contenus poussés, pas la compilation ou l'exécution Android.
+
+### Écarts encore ouverts — ne pas déclarer vert
+
+1. Le parser supporte le gabarit SMS réel fourni à ce jour uniquement. Variantes CI/CO/PP/MP et messages clients/POS non encore confirmés par fixtures supplémentaires ; le timestamp transactionnel utilise actuellement la date de réception/import.
+2. Pas de moteur de clôture journalière automatique, de réouverture/ajustement post-clôture avec justificatif, ni compilation et comparaison mensuelles.
+3. Pas de hiérarchie parent/enfant et contrôle centralisé du SIM commercial par compte mère.
+4. Pas de table comptable métier typée/agrégats RLS côté Supabase, ni de restauration descendante du ledger sur un second appareil. Les événements sont synchronisés en enveloppes `sync_documents`.
+5. Le reçu est un PDF partageable avec empreinte de provenance existante, **pas une signature cryptographique vérifiable**.
+6. Les permissions `READ_SMS` et `RECEIVE_SMS` sont restreintes au niveau Android : l'installateur doit les autoriser explicitement ; l'invite runtime seule ne garantit pas qu'elles seront accordées.
+7. Migrations Room v7 et réception SMS à valider sur appareils Android réels.
+
+**Statut Kiosko OrangeMoney : JAUNE — implémentation locale raccordée, mais non compilée/testée sur la révision exacte et périmètre métier encore incomplet.**  
+**Prochaine étape pour la preuve verte :** autoriser les workflows Android, PostgreSQL et Deno ; corriger tous les échecs sur le HEAD exact ; ensuite recette Room/permissions sur appareil. Les clôtures, hiérarchie et ledger serveur nécessiteront leurs propres tranches avant le vert métier global.
