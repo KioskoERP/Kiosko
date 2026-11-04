@@ -40,6 +40,7 @@ data class KioskoCapturedSms(
     val transactionAtEpochMs: Long,
     val receivedAtEpochMs: Long,
     val imported: Boolean,
+    val sourceMessageId: String? = null,
 )
 
 enum class KioskoSmsIntakeOutcome {
@@ -128,6 +129,7 @@ class KioskoSmsAccountingRepository(
         var needsReview = 0
 
         val projection = arrayOf(
+            Telephony.Sms._ID,
             Telephony.Sms.ADDRESS,
             Telephony.Sms.BODY,
             Telephony.Sms.DATE,
@@ -139,6 +141,7 @@ class KioskoSmsAccountingRepository(
             null,
             "${Telephony.Sms.DATE} ASC",
         )?.use { cursor ->
+            val sourceIdIndex = cursor.getColumnIndexOrThrow(Telephony.Sms._ID)
             val addressIndex = cursor.getColumnIndexOrThrow(Telephony.Sms.ADDRESS)
             val bodyIndex = cursor.getColumnIndexOrThrow(Telephony.Sms.BODY)
             val dateIndex = cursor.getColumnIndexOrThrow(Telephony.Sms.DATE)
@@ -162,6 +165,7 @@ class KioskoSmsAccountingRepository(
                             transactionAtEpochMs = date,
                             receivedAtEpochMs = date,
                             imported = true,
+                            sourceMessageId = cursor.getLong(sourceIdIndex).toString(),
                         ),
                     )
                 ) {
@@ -274,6 +278,7 @@ class KioskoSmsAccountingRepository(
                     transactionAtEpochMs = receivedAtEpochMs,
                     receivedAtEpochMs = receivedAtEpochMs,
                     imported = false,
+                    sourceMessageId = null,
                 ),
                 opening = opening,
             ) ?: return@withTransaction KioskoSmsIntakeOutcome.IGNORED_NON_ORANGEMONEY
@@ -389,6 +394,7 @@ class KioskoSmsAccountingRepository(
             captured.senderAddress,
             captured.receivedAtEpochMs,
             captured.body,
+            captured.sourceMessageId,
         )
         return when (val parsed = KioskoOrangeMoneySmsParser.parse(captured.senderAddress, captured.body)) {
             is KioskoOrangeMoneyParseResult.Ignored -> null
@@ -685,7 +691,14 @@ class KioskoSmsAccountingRepository(
         sender: String,
         timestamp: Long,
         body: String,
-    ): String = stableId("$organizationId|$outletId|$sender|$timestamp|$body")
+        sourceMessageId: String?,
+    ): String = stableId(
+        if (!sourceMessageId.isNullOrBlank()) {
+            "$organizationId|$outletId|$sender|android-sms:$sourceMessageId"
+        } else {
+            "$organizationId|$outletId|$sender|$timestamp|$body"
+        },
+    )
 
     private fun stableId(value: String): String {
         val bytes = MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8)).copyOf(16)
