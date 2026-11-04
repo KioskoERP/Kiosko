@@ -184,13 +184,13 @@ LANGUAGE sql
 STABLE
 SECURITY INVOKER
 SET search_path = ''
-AS $
+AS $$
   SELECT r.client_mutation_id, r.outcome, r.error_code
   FROM public.sync_receipts AS r
   WHERE r.organization_id = p_organization_id
     AND r.device_id = p_device_id
     AND r.client_mutation_id = ANY(COALESCE(p_operation_ids, ARRAY[]::uuid[]));
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.kiosko_sms_duplicate_receipt_status(uuid,text,uuid[])
   FROM PUBLIC, anon, authenticated;

@@ -14,6 +14,8 @@ class KioskoSmsDuplicateFraudTests(unittest.TestCase):
     def test_database_canonicalizes_sms_identity_and_persists_duplicate_alerts(self):
         migration = read("supabase/migrations/20261104100000_kiosko_sms_duplicate_fraud.sql")
         self.assertIn("kiosko_sms_duplicate_fraud_alerts", migration)
+        self.assertIn("kiosko_sms_duplicate_receipt_status", migration)
+        self.assertIn("SECURITY INVOKER", migration)
         self.assertIn("validate_kiosko_sms_transaction_identity", migration)
         self.assertIn("SMS_TRANSACTION_ENTITY_KEY_MISMATCH", migration)
         self.assertIn("sync_receipts_duplicate_sms_fraud", migration)
