@@ -86,6 +86,21 @@ class KioskoOrangeMoneySmsParserTest {
     }
 
     @Test
+    fun zeroAmountIsHeldForReview() {
+        val result = KioskoOrangeMoneySmsParser.parse(
+            KioskoOrangeMoneySmsParser.OFFICIAL_SENDER,
+            sample.replace("1100 FCFA", "0 FCFA"),
+        )
+
+        assertEquals(
+            KioskoOrangeMoneyParseResult.NeedsReview(
+                KioskoOrangeMoneyParseIssue.INVALID_AMOUNT,
+            ),
+            result,
+        )
+    }
+
+    @Test
     fun cancelledFailedAndPendingMessagesAreNeverMarkedConfirmed() {
         val cancelled = KioskoOrangeMoneySmsParser.parse(
             KioskoOrangeMoneySmsParser.OFFICIAL_SENDER,
