@@ -3,6 +3,7 @@ package com.naxa.core.security
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -158,8 +159,7 @@ fun KioskoAuthenticationGate(
                 currentTime = System.currentTimeMillis()
                 val timeout = lockPolicy.timeoutMinutes()
                 val lastActivity = lockPolicy.lastUserActivityAt()
-                val shouldLock = timeout <= 0 ||
-                    currentTime - lastActivity >= timeout * 60_000L
+                val shouldLock = timeout > 0 && currentTime - lastActivity >= timeout * 60_000L
                 if (shouldLock) {
                     savedSession = sessionVault.load()
                     activeSession = null
@@ -551,7 +551,7 @@ private fun AuthCard(
     description: String,
     errorId: Int?,
     busy: Boolean,
-    form: @Composable Column.() -> Unit,
+    form: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier = Modifier
