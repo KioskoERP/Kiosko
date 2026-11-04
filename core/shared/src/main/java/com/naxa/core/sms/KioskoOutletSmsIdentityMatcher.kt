@@ -80,7 +80,13 @@ object KioskoOutletSmsIdentityMatcher {
 
     private fun normalizePhone(value: String?): String? {
         val digits = value.orEmpty().filter(Char::isDigit)
-        return digits.takeIf(String::isNotEmpty)
+        // Cameroon messages may render the same nine-digit line with or without +237.
+        val nationalNumber = if (digits.length == 12 && digits.startsWith("237")) {
+            digits.drop(3)
+        } else {
+            digits
+        }
+        return nationalNumber.takeIf(String::isNotEmpty)
     }
 
     private fun normalizeName(value: String?): String? {
