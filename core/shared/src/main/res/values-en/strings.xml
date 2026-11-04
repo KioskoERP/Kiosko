@@ -325,4 +325,5 @@
     <string name="kiosko_session_security_note">The default is 30 minutes. Automatic background tasks do not reset the timer.</string>
     <string name="kiosko_session_lock_timeout">Lock timeout: %1$d min</string>
 
+    <string name="kiosko_auth_configuration_required">Secure server configuration is unavailable. Kiosko access is blocked until it is configured.</string>
 </resources>
