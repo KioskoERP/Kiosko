@@ -11,6 +11,13 @@ Famille de sept applications Android partageant un noyau commun et un backend Su
 - **0.8–0.9 :** règles d'abonnement/paiement, thèmes, composants, langues et typographies Montserrat/Poppins/Nunito. Poppins est récupérée au build et vérifiée par empreinte Git amont ; le script Gradle est corrigé ; les huit modules utilisent compileSdk 36, requis par AndroidX Core 1.17.0. targetSdk reste 35 en attendant une recette des changements de comportement Android 16.
 - **0.10–0.13 :** PWA admin/MFA, contrôles de signature/version APK au démarrage et en synchronisation, exports marqués, assistant local et page de téléchargement des sept applications. Le typage des payloads JSON de `admin-console` est renforcé ; vérification Deno terminée avec succès sur les 17 fonctions.
 
+## Kiosko — Orange Money et trésorerie
+
+- Le dépôt intègre un garde-fou serveur pour les messages SMS portant un identifiant de transaction déjà reçu : le doublon est rejeté, signalé par `DUPLICATE_TRANSACTION_ID_FRAUD` et marqué `count_for_balances=false`.
+- La clé de déduplication est normalisée et limitée à l'organisation, au point de vente et à l'opérateur ; une répétition technique du même envoi conserve son UUID de synchronisation.
+- Les règles métier de float OM, stock cash, commission et remontée commission sont consignées dans `docs/KIOSKO_ORANGE_MONEY_SMS_ACCOUNTING.md`.
+- Le moteur complet de lecture SMS, les écritures comptables OM/cash/commission et l'écran de consultation restent à implémenter et à valider.
+
 ## Architecture et versions de référence
 
 - Android natif Kotlin, Jetpack Compose, Room et WorkManager.

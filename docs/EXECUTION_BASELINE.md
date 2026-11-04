@@ -72,3 +72,12 @@ La présente autorisation permet les corrections, commits et push sur `main` et 
 - L'assistant local est affiché dans le shell partagé des sept applications. Les agrégats métier sont encore indisponibles tant que les repositories métier ne les fournissent pas.
 - Validation d'intégration non réalisée : migrations PostgreSQL 17, build Android/Gradle, runtime Deno, Supabase Auth/MFA réel et appareils.
 - Aucun déploiement Vercel, aucune publication APK, aucune mutation de Supabase production et aucune CI n'ont été exécutés.
+
+
+## Kiosko — garde-fou anti-doublon SMS (4 novembre 2026)
+
+Le flux de synchronisation Kiosko traite désormais un enregistrement `sms_transaction` avec une identité canonique formée de l'opérateur et de l'identifiant transactionnel normalisés. Une deuxième insertion avec la même clé, dans la même organisation et le même point de vente, est transformée en rejet `DUPLICATE_TRANSACTION_ID_FRAUD`, enregistrée dans `kiosko_sms_duplicate_fraud_alerts` et renvoyée avec `count_for_balances=false`. Les répétitions techniques d'une même requête réutilisent le même UUID d'opération ; chaque nouveau SMS doit avoir un UUID distinct.
+
+Migration : `supabase/migrations/20261104100000_kiosko_sms_duplicate_fraud.sql`. Edge Function : `supabase/functions/sync-batch/index.ts`. Contrats : `supabase/tests/20261104100000_kiosko_sms_duplicate_fraud_contract.sql` et `local-schema/tests/test_kiosko_sms_duplicate_fraud.py`.
+
+**Statut : code ajouté, tests non exécutés et aucune CI lancée.** Ce garde-fou ne livre pas encore le parseur SMS complet, les écritures de float OM/stock cash/commission, ni l'écran Kiosko du listing et des alertes. Les règles métier détaillées sont consignées dans `docs/KIOSKO_ORANGE_MONEY_SMS_ACCOUNTING.md`.

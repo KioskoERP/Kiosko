@@ -1,6 +1,6 @@
 # Kiosko — Statut d'exécution
 
-Mise à jour : 3 novembre 2026. Dépôt cible : `KioskoERP/Kiosko`, branche `main`.
+Mise à jour : 4 novembre 2026. Dépôt cible : `KioskoERP/Kiosko`, branche `main`.
 
 ## Synthèse
 
@@ -19,6 +19,15 @@ Mise à jour : 3 novembre 2026. Dépôt cible : `KioskoERP/Kiosko`, branche `mai
 | 0.11 | Sécurité APK/exports | R8, attestation de certificat au démarrage et en sync ; index d'empreinte remplacé par index partiels | Build Android et tests de signature à confirmer |
 | 0.12 | IA locale | Prévisions, anomalies, score, coach, Q/R hors ligne et voix FR/EN, UI raccordée au shell | Données métier des sept apps non encore branchées |
 | 0.13 | Distribution | Générateur/site FR/EN, sept fiches et guides | APK signés/URL réelles avant publication |
+
+## Kiosko — garde-fou anti-doublon SMS (4 novembre 2026)
+
+- Migration ajoutée : `supabase/migrations/20261104100000_kiosko_sms_duplicate_fraud.sql`.
+- Synchronisation : `supabase/functions/sync-batch/index.ts` normalise `provider_code` et `transaction_id`, impose une clé canonique et refuse les mises à jour de transactions SMS immuables.
+- Deuxième message avec le même identifiant, dans la même organisation, le même point de vente et le même opérateur : rejet `DUPLICATE_TRANSACTION_ID_FRAUD`, alerte serveur et `count_for_balances=false`.
+- Contrats ajoutés : `supabase/tests/20261104100000_kiosko_sms_duplicate_fraud_contract.sql` et `local-schema/tests/test_kiosko_sms_duplicate_fraud.py`.
+- **Non vérifié à cette révision :** migration PostgreSQL/pgTAP, Deno check et tests Python non exécutés ; aucun workflow CI n'a été lancé.
+- **Périmètre non livré :** moteur complet de parsing SMS, moteur d'écritures OM/cash/commission et interface du listing/alertes. Le garde-fou anti-doublon ne rend pas à lui seul la comptabilité Kiosko opérationnelle.
 
 ## Validations GitHub Actions auditées (3 novembre 2026)
 

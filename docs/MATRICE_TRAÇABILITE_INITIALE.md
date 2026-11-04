@@ -1,6 +1,6 @@
 # Kiosko — Matrice de traçabilité des prompts
 
-Mise à jour : 2 novembre 2026  
+Mise à jour : 4 novembre 2026  
 Les statuts de lot distinguent les artefacts livrés, les contrôles locaux exécutés et les tests d'intégration PostgreSQL préparés.
 
 ## Socle commun — Prompt 00
@@ -24,7 +24,7 @@ Les statuts de lot distinguent les artefacts livrés, les contrôles locaux exé
 | ID | Exigence | Zone cible | État |
 |---|---|---|---|
 | 1.1 | Lecture SMS et parseur versionné, exclusion PIN/OTP | SMS/parser | À exécuter |
-| 1.2 | Soldes cohérents, idempotence/doublons, À classer | transactions | À exécuter |
+| 1.2 | Soldes cohérents, idempotence/doublons, À classer | transactions | **Partiel** — garde-fou serveur ID transaction doublonné ajouté ; moteur de ledger et UI non livrés, tests à exécuter |
 | 1.3 | Natures, floats, espèces et exactitude CFA | ledger | À exécuter |
 | 1.4 | Saisie/import de secours sans perte | transactions | À exécuter |
 | 1.5 | Changement téléphone, réassociation/import | appareils/sync | À exécuter |

@@ -1,6 +1,6 @@
 # Kiosko — Continuité d'exécution
 
-Mise à jour : 3 novembre 2026.
+Mise à jour : 4 novembre 2026.
 
 ## Révision de référence et état des validations
 
@@ -37,3 +37,14 @@ Mise à jour : 3 novembre 2026.
 - Deno est vert. Les runs Android et PostgreSQL ont échoué pour les causes décrites ; les correctifs sont poussés mais non retestés. Le statut global reste jaune.
 - Aucune migration n'a été appliquée sur Supabase distant ; les migrations du workflow sont limitées à un PostgreSQL local éphémère. Toute branche temporaire facturée (0,01344 USD/heure) requiert un accord explicite.
 - Aucun APK signé avec le keystore de production, aucune publication et aucun déploiement.
+
+
+## Action du 4 novembre 2026 — doublons d'identifiants SMS Orange Money
+
+- Branche maintenue : `main`. Révision de départ : `0b8edd5a1d346a0a4df65cdeb8e3e7d09aa4c284`.
+- Ajout de `supabase/migrations/20261104100000_kiosko_sms_duplicate_fraud.sql` : identité canonique obligatoire pour `sms_transaction`, table serveur d'alertes de fraude, trigger de rejet sur conflit de clé de transaction.
+- Mise à jour de `supabase/functions/sync-batch/index.ts` : normalisation opérateur/ID, clé `sms:<provider>:<transaction_id>`, immutabilité, résultat explicite `DUPLICATE_TRANSACTION_ID_FRAUD` et exclusion des soldes.
+- Ajout des contrats SQL et Python sous `supabase/tests/` et `local-schema/tests/`.
+- Documentation métier : `docs/KIOSKO_ORANGE_MONEY_SMS_ACCOUNTING.md`.
+- **Tests non exécutés** : aucun Deno check, test Python, rejeu PostgreSQL ou workflow CI n'a été lancé. Le push est marqué `[skip ci]` selon les règles du dépôt.
+- Le moteur de parsing SMS, le ledger OM/cash/commission et les vues UI restent hors de ce lot. Seul le garde-fou anti-doublon est intégré.

@@ -1,6 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.118.0";
 const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS", "Cache-Control": "no-store" };
 const respond = (status: number, value: unknown) => new Response(JSON.stringify(value), { status, headers: { ...headers, "Content-Type": "application/json" } });
+type JsonRecord = Record<string, unknown>;
+const isRecord = (value: unknown): value is JsonRecord => typeof value === "object" && value !== null && !Array.isArray(value);
 
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers });
@@ -28,6 +30,44 @@ Deno.serve(async (request) => {
   if (!organizationId || !deviceId || !["kiosko", "bootik", "zipple", "naxa_services", "cotiz", "loyable", "naxa_hotel"].includes(appCode) || outletId === "") return respond(400, { error: "INVALID_SYNC_SCOPE" });
   if (!Number.isSafeInteger(appVersionCode) || appVersionCode < 1 || !/^[0-9A-F]{64}$/.test(certificate)) return respond(403, { error: "BUILD_ATTESTATION_REQUIRED" });
   if (!Array.isArray(operations) || operations.length < 1 || operations.length > 50) return respond(400, { error: "BATCH_SIZE_MUST_BE_1_TO_50" });
+
+  // SMS-derived transaction records are immutable and keyed only by provider + transaction ID.
+  // Every distinct SMS event must carry a distinct operation UUID; retries reuse that UUID.
+  const smsOperationIds = new Set<string>();
+  const seenSmsOperationIds = new Set<string>();
+  const normalizedOperations: unknown[] = [];
+  for (const rawOperation of operations) {
+    if (!isRecord(rawOperation)) {
+      normalizedOperations.push(rawOperation);
+      continue;
+    }
+    const entityType = typeof rawOperation.entity_type === "string" ? rawOperation.entity_type.trim().toLowerCase() : "";
+    if (entityType !== "sms_transaction") {
+      normalizedOperations.push(rawOperation);
+      continue;
+    }
+    if (appCode !== "kiosko") return respond(400, { error: "SMS_TRANSACTIONS_REQUIRE_KIOSKO_APP" });
+    if (rawOperation.operation_type !== "insert") return respond(400, { error: "SMS_TRANSACTIONS_ARE_APPEND_ONLY" });
+    const sourcePayload = isRecord(rawOperation.payload) ? rawOperation.payload : null;
+    const providerCode = typeof sourcePayload?.provider_code === "string" ? sourcePayload.provider_code.trim().toLowerCase() : "";
+    const transactionId = typeof sourcePayload?.transaction_id === "string" ? sourcePayload.transaction_id.trim().toUpperCase() : "";
+    const operationId = typeof rawOperation.operation_id === "string" ? rawOperation.operation_id : "";
+    if (!/^[a-z0-9][a-z0-9_-]{1,63}$/.test(providerCode) || !/^[A-Z0-9][A-Z0-9._-]{2,119}$/.test(transactionId)) {
+      return respond(400, { error: "INVALID_SMS_TRANSACTION_IDENTITY", operation_id: operationId || null });
+    }
+    if (!operationId) return respond(400, { error: "SMS_TRANSACTION_OPERATION_ID_REQUIRED" });
+    const normalizedOperationId = operationId.toLowerCase();
+    if (seenSmsOperationIds.has(normalizedOperationId)) return respond(400, { error: "DUPLICATE_SMS_OPERATION_ID_IN_BATCH" });
+    seenSmsOperationIds.add(normalizedOperationId);
+    smsOperationIds.add(normalizedOperationId);
+    normalizedOperations.push({
+      ...rawOperation,
+      entity_type: "sms_transaction",
+      entity_key: `sms:${providerCode}:${transactionId}`,
+      immutable_source: true,
+      payload: { ...sourcePayload, provider_code: providerCode, transaction_id: transactionId },
+    });
+  }
 
   // The JWT has already been verified by Auth. Its session_id is bound to the active device row by SQL.
   const token = authorization.slice("Bearer ".length);
@@ -61,8 +101,29 @@ Deno.serve(async (request) => {
     p_organization_id: organizationId,
     p_outlet_id: outletId,
     p_app_code: appCode,
-    p_operations: operations,
+    p_operations: normalizedOperations,
   });
   if (syncError) return respond(403, { error: "SYNC_NOT_ALLOWED", code: syncError.code ?? null });
+
+  // A duplicate SMS ID is rejected by the database, logged as fraud, and explicitly excluded from balances.
+  if (isRecord(result) && Array.isArray(result.results)) {
+    const enrichedResults = result.results.map((rawResult) => {
+      if (!isRecord(rawResult)) return rawResult;
+      const operationId = typeof rawResult.operation_id === "string" ? rawResult.operation_id.toLowerCase() : "";
+      const duplicateSignal = rawResult.error_code === "SERVER_RECORD_WINS"
+        || rawResult.error_code === "DUPLICATE_TRANSACTION_ID_FRAUD"
+        || rawResult.fraud_flag === true;
+      if (!smsOperationIds.has(operationId) || !duplicateSignal) return rawResult;
+      return {
+        ...rawResult,
+        outcome: "rejected",
+        error_code: "DUPLICATE_TRANSACTION_ID_FRAUD",
+        fraud_flag: true,
+        fraud_code: "DUPLICATE_TRANSACTION_ID",
+        count_for_balances: false,
+      };
+    });
+    return respond(200, { ...result, results: enrichedResults });
+  }
   return respond(200, result);
 });
