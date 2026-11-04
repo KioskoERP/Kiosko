@@ -321,3 +321,84 @@ La fonctionnalité n'est déclarée terminée que lorsque les tests automatisés
 9. Réaliser la recette de clôture, rapprochement, mode dégradé et non-régression globale.
 
 **Règle de livraison :** aucune phase ne passe au statut terminé sur la seule base d'un fichier créé ou d'un build simulé. Chaque livrable doit être relié à ses tests et à une preuve CI ou recette matérielle adaptée.
+
+
+## 12. Gestion multi-appareils, transfert de terminal et synchronisation SMS différentielle
+
+### 12.1 Connexion et rattachement
+
+- Un utilisateur peut se connecter sur un second téléphone avec les identifiants de son compte existant, puis sélectionner un point de vente auquel il possède un rôle autorisé.
+- L'accès est fondé sur l'authentification serveur, l'identifiant stable du point de vente et les autorisations du compte. Le nom commercial, le numéro OM et le nom de compte OM servent de contrôles complémentaires, jamais de preuve d'autorisation à eux seuls.
+- Chaque terminal possède un identifiant d'appareil et un état : **principal**, **secondaire autorisé** ou **révoqué**. Le changement de terminal principal est explicite et audité. La révocation d'un terminal perdu doit être possible depuis un appareil autorisé ou le compte central.
+- Les politiques d'accès SMS sont explicites par terminal et point de vente. Un terminal secondaire ne peut pas importer ou synchroniser les SMS sans permission Android accordée et autorisation applicative correspondante.
+
+### 12.2 Synchronisation différentielle
+
+- La référence de reprise est le dernier **checkpoint de synchronisation confirmé par le serveur**, rattaché au compte, au point de vente et au terminal. La seule date d'installation ou date locale ne suffit pas.
+- Le nouveau terminal analyse les SMS localement, puis compare les identifiants canoniques et métadonnées avec les transactions déjà connues du serveur.
+- Avant confirmation, afficher le nombre de transactions nouvelles, déjà connues, historiques hors période comptable, ambiguës et rejetées/doublons.
+- L'utilisateur confirme l'import proposé. Les opérations sont transmises par lots idempotents ; le serveur renvoie un checkpoint seulement après acceptation durable du lot.
+- Les SMS antérieurs à accounting_started_at restent historiques et ne sont jamais comptabilisés, même s'ils sont découverts sur un nouveau terminal.
+- Les SMS déjà connus ne sont pas réécrits. Les identifiants dupliqués, contradictions d'identité ou statuts ambigus sont mis en quarantaine et exclus des soldes.
+- Un échec réseau conserve localement le lot et son UUID d'opération stable pour reprise. Aucun retry ne crée une seconde écriture.
+
+### 12.3 Parcours de transfert
+
+1. L'utilisateur s'authentifie sur le nouveau téléphone.
+2. Il sélectionne le point de vente.
+3. Le serveur vérifie le compte, le point de vente, le rôle et l'état des appareils.
+4. L'application explique le transfert et demande les permissions SMS nécessaires, avec consentement explicite.
+5. Elle détecte les SMS potentiellement manquants depuis le checkpoint serveur et effectue la comparaison sans envoyer les corps bruts.
+6. Elle présente le récapitulatif nouveaux/déjà connus/historiques/ambigus/doublons.
+7. L'utilisateur confirme ; la synchronisation idempotente s'exécute et le serveur accuse réception.
+8. L'utilisateur choisit explicitement si le nouveau terminal devient principal ; le changement est journalisé et les droits de l'ancien terminal sont actualisés.
+
+### 12.4 Journal d'audit et sécurité
+
+Le journal append-only enregistre au minimum : acteur, compte, point de vente, identifiant du terminal, date/heure serveur, événement, résultat, nombre d'éléments nouveaux/synchronisés/rejetés, et ancien/nouveau terminal principal lors d'un transfert. Il ne conserve pas inutilement les corps SMS bruts, PIN ou OTP.
+
+Une révocation reçue en ligne bloque immédiatement les actions serveur du terminal concerné. Hors ligne, l'application ne peut pas connaître une révocation distante récente : elle limite donc l'accès aux données locales déjà autorisées et bloque les actions nécessitant une validation serveur actuelle jusqu'à la reconnexion. Les données locales restent chiffrées et protégées par le verrouillage de session.
+
+### 12.5 Critères d'acceptation multi-appareils
+
+- Connexion sur un second téléphone et sélection d'un point de vente autorisé ; refus d'un point de vente non autorisé.
+- Identité de point de vente incohérente : import suspendu et aucune écriture comptable automatique.
+- Synchronisation depuis un checkpoint confirmé : seules les transactions absentes sont proposées comme nouvelles.
+- Retry du même lot : aucune transaction ni écriture supplémentaire.
+- Historique pré-coupure : importable et consultable, jamais posté au ledger.
+- Terminal révoqué : actions serveur refusées dès que la révocation est connue ; accès hors ligne limité et protégé.
+- Transfert de terminal, changement de principal, consentement SMS et résultats d'import visibles dans l'audit.
+- Tests de concurrence, perte réseau, reprise, doublons, checkpoint non confirmé et isolation tenant/point de vente.
+
+## 13. Verrouillage de session configurable et authentification hors connexion
+
+### 13.1 Politique de session
+
+- Aucune option utilisateur **« Rester connecté »** n'est proposée.
+- Le délai d'inactivité par défaut est **30 minutes** et se configure dans **Profil → Sécurité → Verrouillage automatique**.
+- Valeurs autorisées : **1, 5, 10, 15, 30 ou 60 minutes**, ou **verrouillage à chaque sortie de l'application**. Le délai maximal configurable est 60 minutes.
+- Toute activité utilisateur réelle réinitialise le compteur ; les tâches automatiques en arrière-plan ne comptent pas comme activité.
+- Lorsque le délai le permet, afficher un avertissement deux minutes avant verrouillage, avec action **Continuer** qui réinitialise le délai.
+- À expiration, verrouiller l'interface et demander une authentification. Préserver l'écran, les brouillons et les opérations non envoyées ; ne pas supprimer ni abandonner silencieusement le travail.
+- Déverrouillage par biométrie Android si disponible et activée ; sinon par le secret de compte ou le mécanisme local sécurisé prévu. Les opérations sensibles peuvent exiger une réauthentification renforcée.
+
+### 13.2 Mode hors connexion
+
+- Le compteur, le verrouillage et la vérification locale fonctionnent sans Internet.
+- Après une authentification en ligne réussie, l'application peut activer un moyen local de déverrouillage protégé par Android Keystore : biométrie et/ou PIN local selon la politique retenue. Aucun mot de passe en clair ni jeton serveur durable non protégé n'est stocké.
+- Les données et brouillons hors connexion sont chiffrés. Les tentatives de PIN sont limitées avec délai progressif ; les règles de récupération ne doivent pas permettre de contourner le verrouillage.
+- Hors connexion, seules les fonctions et données locales déjà autorisées sont accessibles. Les actions nécessitant une vérification serveur actuelle (gestion des appareils, révocation, changements d'accès ou opérations protégées) sont suspendues jusqu'au retour du réseau.
+- À la reconnexion, vérifier l'état du compte, du terminal et des autorisations avant toute synchronisation. Les opérations en attente reprennent avec leurs identifiants idempotents.
+- Une authentification locale hors ligne ne prouve pas qu'un compte ou terminal n'a pas été révoqué à distance depuis la dernière connexion ; cette limite doit être expliquée et compensée par le blocage des actions serveur jusqu'à validation.
+
+### 13.3 Critères d'acceptation sécurité/session
+
+- Le délai est initialisé à 30 minutes et les choix configurables sont persistés et appliqués.
+- L'inactivité verrouille à l'heure prévue ; l'activité réelle et le bouton **Continuer** réinitialisent le délai.
+- Aucun choix « Rester connecté » n'existe dans l'interface ou les préférences.
+- Verrouillage et déverrouillage local fonctionnent sans réseau ; données locales chiffrées et brouillons préservés.
+- Retour d'arrière-plan, redémarrage, changement d'heure système, expiration de jeton et révocation distante sont testés.
+- Les actions serveur protégées restent bloquées hors ligne et après expiration jusqu'à authentification/validation appropriée.
+- Aucune transaction en cours n'est perdue ou envoyée deux fois après verrouillage, reprise ou reconnexion.
+
+Ces exigences s'intègrent au profil, au moteur de synchronisation et à la sécurité existants ; elles ne créent pas une seconde session, un second ledger ou un mécanisme de synchronisation parallèle.
