@@ -206,12 +206,21 @@ class KioskoSmsAccountingRepository(
             }
         } ?: error("Unable to read the Android SMS inbox")
 
-        dao.updateOutletSettings(
-            settings.copy(
-                historyImportCompletedAtEpochMs = System.currentTimeMillis(),
-                updatedAtEpochMs = System.currentTimeMillis(),
-            ),
-        )
+        database.withTransaction {
+            val latestSettings = requireNotNull(
+                dao.getOutletSettings(session.organizationId, session.outletId),
+            ) { "The point-of-sale SMS identity was removed during import" }
+            require(latestSettings.smsConsentAtEpochMs > 0L && hasSmsPermissions()) {
+                "SMS consent or permissions were revoked before the import could be completed"
+            }
+            val completedAt = System.currentTimeMillis()
+            dao.updateOutletSettings(
+                latestSettings.copy(
+                    historyImportCompletedAtEpochMs = completedAt,
+                    updatedAtEpochMs = completedAt,
+                ),
+            )
+        }
         onProgress(scanned, stored)
         return KioskoSmsImportSummary(scanned, accepted, ignored, stored, duplicates, needsReview)
     }
