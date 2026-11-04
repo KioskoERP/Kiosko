@@ -244,6 +244,7 @@ class KioskoSmsAccountingRepository(
         require(settings.smsConsentAtEpochMs > 0L && hasSmsPermissions()) {
             "The user consent and both SMS permissions must remain active"
         }
+        var shouldScheduleSync = false
         val outcome = database.withTransaction {
             val opening = dao.getOpening(session.organizationId, session.outletId)
             val transaction = parseToEntity(
@@ -263,7 +264,7 @@ class KioskoSmsAccountingRepository(
             if (inserted == -1L) return@withTransaction KioskoSmsIntakeOutcome.ALREADY_IMPORTED
 
             val canonicalDuplicate = transaction.transactionId?.let {
-                dao.findCanonicalTransaction(session.organizationId, session.outletId, transaction.providerCode, it)
+                dao.findCanonicalTransaction(session.organizationId, session.outletId, transaction.providerCode, it, transaction.id)
             } != null
 
             val finalized = when {
@@ -282,15 +283,13 @@ class KioskoSmsAccountingRepository(
             }
             if (finalized != transaction) dao.updateSmsTransaction(finalized)
 
-            var schedule = false
             if (opening != null && finalized.transactionId != null) {
                 enqueueStructuredTransaction(session, finalized)
-                schedule = true
+                shouldScheduleSync = true
             }
-            if (schedule) SyncScheduler.schedule(appContext)
-
             outcomeFor(finalized)
         }
+        if (shouldScheduleSync) SyncScheduler.schedule(appContext)
         return outcome
     }
 
@@ -320,7 +319,9 @@ class KioskoSmsAccountingRepository(
         session: KioskoAuthSession,
         settings: KioskoSmsOutletSettingsEntity,
         captured: KioskoCapturedSms,
-    ): KioskoSmsIntakeOutcome = database.withTransaction {
+    ): KioskoSmsIntakeOutcome {
+        var shouldScheduleSync = false
+        val result = database.withTransaction {
         val opening = dao.getOpening(session.organizationId, session.outletId)
         val transaction = parseToEntity(session, settings, captured, opening)
             ?: return@withTransaction KioskoSmsIntakeOutcome.IGNORED_NON_ORANGEMONEY
@@ -328,7 +329,7 @@ class KioskoSmsAccountingRepository(
         if (inserted == -1L) return@withTransaction KioskoSmsIntakeOutcome.ALREADY_IMPORTED
 
         val duplicate = transaction.transactionId?.let {
-            dao.findCanonicalTransaction(session.organizationId, session.outletId, transaction.providerCode, it)
+            dao.findCanonicalTransaction(session.organizationId, session.outletId, transaction.providerCode, it, transaction.id)
         } != null
         val finalized = when {
             duplicate -> transaction.copy(
@@ -343,9 +344,12 @@ class KioskoSmsAccountingRepository(
         if (finalized != transaction) dao.updateSmsTransaction(finalized)
         if (opening != null && finalized.transactionId != null) {
             enqueueStructuredTransaction(session, finalized)
-            SyncScheduler.schedule(appContext)
+            shouldScheduleSync = true
         }
         outcomeFor(finalized)
+        }
+        if (shouldScheduleSync) SyncScheduler.schedule(appContext)
+        return result
     }
 
     private fun parseToEntity(
