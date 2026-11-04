@@ -61,6 +61,17 @@ interface KioskoAccountingDao {
     @Query(
         """SELECT * FROM kiosko_sms_transactions
            WHERE organization_id=:organizationId AND outlet_id=:outletId
+             AND sync_enqueued=0 AND transaction_id IS NOT NULL
+           ORDER BY transaction_at_epoch_ms, received_at_epoch_ms, id""",
+    )
+    fun pendingSyncTransactions(
+        organizationId: String,
+        outletId: String,
+    ): List<KioskoSmsTransactionEntity>
+
+    @Query(
+        """SELECT * FROM kiosko_sms_transactions
+           WHERE organization_id=:organizationId AND outlet_id=:outletId
            ORDER BY transaction_at_epoch_ms DESC, received_at_epoch_ms DESC, id DESC
            LIMIT :limit""",
     )
