@@ -55,6 +55,15 @@ BEGIN
      OR has_function_privilege('authenticated','private.flag_duplicate_kiosko_sms_transaction()','EXECUTE') THEN
     RAISE EXCEPTION 'SMS fraud trigger function grants are incorrect';
   END IF;
+  IF NOT has_function_privilege('service_role','public.kiosko_sms_duplicate_receipt_status(uuid,text,uuid[])','EXECUTE')
+     OR has_function_privilege('authenticated','public.kiosko_sms_duplicate_receipt_status(uuid,text,uuid[])','EXECUTE')
+     OR has_function_privilege('anon','public.kiosko_sms_duplicate_receipt_status(uuid,text,uuid[])','EXECUTE') THEN
+    RAISE EXCEPTION 'Persisted SMS receipt status RPC grants are incorrect';
+  END IF;
+  IF NOT has_function_privilege('service_role','private.flag_duplicate_kiosko_sms_transaction()','EXECUTE')
+     OR has_function_privilege('authenticated','private.flag_duplicate_kiosko_sms_transaction()','EXECUTE') THEN
+    RAISE EXCEPTION 'SMS fraud trigger function grants are incorrect';
+  END IF;
 
   -- Create two independent points of sale in one tenant.
   INSERT INTO public.organizations(id,name,slug)
@@ -162,6 +171,18 @@ BEGIN
      OR v_alert.first_sync_document_id IS DISTINCT FROM v_first_a
      OR v_alert.status IS DISTINCT FROM 'open' THEN
     RAISE EXCEPTION 'Fraud alert does not retain the expected sanitized transaction identity';
+  END IF;
+
+  -- The Edge Function reads the persisted receipt status, not the RPC's stale local result.
+  IF NOT EXISTS (
+    SELECT 1 FROM public.kiosko_sms_duplicate_receipt_status(
+      v_org,'contract-device',ARRAY[v_operation_id]
+    ) AS s
+    WHERE s.client_mutation_id=v_operation_id
+      AND s.outcome='rejected'
+      AND s.error_code='DUPLICATE_TRANSACTION_ID_FRAUD'
+  ) THEN
+    RAISE EXCEPTION 'Persisted receipt status RPC did not expose the trigger decision';
   END IF;
 
   -- Replaying the same device + operation UUID must remain idempotent.

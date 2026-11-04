@@ -76,3 +76,9 @@ Aucun test n'a été lancé durant la mise à jour documentaire. Aucun déploiem
 Le contrat `supabase/tests/20261104100000_kiosko_sms_duplicate_fraud_contract.sql` a été renforcé : il exécute des insertions comportementales sur des fixtures isolées pour vérifier l'identité canonique, l'isolation entre deux points de vente, la transformation d'un reçu de doublon en rejet frauduleux exclu des soldes, l'idempotence d'un retry technique, l'absence de faux positif sur un autre type d'entité et l'absence de corps SMS/PIN/OTP stockés.
 
 Le test Python local vérifie maintenant la présence de ces scénarios dans le contrat. **Ces nouveaux tests ne sont pas exécutés dans cette correction documentaire/code ; aucune CI ou base Supabase distante n'a été lancée.** Le statut reste **JAUNE** tant que le contrat est rejoué sur PostgreSQL 17 et que Deno/Android sont revérifiés sur le HEAD livré.
+
+## Synchronisation du statut de fraude — 4 novembre 2026
+
+L'Edge Function ne déduit plus la fraude d'un conflit générique `SERVER_RECORD_WINS`. La migration ajoute `public.kiosko_sms_duplicate_receipt_status(uuid,text,uuid[])`, une RPC SQL `SECURITY INVOKER` dont l'exécution est réservée à `service_role`. Elle retourne uniquement les statuts persistés des reçus concernés ; l'Edge Function marque une opération comme fraude seulement si PostgreSQL a enregistré `outcome=rejected` et `error_code=DUPLICATE_TRANSACTION_ID_FRAUD`. Les identifiants d'opération SMS sont validés comme UUID avant le RPC.
+
+Les tests SQL/Python couvrent ce contrat, mais ne sont pas encore exécutés. Aucun changement Supabase distant ni CI n'a été lancé ; statut global **JAUNE**.

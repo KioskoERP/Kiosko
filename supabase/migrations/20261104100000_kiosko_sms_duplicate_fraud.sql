@@ -169,4 +169,35 @@ COMMENT ON FUNCTION private.validate_kiosko_sms_transaction_identity() IS
 COMMENT ON FUNCTION private.flag_duplicate_kiosko_sms_transaction() IS
   'Converts a duplicate immutable sms_transaction insert conflict into a rejected fraud receipt and persists a sanitized fraud alert.';
 
+
+-- Read back the persisted trigger result for SMS operations. The batch RPC
+-- constructs its JSON result before BEFORE INSERT triggers rewrite sync_receipts,
+-- so the Edge Function must consult this canonical receipt rather than infer
+-- fraud from a generic SERVER_RECORD_WINS conflict.
+CREATE OR REPLACE FUNCTION public.kiosko_sms_duplicate_receipt_status(
+  p_organization_id uuid,
+  p_device_id text,
+  p_operation_ids uuid[]
+)
+RETURNS TABLE (client_mutation_id uuid, outcome text, error_code text)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $
+  SELECT r.client_mutation_id, r.outcome, r.error_code
+  FROM public.sync_receipts AS r
+  WHERE r.organization_id = p_organization_id
+    AND r.device_id = p_device_id
+    AND r.client_mutation_id = ANY(COALESCE(p_operation_ids, ARRAY[]::uuid[]));
+$;
+
+REVOKE ALL ON FUNCTION public.kiosko_sms_duplicate_receipt_status(uuid,text,uuid[])
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.kiosko_sms_duplicate_receipt_status(uuid,text,uuid[])
+  TO service_role;
+
+COMMENT ON FUNCTION public.kiosko_sms_duplicate_receipt_status(uuid,text,uuid[]) IS
+  'Returns only persisted idempotency receipt status for supplied Kiosko SMS operation IDs; callable by service_role only.';
+
 COMMIT;

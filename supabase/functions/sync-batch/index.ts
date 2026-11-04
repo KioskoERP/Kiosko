@@ -56,6 +56,9 @@ Deno.serve(async (request) => {
       return respond(400, { error: "INVALID_SMS_TRANSACTION_IDENTITY", operation_id: operationId || null });
     }
     if (!operationId) return respond(400, { error: "SMS_TRANSACTION_OPERATION_ID_REQUIRED" });
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(operationId)) {
+      return respond(400, { error: "INVALID_SMS_TRANSACTION_OPERATION_ID" });
+    }
     const normalizedOperationId = operationId.toLowerCase();
     if (seenSmsOperationIds.has(normalizedOperationId)) return respond(400, { error: "DUPLICATE_SMS_OPERATION_ID_IN_BATCH" });
     seenSmsOperationIds.add(normalizedOperationId);
@@ -105,15 +108,33 @@ Deno.serve(async (request) => {
   });
   if (syncError) return respond(403, { error: "SYNC_NOT_ALLOWED", code: syncError.code ?? null });
 
-  // A duplicate SMS ID is rejected by the database, logged as fraud, and explicitly excluded from balances.
+  // apply_sync_batch builds its response before the sync_receipts BEFORE INSERT
+  // trigger rewrites a duplicate into a fraud rejection. Read the persisted receipt
+  // status so the client response follows the database's canonical decision.
+  const duplicateFraudOperationIds = new Set<string>();
+  if (smsOperationIds.size > 0) {
+    const { data: receiptStatuses, error: receiptStatusError } = await admin.rpc("kiosko_sms_duplicate_receipt_status", {
+      p_organization_id: organizationId,
+      p_device_id: deviceId,
+      p_operation_ids: [...smsOperationIds],
+    });
+    if (receiptStatusError) return respond(503, { error: "SMS_RECEIPT_STATUS_UNAVAILABLE" });
+    for (const receipt of receiptStatuses ?? []) {
+      if (!isRecord(receipt)) continue;
+      const operationId = typeof receipt.client_mutation_id === "string"
+        ? receipt.client_mutation_id.toLowerCase()
+        : "";
+      if (receipt.outcome === "rejected" && receipt.error_code === "DUPLICATE_TRANSACTION_ID_FRAUD") {
+        duplicateFraudOperationIds.add(operationId);
+      }
+    }
+  }
+
   if (isRecord(result) && Array.isArray(result.results)) {
     const enrichedResults = result.results.map((rawResult) => {
       if (!isRecord(rawResult)) return rawResult;
       const operationId = typeof rawResult.operation_id === "string" ? rawResult.operation_id.toLowerCase() : "";
-      const duplicateSignal = rawResult.error_code === "SERVER_RECORD_WINS"
-        || rawResult.error_code === "DUPLICATE_TRANSACTION_ID_FRAUD"
-        || rawResult.fraud_flag === true;
-      if (!smsOperationIds.has(operationId) || !duplicateSignal) return rawResult;
+      if (!duplicateFraudOperationIds.has(operationId)) return rawResult;
       return {
         ...rawResult,
         outcome: "rejected",

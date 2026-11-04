@@ -34,7 +34,11 @@ class KioskoSmsDuplicateFraudTests(unittest.TestCase):
         self.assertIn("fraud_flag: true", edge)
         self.assertIn("count_for_balances: false", edge)
         self.assertIn("SMS_TRANSACTIONS_ARE_APPEND_ONLY", edge)
-        self.assertIn("if (!smsOperationIds.has(operationId) || !duplicateSignal) return rawResult;", edge)
+        self.assertIn("INVALID_SMS_TRANSACTION_OPERATION_ID", edge)
+        self.assertIn('admin.rpc("kiosko_sms_duplicate_receipt_status"', edge)
+        self.assertIn('receipt.outcome === "rejected"', edge)
+        self.assertIn('receipt.error_code === "DUPLICATE_TRANSACTION_ID_FRAUD"', edge)
+        self.assertNotIn('rawResult.error_code === "SERVER_RECORD_WINS"', edge)
 
     def test_database_contract_exercises_duplicate_retry_and_outlet_isolation(self):
         contract = read("supabase/tests/20261104100000_kiosko_sms_duplicate_fraud_contract.sql")
@@ -55,7 +59,8 @@ class KioskoSmsDuplicateFraudTests(unittest.TestCase):
         self.assertIn("Approvisionnement", docs)
         self.assertIn("Stock cash", docs)
         self.assertIn("Solde commission", docs)
-        self.assertIn("Les frais facturés au client sont une information de transaction.", docs)\n        self.assertIn("ne sont jamais ajoutés ni soustraits", docs)
+        self.assertIn("Les frais facturés au client sont une information de transaction.", docs)
+        self.assertIn("ne sont jamais ajoutés ni soustraits", docs)
 
 
 if __name__ == "__main__":

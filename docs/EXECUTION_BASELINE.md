@@ -107,3 +107,7 @@ Les permissions Android READ_SMS et RECEIVE_SMS sont des permissions dangereuses
 ## Durcissement du contrat anti-doublon — 4 novembre 2026
 
 Le test pgTAP du garde-fou anti-doublon ne se limite plus au catalogue : il exerce les triggers avec des reçus de test, vérifie la clé canonique, l'isolation par point de vente, l'idempotence et le filtrage des données sensibles. Le test Python ajoute des assertions de traçabilité. Les fichiers sont modifiés mais les tests ne sont pas encore exécutés ; les preuves de validation antérieures restent attachées au commit parent et ne sont pas transférées au nouveau HEAD.
+
+## Statut anti-doublon piloté par le reçu persistant — 4 novembre 2026
+
+L'Edge Function récupère après l'apply batch le statut des opérations SMS via `public.kiosko_sms_duplicate_receipt_status(uuid,text,uuid[])`. La fonction est `SECURITY INVOKER`, n'expose que les colonnes d'idempotence nécessaires et est exécutable uniquement par `service_role`. Le retour Android indique fraude uniquement si le reçu DB a été modifié par le trigger en rejet frauduleux. Les UUID d'opération sont vérifiés avant la synchronisation.

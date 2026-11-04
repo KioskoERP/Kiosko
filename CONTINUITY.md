@@ -82,3 +82,11 @@ Aucun test n'a été lancé durant la mise à jour documentaire. Aucun déploiem
 - Aucun changement apporté au calcul comptable OM/cash/commission ; aucun changement sur les autres applications.
 - **Tests non exécutés** : pas de PostgreSQL local disponible dans l'environnement courant, pas de CI lancée et aucune mutation Supabase distante.
 - Reprise : exécuter le contrat sur PostgreSQL 17 local/CI, traiter toute erreur, puis confirmer Deno et les sept builds Android avant le statut vert.
+
+## Source de vérité du retour anti-doublon — 4 novembre 2026
+
+- Correction de l'Edge Function : le résultat de fraude est désormais lu depuis le reçu effectivement persisté dans `sync_receipts`, après exécution des triggers.
+- RPC de lecture : `public.kiosko_sms_duplicate_receipt_status(uuid,text,uuid[])`, `SECURITY INVOKER`, droits retirés à PUBLIC/anon/authenticated et accordés à service_role uniquement.
+- Suppression de la déduction basée uniquement sur `SERVER_RECORD_WINS`, validation stricte de l'UUID d'opération SMS.
+- Contrat pgTAP ajoute l'appel à la RPC et vérifie ses privilèges.
+- Tests non exécutés ; aucune CI ni base distante touchée. Rejouer PostgreSQL/pgTAP et Deno avant toute déclaration verte.
