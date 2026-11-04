@@ -179,25 +179,23 @@ class KioskoSmsAccountingRepository(
                     continue
                 }
                 accepted++
-                when (
-                    capture(
-                        session = session,
-                        captured = KioskoCapturedSms(
-                            senderAddress = sender,
-                            body = body,
-                            transactionAtEpochMs = date,
-                            receivedAtEpochMs = date,
-                            imported = true,
-                            sourceMessageId = cursor.getLong(sourceIdIndex).toString(),
-                        ),
-                    )
-                ).also { outcome ->
-                    if (outcome == KioskoSmsIntakeOutcome.CONSENT_REVOKED ||
-                        outcome == KioskoSmsIntakeOutcome.NOT_CONFIGURED
-                    ) {
-                        throw SecurityException("SMS consent was revoked during import; the import was not marked complete")
-                    }
-                } {
+                val captureOutcome = capture(
+                    session = session,
+                    captured = KioskoCapturedSms(
+                        senderAddress = sender,
+                        body = body,
+                        transactionAtEpochMs = date,
+                        receivedAtEpochMs = date,
+                        imported = true,
+                        sourceMessageId = cursor.getLong(sourceIdIndex).toString(),
+                    ),
+                )
+                if (captureOutcome == KioskoSmsIntakeOutcome.CONSENT_REVOKED ||
+                    captureOutcome == KioskoSmsIntakeOutcome.NOT_CONFIGURED
+                ) {
+                    throw SecurityException("SMS consent was revoked during import; the import was not marked complete")
+                }
+                when (captureOutcome) {
                     KioskoSmsIntakeOutcome.DUPLICATE_FRAUD -> { stored++; duplicates++ }
                     KioskoSmsIntakeOutcome.STORED_FOR_REVIEW -> { stored++; needsReview++ }
                     KioskoSmsIntakeOutcome.IGNORED_NON_ORANGEMONEY -> ignored++
