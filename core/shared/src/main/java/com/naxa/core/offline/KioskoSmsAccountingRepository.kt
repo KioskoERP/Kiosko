@@ -30,7 +30,6 @@ import com.naxa.core.sms.KioskoSmsParty
 import com.naxa.core.security.KioskoAuthSession
 import org.json.JSONArray
 import org.json.JSONObject
-import java.security.MessageDigest
 import java.time.Instant
 import java.util.UUID
 
@@ -389,14 +388,14 @@ class KioskoSmsAccountingRepository(
         opening: KioskoAccountingOpeningEntity?,
     ): KioskoSmsTransactionEntity? {
         if (captured.senderAddress != KioskoOrangeMoneySmsParser.OFFICIAL_SENDER) return null
-        val id = stableEventId(
-            session.organizationId,
-            session.outletId,
-            DeviceIdentity.get(appContext),
-            captured.senderAddress,
-            captured.receivedAtEpochMs,
-            captured.body,
-            captured.sourceMessageId,
+        val id = KioskoSmsEventIdentity.create(
+            organizationId = session.organizationId,
+            outletId = session.outletId,
+            deviceId = DeviceIdentity.get(appContext),
+            sender = captured.senderAddress,
+            timestampEpochMs = captured.receivedAtEpochMs,
+            body = captured.body,
+            sourceMessageId = captured.sourceMessageId,
         )
         return when (val parsed = KioskoOrangeMoneySmsParser.parse(captured.senderAddress, captured.body)) {
             is KioskoOrangeMoneyParseResult.Ignored -> null
@@ -686,30 +685,6 @@ class KioskoSmsAccountingRepository(
         deltaXaf = deltaXaf,
         createdAtEpochMs = createdAtEpochMs,
     )
-
-    private fun stableEventId(
-        organizationId: String,
-        outletId: String,
-        deviceId: String,
-        sender: String,
-        timestamp: Long,
-        body: String,
-        sourceMessageId: String?,
-    ): String = stableId(
-        if (!sourceMessageId.isNullOrBlank()) {
-            "$organizationId|$outletId|$deviceId|$sender|android-sms:$sourceMessageId|$body"
-        } else {
-            "$organizationId|$outletId|$deviceId|$sender|$timestamp|$body"
-        },
-    )
-
-    private fun stableId(value: String): String {
-        val bytes = MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8)).copyOf(16)
-        bytes[6] = ((bytes[6].toInt() and 0x0f) or 0x50).toByte()
-        bytes[8] = ((bytes[8].toInt() and 0x3f) or 0x80).toByte()
-        val hex = bytes.joinToString("") { "%02x".format(it.toInt() and 0xff) }
-        return "${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}"
-    }
 
     private fun requireKioskoSession(session: KioskoAuthSession) {
         require(session.appCode == "kiosko") { "SMS accounting is available only in Kiosko" }
