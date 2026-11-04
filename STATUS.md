@@ -139,3 +139,13 @@ Rapport : [docs/AUDIT_SUPABASE_ADVISORS_2026-11-04.md](docs/AUDIT_SUPABASE_ADVIS
 - PostgreSQL run [41840778442](https://github.com/KioskoERP/Kiosko/actions/runs/41840778442) : en attente/exécution ; aucun résultat final revendiqué à l'instant de cette note.
 - Android run [41838039064](https://github.com/KioskoERP/Kiosko/actions/runs/41838039064) : toujours bloqué à l'étape Gradle (run started 13:26 UTC, dernier updated_at observé 13:27 UTC), aucun verdict ni journal final récupérable. Ne pas déclarer le build vert.
 - Le changement de mot de passe provisoire a nécessité une correction du contrat Edge : `updateUser()` ne doit pas dépendre d'une session implicite non persistée. La fonction serveur utilise désormais l'identité du JWT contrôlé, jamais un user_id fourni par le client.
+
+## Correctif du verrouillage de session — HEAD `50e0873098206642541044eb9e97229fd8be831a`
+
+- `KioskoSessionLockPolicy.kt` : remplace l'horloge civile par `SystemClock.elapsedRealtime()`, stocke le compteur de démarrages Android et invalide tout horodatage absent, ancien ou lié à un autre démarrage.
+- `KioskoAuthenticationGate.kt` : le contrôle d'inactivité et le pré-avertissement utilisent le compteur monotone ; une horloge de session invalide provoque immédiatement le verrouillage.
+- `core/shared/src/test/java/com/naxa/core/security/KioskoSessionActivityClockTest.kt` : quatre tests JUnit ajoutés (même démarrage, redémarrage, retour du compteur, compteur de démarrage indisponible).
+- `core/shared/build.gradle.kts` : ajout de JUnit 4.13.2 pour les tests JVM.
+- Commits sur `main` : `b1801f2` (politique), `b460276` (gate), `98a5aac` (dépendance test), `50e0873` (tests).
+- **Exécution des tests : non effectuée.** Aucune CI, aucun workflow, aucun déploiement et aucune migration Supabase n'ont été lancés. Le commit courant reste à valider par Gradle ; aucune preuve « vert » n'est revendiquée.
+- **Réserve :** la lecture du compteur Android doit être vérifiée sur les appareils cibles ; si le système ne le fournit pas, la politique échoue volontairement en verrouillant la session.
