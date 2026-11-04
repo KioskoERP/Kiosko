@@ -50,6 +50,8 @@ class KioskoSmsDuplicateFraudTests(unittest.TestCase):
         self.assertIn("count_for_balances", contract)
         self.assertIn("ON CONFLICT DO NOTHING", contract)
         self.assertIn("Technical retry created a second fraud alert", contract)
+        self.assertIn("tgrelid='public.sync_documents'::regclass", contract)
+        self.assertIn("tgrelid='public.sync_receipts'::regclass", contract)
         self.assertIn("Canonical transaction scope is wrong", contract)
         self.assertIn("Non-SMS conflict was incorrectly changed", contract)
         self.assertIn("Sensitive SMS content was persisted", contract)

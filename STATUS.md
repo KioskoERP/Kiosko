@@ -82,3 +82,7 @@ Le test Python local vérifie maintenant la présence de ces scénarios dans le 
 L'Edge Function ne déduit plus la fraude d'un conflit générique `SERVER_RECORD_WINS`. La migration ajoute `public.kiosko_sms_duplicate_receipt_status(uuid,text,uuid[])`, une RPC SQL `SECURITY INVOKER` dont l'exécution est réservée à `service_role`. Elle retourne uniquement les statuts persistés des reçus concernés ; l'Edge Function marque une opération comme fraude seulement si PostgreSQL a enregistré `outcome=rejected` et `error_code=DUPLICATE_TRANSACTION_ID_FRAUD`. Les identifiants d'opération SMS sont validés comme UUID avant le RPC.
 
 Les tests SQL/Python couvrent ce contrat, mais ne sont pas encore exécutés. Aucun changement Supabase distant ni CI n'a été lancé ; statut global **JAUNE**.
+
+## Correction du contrôle pg_trigger — 4 novembre 2026
+
+Le contrat PostgreSQL ne compte désormais que les deux déclarations de triggers sur les tables parentes `public.sync_documents` et `public.sync_receipts`. Les triggers clonés automatiquement par PostgreSQL sur les partitions de `sync_documents` ne sont plus comptés comme des déclarations supplémentaires. Cette correction évite un faux échec du test de catalogue.

@@ -90,3 +90,7 @@ Aucun test n'a été lancé durant la mise à jour documentaire. Aucun déploiem
 - Suppression de la déduction basée uniquement sur `SERVER_RECORD_WINS`, validation stricte de l'UUID d'opération SMS.
 - Contrat pgTAP ajoute l'appel à la RPC et vérifie ses privilèges.
 - Tests non exécutés ; aucune CI ni base distante touchée. Rejouer PostgreSQL/pgTAP et Deno avant toute déclaration verte.
+
+## Ajustement du test des triggers partitionnés — 4 novembre 2026
+
+Le pgTAP filtre maintenant les lignes `pg_trigger` par `tgrelid` parent. Les clones hérités des partitions ne faussent plus le compte attendu de deux triggers déclarés.

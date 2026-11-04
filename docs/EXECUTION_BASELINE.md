@@ -111,3 +111,7 @@ Le test pgTAP du garde-fou anti-doublon ne se limite plus au catalogue : il exer
 ## Statut anti-doublon piloté par le reçu persistant — 4 novembre 2026
 
 L'Edge Function récupère après l'apply batch le statut des opérations SMS via `public.kiosko_sms_duplicate_receipt_status(uuid,text,uuid[])`. La fonction est `SECURITY INVOKER`, n'expose que les colonnes d'idempotence nécessaires et est exécutable uniquement par `service_role`. Le retour Android indique fraude uniquement si le reçu DB a été modifié par le trigger en rejet frauduleux. Les UUID d'opération sont vérifiés avant la synchronisation.
+
+## Vérification des triggers partitionnés — 4 novembre 2026
+
+Le contrat de migration compte les triggers par relation déclarante (`tgrelid`) afin d'exclure les copies automatiques que PostgreSQL installe sur les partitions enfants.
