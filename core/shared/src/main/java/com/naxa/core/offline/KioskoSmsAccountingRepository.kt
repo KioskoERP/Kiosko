@@ -392,6 +392,7 @@ class KioskoSmsAccountingRepository(
         val id = stableEventId(
             session.organizationId,
             session.outletId,
+            DeviceIdentity.get(appContext),
             captured.senderAddress,
             captured.receivedAtEpochMs,
             captured.body,
@@ -689,15 +690,16 @@ class KioskoSmsAccountingRepository(
     private fun stableEventId(
         organizationId: String,
         outletId: String,
+        deviceId: String,
         sender: String,
         timestamp: Long,
         body: String,
         sourceMessageId: String?,
     ): String = stableId(
         if (!sourceMessageId.isNullOrBlank()) {
-            "$organizationId|$outletId|$sender|android-sms:$sourceMessageId|$body"
+            "$organizationId|$outletId|$deviceId|$sender|android-sms:$sourceMessageId|$body"
         } else {
-            "$organizationId|$outletId|$sender|$timestamp|$body"
+            "$organizationId|$outletId|$deviceId|$sender|$timestamp|$body"
         },
     )
 
