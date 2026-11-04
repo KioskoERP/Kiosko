@@ -81,10 +81,11 @@ class KioskoSmsAccountingRepository(
         session: KioskoAuthSession,
         commercialPhone: String,
         commercialAccountName: String,
-        consentedAtEpochMs: Long = System.currentTimeMillis(),
+        consentedAtEpochMs: Long,
     ) {
         requireKioskoSession(session)
         requireManagementRole(session)
+        require(consentedAtEpochMs > 0L) { "An explicit SMS consent timestamp is required" }
         require(dao.getOpening(session.organizationId, session.outletId) == null) {
             "The commercial SMS identity is locked after accounting activation; use an audited change procedure"
         }
