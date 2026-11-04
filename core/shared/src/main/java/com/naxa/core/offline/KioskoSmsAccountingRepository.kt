@@ -49,6 +49,8 @@ enum class KioskoSmsIntakeOutcome {
     STORED_NON_CONFIRMED,
     DUPLICATE_FRAUD,
     ALREADY_IMPORTED,
+    NOT_CONFIGURED,
+    CONSENT_REVOKED,
 }
 
 data class KioskoSmsImportSummary(
@@ -287,13 +289,14 @@ class KioskoSmsAccountingRepository(
         require(senderAddress == KioskoOrangeMoneySmsParser.OFFICIAL_SENDER) {
             "Only messages from the exact OrangeMoney sender are processed"
         }
-        val settings = dao.getOutletSettings(session.organizationId, session.outletId)
-            ?: return KioskoSmsIntakeOutcome.STORED_FOR_REVIEW
-        require(settings.smsConsentAtEpochMs > 0L && hasSmsPermissions()) {
-            "The user consent and both SMS permissions must remain active"
-        }
+        if (!hasSmsPermissions()) return KioskoSmsIntakeOutcome.CONSENT_REVOKED
         var shouldScheduleSync = false
         val outcome = database.withTransaction {
+            val settings = dao.getOutletSettings(session.organizationId, session.outletId)
+                ?: return@withTransaction KioskoSmsIntakeOutcome.NOT_CONFIGURED
+            if (settings.smsConsentAtEpochMs <= 0L || !hasSmsPermissions()) {
+                return@withTransaction KioskoSmsIntakeOutcome.CONSENT_REVOKED
+            }
             val opening = dao.getOpening(session.organizationId, session.outletId)
             val transaction = parseToEntity(
                 session = session,
