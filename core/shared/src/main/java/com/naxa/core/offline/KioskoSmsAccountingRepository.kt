@@ -1,0 +1,687 @@
+package com.naxa.core.offline
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.provider.Telephony
+import androidx.core.content.ContextCompat
+import androidx.room.withTransaction
+import com.naxa.core.accounting.KioskoAccountingEngine
+import com.naxa.core.accounting.KioskoAccountingOpeningEntity
+import com.naxa.core.accounting.KioskoAccountingOperation
+import com.naxa.core.accounting.KioskoBalances
+import com.naxa.core.accounting.KioskoLedgerAccount
+import com.naxa.core.accounting.KioskoLedgerEntry
+import com.naxa.core.accounting.KioskoLedgerEntryEntity
+import com.naxa.core.accounting.KioskoPostingResult
+import com.naxa.core.accounting.KioskoSmsOutletSettingsEntity
+import com.naxa.core.accounting.KioskoSmsTransactionEntity
+import com.naxa.core.sms.KioskoOrangeMoneyClassificationIssue
+import com.naxa.core.sms.KioskoOrangeMoneyClassificationResolver
+import com.naxa.core.sms.KioskoOrangeMoneyClassificationResult
+import com.naxa.core.sms.KioskoOrangeMoneyOperationLabel
+import com.naxa.core.sms.KioskoOrangeMoneyParseResult
+import com.naxa.core.sms.KioskoOrangeMoneySmsParser
+import com.naxa.core.sms.KioskoOrangeMoneyTransactionStatus
+import com.naxa.core.sms.KioskoOutletSmsIdentity
+import com.naxa.core.sms.KioskoOutletSmsIdentityMatcher
+import com.naxa.core.sms.KioskoOutletSmsIdentityOutcome
+import com.naxa.core.sms.KioskoSmsParty
+import com.naxa.core.security.KioskoAuthSession
+import org.json.JSONArray
+import org.json.JSONObject
+import java.security.MessageDigest
+import java.time.Instant
+import java.util.UUID
+
+data class KioskoCapturedSms(
+    val senderAddress: String,
+    val body: String,
+    val transactionAtEpochMs: Long,
+    val receivedAtEpochMs: Long,
+    val imported: Boolean,
+)
+
+enum class KioskoSmsIntakeOutcome {
+    IGNORED_NON_ORANGEMONEY,
+    STORED_FOR_REVIEW,
+    STORED_PENDING_ACTIVATION,
+    STORED_HISTORICAL,
+    POSTED,
+    STORED_NON_CONFIRMED,
+    DUPLICATE_FRAUD,
+    ALREADY_IMPORTED,
+}
+
+data class KioskoSmsImportSummary(
+    val scanned: Int,
+    val acceptedSender: Int,
+    val ignored: Int,
+    val stored: Int,
+    val duplicates: Int,
+    val needsReview: Int,
+)
+
+/**
+ * Local OrangeMoney intake. Raw message bodies are consumed only in memory, parsed, and hashed
+ * for an idempotent local event ID; neither the body nor its digest is put in the outbox payload.
+ */
+class KioskoSmsAccountingRepository(
+    private val context: Context,
+    private val database: KioskoOfflineDatabase,
+) {
+    private val appContext = context.applicationContext
+    private val dao get() = database.kioskoAccountingDao()
+
+    fun hasSmsPermissions(): Boolean =
+        ContextCompat.checkSelfPermission(appContext, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED &&
+            ContextCompat.checkSelfPermission(appContext, Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED
+
+    suspend fun configureOutlet(
+        session: KioskoAuthSession,
+        commercialPhone: String,
+        commercialAccountName: String,
+        consentedAtEpochMs: Long = System.currentTimeMillis(),
+    ) {
+        requireKioskoSession(session)
+        require(commercialPhone.filter(Char::isDigit).length >= 9) { "A valid Orange Money commercial number is required" }
+        require(commercialAccountName.isNotBlank()) { "The Orange Money account name is required" }
+        require(hasSmsPermissions()) { "SMS permissions must be granted after explicit user consent" }
+
+        dao.saveOutletSettings(
+            KioskoSmsOutletSettingsEntity(
+                organizationId = session.organizationId,
+                outletId = session.outletId,
+                commercialPhone = commercialPhone.trim(),
+                commercialAccountName = commercialAccountName.trim(),
+                smsConsentAtEpochMs = consentedAtEpochMs,
+                updatedAtEpochMs = System.currentTimeMillis(),
+            ),
+        )
+    }
+
+    /**
+     * Reads historical SMS in cursor order. Only the exact OrangeMoney sender is retained.
+     * The body is never persisted or sent to the server.
+     */
+    suspend fun importExistingMessages(
+        session: KioskoAuthSession,
+        onProgress: (scanned: Int, stored: Int) -> Unit = { _, _ -> },
+    ): KioskoSmsImportSummary {
+        requireKioskoSession(session)
+        require(ContextCompat.checkSelfPermission(appContext, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED) {
+            "READ_SMS permission is required for historical import"
+        }
+        val settings = dao.getOutletSettings(session.organizationId, session.outletId)
+            ?: error("The point-of-sale SMS identity and consent must be saved before import")
+
+        var scanned = 0
+        var accepted = 0
+        var ignored = 0
+        var stored = 0
+        var duplicates = 0
+        var needsReview = 0
+
+        val projection = arrayOf(
+            Telephony.Sms.ADDRESS,
+            Telephony.Sms.BODY,
+            Telephony.Sms.DATE,
+        )
+        appContext.contentResolver.query(
+            Telephony.Sms.CONTENT_URI,
+            projection,
+            null,
+            null,
+            "${Telephony.Sms.DATE} ASC",
+        )?.use { cursor ->
+            val addressIndex = cursor.getColumnIndexOrThrow(Telephony.Sms.ADDRESS)
+            val bodyIndex = cursor.getColumnIndexOrThrow(Telephony.Sms.BODY)
+            val dateIndex = cursor.getColumnIndexOrThrow(Telephony.Sms.DATE)
+            while (cursor.moveToNext()) {
+                scanned++
+                val sender = cursor.getString(addressIndex).orEmpty()
+                val body = cursor.getString(bodyIndex).orEmpty()
+                val date = cursor.getLong(dateIndex)
+                if (sender != KioskoOrangeMoneySmsParser.OFFICIAL_SENDER || body.isBlank() || date <= 0L) {
+                    ignored++
+                    continue
+                }
+                accepted++
+                when (
+                    capture(
+                        session = session,
+                        settings = settings,
+                        captured = KioskoCapturedSms(
+                            senderAddress = sender,
+                            body = body,
+                            transactionAtEpochMs = date,
+                            receivedAtEpochMs = date,
+                            imported = true,
+                        ),
+                    )
+                ) {
+                    KioskoSmsIntakeOutcome.DUPLICATE_FRAUD -> { stored++; duplicates++ }
+                    KioskoSmsIntakeOutcome.STORED_FOR_REVIEW -> { stored++; needsReview++ }
+                    KioskoSmsIntakeOutcome.IGNORED_NON_ORANGEMONEY -> ignored++
+                    KioskoSmsIntakeOutcome.ALREADY_IMPORTED -> Unit
+                    else -> stored++
+                }
+                if (scanned % 100 == 0) onProgress(scanned, stored)
+            }
+        } ?: error("Unable to read the Android SMS inbox")
+
+        onProgress(scanned, stored)
+        return KioskoSmsImportSummary(scanned, accepted, ignored, stored, duplicates, needsReview)
+    }
+
+    /**
+     * Opens the accounting period exactly once, after historical import and reconciliation.
+     * Existing messages are processed chronologically: pre-cutoff rows remain historical;
+     * rows dated at/after cutoff are classified and posted once.
+     */
+    suspend fun activateAccounting(
+        session: KioskoAuthSession,
+        startedAtEpochMs: Long,
+        openingOmXaf: Long,
+        openingCashXaf: Long,
+        openingCommissionXaf: Long,
+    ) {
+        requireKioskoSession(session)
+        require(startedAtEpochMs > 0L && startedAtEpochMs <= System.currentTimeMillis()) {
+            "The accounting cut-off must be a confirmed point in time"
+        }
+        val settings = requireNotNull(dao.getOutletSettings(session.organizationId, session.outletId)) {
+            "Configure and import the OrangeMoney SMS history before opening the accounts"
+        }
+        require(openingOmXaf >= 0L && openingCashXaf >= 0L && openingCommissionXaf >= 0L) {
+            "Opening balances cannot be negative"
+        }
+
+        var shouldScheduleSync = false
+        database.withTransaction {
+            dao.createOpening(
+                KioskoAccountingOpeningEntity(
+                    organizationId = session.organizationId,
+                    outletId = session.outletId,
+                    accountingStartedAtEpochMs = startedAtEpochMs,
+                    openingOmXaf = openingOmXaf,
+                    openingCashXaf = openingCashXaf,
+                    openingCommissionXaf = openingCommissionXaf,
+                    createdByUserId = session.userId,
+                    createdAtEpochMs = System.currentTimeMillis(),
+                ),
+            )
+
+            dao.pendingActivationTransactions(session.organizationId, session.outletId).forEach { pending ->
+                val finalized = finalizePendingTransaction(
+                    session = session,
+                    settings = settings,
+                    opening = requireNotNull(dao.getOpening(session.organizationId, session.outletId)),
+                    transaction = pending,
+                )
+                dao.updateSmsTransaction(finalized)
+                if (finalized.transactionId != null) {
+                    enqueueStructuredTransaction(session, finalized)
+                    shouldScheduleSync = true
+                }
+            }
+        }
+        if (shouldScheduleSync) SyncScheduler.schedule(appContext)
+    }
+
+    suspend fun captureIncomingMessage(
+        session: KioskoAuthSession,
+        senderAddress: String,
+        body: String,
+        receivedAtEpochMs: Long = System.currentTimeMillis(),
+    ): KioskoSmsIntakeOutcome {
+        requireKioskoSession(session)
+        require(senderAddress == KioskoOrangeMoneySmsParser.OFFICIAL_SENDER) {
+            "Only messages from the exact OrangeMoney sender are processed"
+        }
+        val settings = dao.getOutletSettings(session.organizationId, session.outletId)
+            ?: return KioskoSmsIntakeOutcome.STORED_FOR_REVIEW
+        require(settings.smsConsentAtEpochMs > 0L && hasSmsPermissions()) {
+            "The user consent and both SMS permissions must remain active"
+        }
+        val outcome = database.withTransaction {
+            val opening = dao.getOpening(session.organizationId, session.outletId)
+            val transaction = parseToEntity(
+                session = session,
+                settings = settings,
+                captured = KioskoCapturedSms(
+                    senderAddress = senderAddress,
+                    body = body,
+                    transactionAtEpochMs = receivedAtEpochMs,
+                    receivedAtEpochMs = receivedAtEpochMs,
+                    imported = false,
+                ),
+                opening = opening,
+            ) ?: return@withTransaction KioskoSmsIntakeOutcome.IGNORED_NON_ORANGEMONEY
+
+            val inserted = dao.insertSmsTransaction(transaction)
+            if (inserted == -1L) return@withTransaction KioskoSmsIntakeOutcome.ALREADY_IMPORTED
+
+            val canonicalDuplicate = transaction.transactionId?.let {
+                dao.findCanonicalTransaction(session.organizationId, session.outletId, transaction.providerCode, it)
+            } != null
+
+            val finalized = when {
+                canonicalDuplicate -> transaction.copy(
+                    recordStatus = STATUS_DUPLICATE_FRAUD,
+                    issueCode = "DUPLICATE_TRANSACTION_ID",
+                    isDuplicate = true,
+                    countForBalances = false,
+                )
+                opening == null -> transaction.copy(
+                    recordStatus = STATUS_PENDING_ACTIVATION,
+                    isHistorical = false,
+                    countForBalances = false,
+                )
+                else -> finalizePendingTransaction(session, settings, opening, transaction)
+            }
+            if (finalized != transaction) dao.updateSmsTransaction(finalized)
+
+            var schedule = false
+            if (opening != null && finalized.transactionId != null) {
+                enqueueStructuredTransaction(session, finalized)
+                schedule = true
+            }
+            if (schedule) SyncScheduler.schedule(appContext)
+
+            outcomeFor(finalized)
+        }
+        return outcome
+    }
+
+    suspend fun currentBalances(session: KioskoAuthSession): KioskoBalances? {
+        requireKioskoSession(session)
+        val opening = dao.getOpening(session.organizationId, session.outletId) ?: return null
+        return balancesFor(opening)
+    }
+
+    suspend fun recentTransactions(session: KioskoAuthSession, limit: Int = 200): List<KioskoSmsTransactionEntity> {
+        requireKioskoSession(session)
+        return dao.recentTransactions(session.organizationId, session.outletId, limit.coerceIn(1, 500))
+    }
+
+    suspend fun searchByClientPhone(
+        session: KioskoAuthSession,
+        phone: String,
+        limit: Int = 100,
+    ): List<KioskoSmsTransactionEntity> {
+        requireKioskoSession(session)
+        val normalized = phone.filter(Char::isDigit)
+        require(normalized.length >= 8) { "Enter a client phone number" }
+        return dao.searchByClientPhone(session.organizationId, session.outletId, normalized, limit.coerceIn(1, 200))
+    }
+
+    private suspend fun capture(
+        session: KioskoAuthSession,
+        settings: KioskoSmsOutletSettingsEntity,
+        captured: KioskoCapturedSms,
+    ): KioskoSmsIntakeOutcome = database.withTransaction {
+        val opening = dao.getOpening(session.organizationId, session.outletId)
+        val transaction = parseToEntity(session, settings, captured, opening)
+            ?: return@withTransaction KioskoSmsIntakeOutcome.IGNORED_NON_ORANGEMONEY
+        val inserted = dao.insertSmsTransaction(transaction)
+        if (inserted == -1L) return@withTransaction KioskoSmsIntakeOutcome.ALREADY_IMPORTED
+
+        val duplicate = transaction.transactionId?.let {
+            dao.findCanonicalTransaction(session.organizationId, session.outletId, transaction.providerCode, it)
+        } != null
+        val finalized = when {
+            duplicate -> transaction.copy(
+                recordStatus = STATUS_DUPLICATE_FRAUD,
+                issueCode = "DUPLICATE_TRANSACTION_ID",
+                isDuplicate = true,
+                countForBalances = false,
+            )
+            opening == null -> transaction.copy(recordStatus = STATUS_PENDING_ACTIVATION)
+            else -> finalizePendingTransaction(session, settings, opening, transaction)
+        }
+        if (finalized != transaction) dao.updateSmsTransaction(finalized)
+        if (opening != null && finalized.transactionId != null) {
+            enqueueStructuredTransaction(session, finalized)
+            SyncScheduler.schedule(appContext)
+        }
+        outcomeFor(finalized)
+    }
+
+    private fun parseToEntity(
+        session: KioskoAuthSession,
+        settings: KioskoSmsOutletSettingsEntity,
+        captured: KioskoCapturedSms,
+        opening: KioskoAccountingOpeningEntity?,
+    ): KioskoSmsTransactionEntity? {
+        if (captured.senderAddress != KioskoOrangeMoneySmsParser.OFFICIAL_SENDER) return null
+        val id = stableEventId(captured.senderAddress, captured.receivedAtEpochMs, captured.body)
+        return when (val parsed = KioskoOrangeMoneySmsParser.parse(captured.senderAddress, captured.body)) {
+            is KioskoOrangeMoneyParseResult.Ignored -> null
+            is KioskoOrangeMoneyParseResult.NeedsReview -> KioskoSmsTransactionEntity(
+                id = id,
+                organizationId = session.organizationId,
+                outletId = session.outletId,
+                providerCode = PROVIDER_CODE,
+                senderAddress = captured.senderAddress,
+                transactionId = null,
+                transactionAtEpochMs = captured.transactionAtEpochMs,
+                receivedAtEpochMs = captured.receivedAtEpochMs,
+                operationLabel = null,
+                sourceStatus = null,
+                recordStatus = STATUS_NEEDS_REVIEW,
+                issueCode = parsed.issue.name,
+                identityOutcome = null,
+                accountingKind = null,
+                emitterPhone = null,
+                emitterName = null,
+                beneficiaryPhone = null,
+                beneficiaryName = null,
+                amountXaf = null,
+                clientFeeXaf = null,
+                commissionXaf = null,
+                isDuplicate = false,
+                isImported = captured.imported,
+                isHistorical = false,
+                countForBalances = false,
+                parserVersion = PARSER_VERSION,
+                createdAtEpochMs = System.currentTimeMillis(),
+            )
+            is KioskoOrangeMoneyParseResult.Parsed -> {
+                val identity = KioskoOutletSmsIdentity(
+                    phoneNumber = settings.commercialPhone,
+                    accountName = settings.commercialAccountName,
+                )
+                val identityOutcome = KioskoOutletSmsIdentityMatcher.classify(
+                    identity,
+                    parsed.emitter,
+                    parsed.beneficiary,
+                )
+                val kind = when (identityOutcome) {
+                    KioskoOutletSmsIdentityOutcome.MATCHED_EMITTER -> when (parsed.operationLabel) {
+                        KioskoOrangeMoneyOperationLabel.DEPOSIT -> "CUSTOMER_DEPOSIT"
+                        KioskoOrangeMoneyOperationLabel.TRANSFER -> "TRANSFER_SENT"
+                        KioskoOrangeMoneyOperationLabel.WITHDRAWAL -> null
+                    }
+                    KioskoOutletSmsIdentityOutcome.MATCHED_BENEFICIARY -> when (parsed.operationLabel) {
+                        KioskoOrangeMoneyOperationLabel.WITHDRAWAL -> "CUSTOMER_WITHDRAWAL"
+                        KioskoOrangeMoneyOperationLabel.TRANSFER -> "TRANSFER_RECEIVED"
+                        KioskoOrangeMoneyOperationLabel.DEPOSIT -> null
+                    }
+                    else -> null
+                }
+                val beforeCutoff = opening != null && captured.transactionAtEpochMs < opening.accountingStartedAtEpochMs
+                KioskoSmsTransactionEntity(
+                    id = id,
+                    organizationId = session.organizationId,
+                    outletId = session.outletId,
+                    providerCode = PROVIDER_CODE,
+                    senderAddress = captured.senderAddress,
+                    transactionId = parsed.transactionId,
+                    transactionAtEpochMs = captured.transactionAtEpochMs,
+                    receivedAtEpochMs = captured.receivedAtEpochMs,
+                    operationLabel = parsed.operationLabel.name,
+                    sourceStatus = parsed.status.name,
+                    recordStatus = when {
+                        beforeCutoff -> STATUS_HISTORICAL
+                        opening == null -> STATUS_PENDING_ACTIVATION
+                        else -> STATUS_PENDING_CLASSIFICATION
+                    },
+                    issueCode = null,
+                    identityOutcome = identityOutcome.name,
+                    accountingKind = kind,
+                    emitterPhone = parsed.emitter.phoneNumber,
+                    emitterName = parsed.emitter.accountName,
+                    beneficiaryPhone = parsed.beneficiary.phoneNumber,
+                    beneficiaryName = parsed.beneficiary.accountName,
+                    amountXaf = parsed.amountXaf,
+                    clientFeeXaf = parsed.clientFeeXaf,
+                    commissionXaf = parsed.commissionXaf,
+                    isDuplicate = false,
+                    isImported = captured.imported,
+                    isHistorical = beforeCutoff,
+                    countForBalances = false,
+                    parserVersion = PARSER_VERSION,
+                    createdAtEpochMs = System.currentTimeMillis(),
+                )
+            }
+        }
+    }
+
+    private suspend fun finalizePendingTransaction(
+        session: KioskoAuthSession,
+        settings: KioskoSmsOutletSettingsEntity,
+        opening: KioskoAccountingOpeningEntity,
+        transaction: KioskoSmsTransactionEntity,
+    ): KioskoSmsTransactionEntity {
+        if (transaction.transactionId == null || transaction.amountXaf == null ||
+            transaction.operationLabel == null || transaction.sourceStatus == null
+        ) {
+            return transaction.copy(recordStatus = STATUS_NEEDS_REVIEW, countForBalances = false)
+        }
+        if (transaction.transactionAtEpochMs < opening.accountingStartedAtEpochMs) {
+            return transaction.copy(
+                recordStatus = STATUS_HISTORICAL,
+                isHistorical = true,
+                countForBalances = false,
+                issueCode = null,
+            )
+        }
+
+        val parsed = parsedFrom(transaction)
+        val identityOutcome = KioskoOutletSmsIdentityMatcher.classify(
+            KioskoOutletSmsIdentity(settings.commercialPhone, settings.commercialAccountName),
+            parsed.emitter,
+            parsed.beneficiary,
+        )
+        val classification = KioskoOrangeMoneyClassificationResolver.resolve(
+            parsed = parsed,
+            identityOutcome = identityOutcome,
+            insideAccountingPeriod = true,
+        )
+        if (classification is KioskoOrangeMoneyClassificationResult.NeedsReview) {
+            return transaction.copy(
+                recordStatus = STATUS_NEEDS_REVIEW,
+                identityOutcome = identityOutcome.name,
+                issueCode = classification.issue.name,
+                countForBalances = false,
+            )
+        }
+        classification as KioskoOrangeMoneyClassificationResult.Classified
+        val operation = classification.accountingOperation
+        if (operation.status != com.naxa.core.accounting.KioskoAccountingStatus.CONFIRMED) {
+            return transaction.copy(
+                recordStatus = operation.status.name,
+                identityOutcome = identityOutcome.name,
+                accountingKind = operation.kind.name,
+                countForBalances = false,
+            )
+        }
+
+        val currentBalances = balancesFor(opening)
+        val posting = KioskoAccountingEngine.post(
+            operation = operation,
+            balances = currentBalances,
+            alreadyPostedSourceIds = dao.postedSourceTransactionIds(session.organizationId, session.outletId).toSet(),
+        )
+        return when (posting) {
+            is KioskoPostingResult.Rejected -> transaction.copy(
+                recordStatus = STATUS_NEEDS_REVIEW,
+                identityOutcome = identityOutcome.name,
+                accountingKind = operation.kind.name,
+                issueCode = posting.reason.name,
+                countForBalances = false,
+            )
+            is KioskoPostingResult.Posted -> {
+                val entries = posting.entries.map { it.toEntity(session, transaction, System.currentTimeMillis()) }
+                if (entries.isNotEmpty()) dao.insertLedgerEntries(entries)
+                transaction.copy(
+                    recordStatus = STATUS_POSTED,
+                    identityOutcome = identityOutcome.name,
+                    accountingKind = operation.kind.name,
+                    issueCode = null,
+                    isHistorical = false,
+                    countForBalances = true,
+                )
+            }
+        }
+    }
+
+    private fun balancesFor(opening: KioskoAccountingOpeningEntity): KioskoBalances = KioskoBalances(
+        omXaf = Math.addExact(
+            opening.openingOmXaf,
+            dao.sumLedgerAccount(opening.organizationId, opening.outletId, KioskoLedgerAccount.OM_FLOAT.name),
+        ),
+        cashXaf = Math.addExact(
+            opening.openingCashXaf,
+            dao.sumLedgerAccount(opening.organizationId, opening.outletId, KioskoLedgerAccount.CASH_STOCK.name),
+        ),
+        commissionXaf = Math.addExact(
+            opening.openingCommissionXaf,
+            dao.sumLedgerAccount(opening.organizationId, opening.outletId, KioskoLedgerAccount.COMMISSION.name),
+        ),
+    )
+
+    private fun parsedFrom(transaction: KioskoSmsTransactionEntity): KioskoOrangeMoneyParseResult.Parsed =
+        KioskoOrangeMoneyParseResult.Parsed(
+            transactionId = requireNotNull(transaction.transactionId),
+            operationLabel = KioskoOrangeMoneyOperationLabel.valueOf(requireNotNull(transaction.operationLabel)),
+            status = KioskoOrangeMoneyTransactionStatus.valueOf(requireNotNull(transaction.sourceStatus)),
+            emitter = KioskoSmsParty(transaction.emitterPhone, transaction.emitterName),
+            beneficiary = KioskoSmsParty(transaction.beneficiaryPhone, transaction.beneficiaryName),
+            amountXaf = requireNotNull(transaction.amountXaf),
+            clientFeeXaf = transaction.clientFeeXaf,
+            commissionXaf = transaction.commissionXaf,
+        )
+
+    private suspend fun enqueueStructuredTransaction(
+        session: KioskoAuthSession,
+        transaction: KioskoSmsTransactionEntity,
+    ) {
+        val transactionId = transaction.transactionId ?: return
+        val eventPayload = JSONObject().apply {
+            put("provider_code", PROVIDER_CODE)
+            put("transaction_id", transactionId)
+            put("transaction_at_epoch_ms", transaction.transactionAtEpochMs)
+            put("received_at_epoch_ms", transaction.receivedAtEpochMs)
+            put("operation_label", transaction.operationLabel ?: JSONObject.NULL)
+            put("source_status", transaction.sourceStatus ?: JSONObject.NULL)
+            put("record_status", transaction.recordStatus)
+            put("issue_code", transaction.issueCode ?: JSONObject.NULL)
+            put("identity_outcome", transaction.identityOutcome ?: JSONObject.NULL)
+            put("accounting_kind", transaction.accountingKind ?: JSONObject.NULL)
+            put("emitter_phone", transaction.emitterPhone ?: JSONObject.NULL)
+            put("emitter_name", transaction.emitterName ?: JSONObject.NULL)
+            put("beneficiary_phone", transaction.beneficiaryPhone ?: JSONObject.NULL)
+            put("beneficiary_name", transaction.beneficiaryName ?: JSONObject.NULL)
+            put("amount_xaf", transaction.amountXaf ?: JSONObject.NULL)
+            put("client_fee_xaf", transaction.clientFeeXaf ?: JSONObject.NULL)
+            put("commission_xaf", transaction.commissionXaf ?: JSONObject.NULL)
+            put("is_duplicate", transaction.isDuplicate)
+            put("is_imported", transaction.isImported)
+            put("is_historical", transaction.isHistorical)
+            put("count_for_balances", transaction.countForBalances)
+            put("parser_version", transaction.parserVersion)
+            put("ledger_entries", JSONArray().apply {
+                dao.ledgerEntries(session.organizationId, session.outletId)
+                    .filter { it.sourceTransactionId == transaction.id }
+                    .forEach { entry ->
+                        put(JSONObject().apply {
+                            put("account", entry.account)
+                            put("delta_xaf", entry.deltaXaf)
+                        })
+                    }
+            })
+        }
+        val payload = eventPayload.toString()
+        SyncPayloadSafety.requireSafe(payload)
+        val now = Instant.ofEpochMilli(transaction.receivedAtEpochMs).toString()
+        val deviceId = DeviceIdentity.get(appContext)
+        val queueRow = SyncQueueEntity(
+            operationId = transaction.id,
+            organizationId = session.organizationId,
+            outletId = session.outletId,
+            deviceId = deviceId,
+            appKey = "kiosko",
+            entityType = ENTITY_TYPE_SMS_TRANSACTION,
+            entityLocalId = transaction.id,
+            entityKey = "sms:$PROVIDER_CODE:$transactionId",
+            operationType = "insert",
+            payloadJson = payload,
+            baseServerVersion = null,
+            createdAtDevice = now,
+            correctionOf = null,
+            correctionReason = null,
+            immutableSource = true,
+        )
+        SyncPayloadSafety.requireSafe(queueRow.payloadJson)
+        database.localRecordsDao().putKiosko(
+            KioskoRecordEntity(
+                id = transaction.id,
+                organizationId = session.organizationId,
+                outletId = session.outletId,
+                entityType = ENTITY_TYPE_SMS_TRANSACTION,
+                payloadJson = payload,
+                updatedAt = now,
+                immutableSource = true,
+            ),
+        )
+        database.syncQueueDao().enqueue(queueRow)
+    }
+
+    private fun KioskoLedgerEntry.toEntity(
+        session: KioskoAuthSession,
+        transaction: KioskoSmsTransactionEntity,
+        createdAtEpochMs: Long,
+    ) = KioskoLedgerEntryEntity(
+        entryId = stableId("${transaction.id}:${account.name}"),
+        organizationId = session.organizationId,
+        outletId = session.outletId,
+        sourceTransactionId = transaction.id,
+        transactionId = transaction.transactionId ?: error("Ledger entry requires a transaction ID"),
+        account = account.name,
+        deltaXaf = deltaXaf,
+        createdAtEpochMs = createdAtEpochMs,
+    )
+
+    private fun stableEventId(sender: String, timestamp: Long, body: String): String =
+        stableId("$sender|$timestamp|$body")
+
+    private fun stableId(value: String): String {
+        val bytes = MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8)).copyOf(16)
+        bytes[6] = ((bytes[6].toInt() and 0x0f) or 0x50).toByte()
+        bytes[8] = ((bytes[8].toInt() and 0x3f) or 0x80).toByte()
+        val hex = bytes.joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        return "${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}"
+    }
+
+    private fun requireKioskoSession(session: KioskoAuthSession) {
+        require(session.appCode == "kiosko") { "SMS accounting is available only in Kiosko" }
+        require(session.organizationId.isNotBlank() && session.outletId.isNotBlank()) {
+            "An authenticated organization and point of sale are required"
+        }
+    }
+
+    private fun outcomeFor(transaction: KioskoSmsTransactionEntity): KioskoSmsIntakeOutcome =
+        when (transaction.recordStatus) {
+            STATUS_DUPLICATE_FRAUD -> KioskoSmsIntakeOutcome.DUPLICATE_FRAUD
+            STATUS_POSTED -> KioskoSmsIntakeOutcome.POSTED
+            STATUS_HISTORICAL -> KioskoSmsIntakeOutcome.STORED_HISTORICAL
+            STATUS_PENDING_ACTIVATION -> KioskoSmsIntakeOutcome.STORED_PENDING_ACTIVATION
+            STATUS_NEEDS_REVIEW -> KioskoSmsIntakeOutcome.STORED_FOR_REVIEW
+            "FAILED", "CANCELLED", "PENDING" -> KioskoSmsIntakeOutcome.STORED_NON_CONFIRMED
+            else -> KioskoSmsIntakeOutcome.STORED_FOR_REVIEW
+        }
+
+    companion object {
+        const val PROVIDER_CODE = "orangemoney"
+        const val PARSER_VERSION = 1
+        const val STATUS_PENDING_ACTIVATION = "PENDING_ACTIVATION"
+        const val STATUS_PENDING_CLASSIFICATION = "PENDING_CLASSIFICATION"
+        const val STATUS_POSTED = "POSTED"
+        const val STATUS_HISTORICAL = "HISTORICAL"
+        const val STATUS_NEEDS_REVIEW = "NEEDS_REVIEW"
+        const val STATUS_DUPLICATE_FRAUD = "DUPLICATE_FRAUD"
+        const val ENTITY_TYPE_SMS_TRANSACTION = "sms_transaction"
+    }
+}
