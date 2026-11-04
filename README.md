@@ -16,7 +16,7 @@ Famille de sept applications Android partageant un noyau commun et un backend Su
 - Le dépôt intègre un garde-fou serveur pour les messages SMS portant un identifiant de transaction déjà reçu : le doublon est rejeté, signalé par `DUPLICATE_TRANSACTION_ID_FRAUD` et marqué `count_for_balances=false`.
 - La clé de déduplication est normalisée et limitée à l'organisation, au point de vente et à l'opérateur ; une répétition technique du même envoi conserve son UUID de synchronisation.
 - Les règles métier de float OM, stock cash, commission et remontée commission sont consignées dans `docs/KIOSKO_ORANGE_MONEY_SMS_ACCOUNTING.md`.
-- Le moteur complet de lecture SMS, les écritures comptables OM/cash/commission et l'écran de consultation restent à implémenter et à valider.
+- Des briques métier pures sont ajoutées dans `core/shared` : calcul des écritures OM/cash/commission, correspondance stricte numéro + nom de compte, et parseur conservateur du seul gabarit OrangeMoney confirmé à ce jour. Elles ne sont pas encore raccordées à Room, à l'importeur SMS Android, à l'écran Kiosko ni à l'outbox.
 
 ## Architecture et versions de référence
 
@@ -65,3 +65,11 @@ La réponse de `sync-batch` ne déduit plus la fraude du seul conflit `SERVER_RE
 Le délai d'inactivité du shell Kiosko utilise maintenant `SystemClock.elapsedRealtime()` au lieu de l'horloge civile. Le marqueur d'activité est lié à `Settings.Global.BOOT_COUNT` : un redémarrage, un marqueur absent ou un retour du compteur monotone invalide la fenêtre et force le déverrouillage. Les anciennes valeurs enregistrées en temps civil ne sont pas réutilisées comme horodatages monotones.
 
 Le shell vérifie ce marqueur chaque seconde et le calcul de l'avertissement utilise le même compteur monotone. Quatre tests JVM couvrent le même démarrage, le redémarrage, le retour du compteur et les métadonnées de démarrage manquantes. **Ces tests sont ajoutés mais non exécutés** ; aucune CI n'a été lancée. Le statut reste JAUNE jusqu'à l'exécution des tests et du build Android sur le HEAD courant.
+
+## Fondations métier Kiosko ajoutées — 4 novembre 2026
+
+- `KioskoAccountingEngine.kt` : calcul pur et sans mutation des trois comptes OM/cash/commission. Rejette l'historique, les statuts non confirmés, un source ID déjà posté, les valeurs invalides et les mouvements qui rendraient un compte négatif. Les frais client ne font pas partie de l'API ; la commission n'est ajoutée que si elle est fournie explicitement.
+- `KioskoOutletSmsIdentityMatcher.kt` : identification du point de vente uniquement si le numéro ET le nom configurés correspondent au même émetteur ou bénéficiaire. Une correspondance partielle, contradictoire ou présente des deux côtés reste ambiguë.
+- `KioskoOrangeMoneySmsParser.kt` : sender exact `OrangeMoney`, IDs `CI/CO/PP/MP`, format « Dépôt/Retrait/Transfert effectué par … to … », montant entier positif, frais client et commission distincts ; statut non confirmé ou format inconnu n'est pas comptabilisé.
+- 27 tests JUnit sont écrits au total pour le verrouillage de session, les mouvements comptables, l'identité et le gabarit SMS. **Aucun de ces tests n'a été exécuté dans cette intervention** ; aucune CI n'a été déclenchée.
+- Le parseur couvre uniquement le gabarit réellement fourni comme exemple. Aucun récepteur SMS, demande de consentement/permission, import historique, dépôt Room, transaction atomique de ledger, écran de recherche/reçu ou clôture journalière n'est encore livré. Le statut reste **JAUNE**.
