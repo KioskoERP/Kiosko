@@ -225,7 +225,7 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
                             status = "Le consentement sera réactivé après confirmation des permissions Android."
                         }
                     },
-                    enabled = !busy,
+                    enabled = !busy && repository != null,
                 )
                 Text(
                     "J'autorise Kiosko à lire les SMS pour importer l'historique et détecter les nouveaux messages OrangeMoney.",
