@@ -18,33 +18,74 @@ class LocalUnlockPinVault(context: Context, private val userId: String) {
         .digest(userId.toByteArray(Charsets.UTF_8)).take(12).joinToString("") { "%02x".format(it.toInt() and 0xff) }}"
     private val random = SecureRandom()
 
+    private companion object {
+        const val MAX_FAILURES_BEFORE_DELAY = 5
+        const val INITIAL_LOCKOUT_MS = 30_000L
+        const val MAX_LOCKOUT_MS = 15 * 60_000L
+    }
+
+    @Synchronized
     fun setPin(pin: CharArray) {
         try {
             require(pin.size == 4 && pin.all { it in '0'..'9' }) { "PIN must contain exactly four digits" }
             val salt = ByteArray(32).also(random::nextBytes)
             val pinMaterial = pinBytes(pin)
             val input = salt + pinMaterial
-            val verifier = try { hmac(getOrCreateKey(), input) } finally { pinMaterial.fill(0); input.fill(0) }
-            preferences.edit()
+            val verifier = try { hmac(getOrCreateKey(), input) } finally {
+                pinMaterial.fill(0)
+                input.fill(0)
+            }
+            val saved = preferences.edit()
                 .putString("$userId.salt", Base64.encodeToString(salt, Base64.NO_WRAP))
                 .putString("$userId.verifier", Base64.encodeToString(verifier, Base64.NO_WRAP))
-                .apply()
+                .remove("$userId.failed_attempts")
+                .remove("$userId.locked_until")
+                .commit()
+            check(saved) { "Unable to save the local PIN verifier" }
         } finally {
             pin.fill('\u0000')
         }
     }
 
+    @Synchronized
     fun verifyPin(pin: CharArray): Boolean {
         try {
-            if (pin.size != 4 || pin.any { it !in '0'..'9' }) return false
+            if (pin.size != 4 || pin.any { it !in '0'..'9' } || !hasPin()) return false
+
+            val now = System.currentTimeMillis()
+            if (now < preferences.getLong("$userId.locked_until", 0L)) return false
+
             val saltEncoded = preferences.getString("$userId.salt", null) ?: return false
             val verifierEncoded = preferences.getString("$userId.verifier", null) ?: return false
             val salt = Base64.decode(saltEncoded, Base64.NO_WRAP)
             val expected = Base64.decode(verifierEncoded, Base64.NO_WRAP)
             val pinMaterial = pinBytes(pin)
             val input = salt + pinMaterial
-            val actual = try { hmac(getOrCreateKey(), input) } finally { pinMaterial.fill(0); input.fill(0) }
-            return MessageDigest.isEqual(expected, actual)
+            val actual = try { hmac(getOrCreateKey(), input) } finally {
+                pinMaterial.fill(0)
+                input.fill(0)
+            }
+
+            val accepted = MessageDigest.isEqual(expected, actual)
+            if (accepted) {
+                preferences.edit()
+                    .remove("$userId.failed_attempts")
+                    .remove("$userId.locked_until")
+                    .apply()
+            } else {
+                val failures = preferences.getInt("$userId.failed_attempts", 0) + 1
+                val delayMillis = if (failures < MAX_FAILURES_BEFORE_DELAY) {
+                    0L
+                } else {
+                    val exponent = (failures - MAX_FAILURES_BEFORE_DELAY).coerceAtMost(5)
+                    minOf(MAX_LOCKOUT_MS, INITIAL_LOCKOUT_MS shl exponent)
+                }
+                preferences.edit()
+                    .putInt("$userId.failed_attempts", failures)
+                    .putLong("$userId.locked_until", if (delayMillis == 0L) 0L else now + delayMillis)
+                    .apply()
+            }
+            return accepted
         } finally {
             pin.fill('\u0000')
         }
@@ -54,8 +95,14 @@ class LocalUnlockPinVault(context: Context, private val userId: String) {
 
     fun hasPin(): Boolean = preferences.contains("$userId.verifier")
 
+    @Synchronized
     fun clear() {
-        preferences.edit().remove("$userId.salt").remove("$userId.verifier").apply()
+        preferences.edit()
+            .remove("$userId.salt")
+            .remove("$userId.verifier")
+            .remove("$userId.failed_attempts")
+            .remove("$userId.locked_until")
+            .commit()
         val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)
     }
