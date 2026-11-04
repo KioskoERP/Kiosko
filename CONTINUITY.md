@@ -159,3 +159,34 @@ Les valeurs historiques enregistrées avec `currentTimeMillis` ne sont jamais in
 Vérification effectuée : les quatre écritures GitHub ont retourné des SHA de commit ; la lecture des fichiers modifiés est la prochaine vérification requise. Tests Gradle/JUnit et build Android **non exécutés**. Aucun workflow CI, déploiement, APK de production ou appel de mutation Supabase n'a été déclenché.
 
 Prochaine correction prioritaire : livrer le contrat complet d'import SMS (classification historique/non comptabilisante versus transaction après activation), puis son parseur testable avec les fixtures exactes des messages point de vente. Enchaîner ensuite sur le ledger séparant OM, cash et commission, sans réutiliser les frais client dans les soldes.
+
+## Lot de corrections Kiosko — session, identité SMS et règles comptables
+
+Date : 4 novembre 2026. Branche : `main`. Tous les commits ont été poussés avec `[skip ci]`, sans déclencher de workflows.
+
+### Réalisé
+
+- Verrou de session monotone + BOOT_COUNT : `b1801f2`, intégration dans `KioskoAuthenticationGate` : `b460276`, JUnit : `98a5aac` et `50e0873`.
+- Moteur pur de comptabilité : `45d3409`, exigence explicite de la liste des IDs sources déjà postés : `cd0af67`; tests : `a3b765a`, `f8db664`.
+- Comparateur d'identité point de vente : numéro + nom, avec normalisation Cameroun : `2c6297f`, `7aa9bfa`; tests : `b21dd1d`.
+- Parser strict du gabarit OrangeMoney fourni : `d8f9011`, rejet montant nul : `c9bca4c`; tests : `d1d0fb7`, `6f6d6f6`.
+- Documentation README et statut mise à jour : commits `278a6d8` et `48f2223`.
+
+### Limites à respecter
+
+Ces briques sont des fonctions métier pures et des tests source ; elles ne sont pas encore intégrées dans un parcours applicatif complet. Il manque encore le BroadcastReceiver et l'import historique après consentement SMS, les entités/DAO Room, la transaction DB atomique qui insère source + mouvements, l'outbox idempotente, les fixtures de tous les vrais formats, les règles de rôle expéditeur/bénéficiaire, les soldes d'ouverture/coupure/clôture, la recherche/reçu et les écrans.
+
+Le parser actuel ne valide qu'un gabarit fourni ; aucune affirmation de couverture complète Orange Money. L'identité matcher dit où le point de vente apparaît, mais la qualification métier dépôt/retrait doit aussi être vérifiée avec le sens opérationnel réel avant le mapping vers le ledger. Pas de permission SMS ajoutée au manifeste et aucune permission demandée dans l'application : l'assistant de consentement doit exister avant cela.
+
+### Vérifications
+
+- Les fichiers et SHA de commit ont été relus via GitHub après écriture.
+- 27 tests JUnit ajoutés, **non exécutés**.
+- Aucun Gradle test, Android build, CI, migration, déploiement ou release n'a été exécuté.
+- Aucun changement Supabase n'a été poussé dans ce lot ; il n'y a donc pas de migration métier susceptible d'être auto-appliquée au projet relié.
+
+### Reprise exacte
+
+HEAD de code observé avant la dernière mise à jour documentaire : `6f6d6f64d9acd133da756729015f1d0ae2c7d749`. Dernier commit documentaire ensuite : `48f2223784f7baf14eff56f735a95da716a20da4`.
+
+Prochaine étape de construction : établir un modèle local de transaction immuable et son DAO Room ; concevoir une transaction atomique qui persiste l'événement SMS, les trois mouvements éventuels et l'état d'idempotence ensemble. Avant tout mapping automatique, ajouter des fixtures exactes par format/rôle, et faire valider le sens opérationnel de chaque template. Puis intégrer l'assistant de consentement, l'import historique, le listener, et seulement ensuite déclarer les permissions Android.
