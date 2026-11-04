@@ -70,3 +70,9 @@ La tête actuelle `main` est `b50e8f788a925171e34585aff8d4dcb57ecc1e74` (`b50e8f
 Le code actuel fournit le garde-fou serveur anti-doublon, mais pas encore le parseur SMS complet, le listener/importeur Android, la classification combinant numéro et nom du point de vente, l'historique sans impact comptable, la coupure et les soldes d'ouverture, le ledger OM/cash/commission, la recherche/reçus, ni l'onglet Profil. Ces éléments sont maintenant spécifiés dans `Cahiers de charge/ADDENDUM_01_Kiosko_ERP_Orange_Money.md`.
 
 Aucun test n'a été lancé durant la mise à jour documentaire. Aucun déploiement, APK de production, changement Supabase distant ou publication n'a été effectué.
+
+## Correctif de couverture anti-doublon — 4 novembre 2026
+
+Le contrat `supabase/tests/20261104100000_kiosko_sms_duplicate_fraud_contract.sql` a été renforcé : il exécute des insertions comportementales sur des fixtures isolées pour vérifier l'identité canonique, l'isolation entre deux points de vente, la transformation d'un reçu de doublon en rejet frauduleux exclu des soldes, l'idempotence d'un retry technique, l'absence de faux positif sur un autre type d'entité et l'absence de corps SMS/PIN/OTP stockés.
+
+Le test Python local vérifie maintenant la présence de ces scénarios dans le contrat. **Ces nouveaux tests ne sont pas exécutés dans cette correction documentaire/code ; aucune CI ou base Supabase distante n'a été lancée.** Le statut reste **JAUNE** tant que le contrat est rejoué sur PostgreSQL 17 et que Deno/Android sont revérifiés sur le HEAD livré.

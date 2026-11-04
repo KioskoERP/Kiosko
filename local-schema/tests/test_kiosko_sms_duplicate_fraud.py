@@ -34,14 +34,28 @@ class KioskoSmsDuplicateFraudTests(unittest.TestCase):
         self.assertIn("fraud_flag: true", edge)
         self.assertIn("count_for_balances: false", edge)
         self.assertIn("SMS_TRANSACTIONS_ARE_APPEND_ONLY", edge)
+        self.assertIn("if (!smsOperationIds.has(operationId) || !duplicateSignal) return rawResult;", edge)
 
-    def test_documentation_keeps_sms_dedup_separate_from_financial_movements(self):
+    def test_database_contract_exercises_duplicate_retry_and_outlet_isolation(self):
+        contract = read("supabase/tests/20261104100000_kiosko_sms_duplicate_fraud_contract.sql")
+        self.assertIn("INSERT INTO public.sync_documents", contract)
+        self.assertIn("SMS_TRANSACTION_ENTITY_KEY_MISMATCH", contract)
+        self.assertIn("DUPLICATE_TRANSACTION_ID_FRAUD", contract)
+        self.assertIn("count_for_balances", contract)
+        self.assertIn("ON CONFLICT DO NOTHING", contract)
+        self.assertIn("Technical retry created a second fraud alert", contract)
+        self.assertIn("Canonical transaction scope is wrong", contract)
+        self.assertIn("Non-SMS conflict was incorrectly changed", contract)
+        self.assertIn("Sensitive SMS content was persisted", contract)
+
+    def test_documentation_keeps_fees_and_customer_sms_out_of_account_balances(self):
         docs = read("docs/KIOSKO_ORANGE_MONEY_SMS_ACCOUNTING.md")
         self.assertIn("DUPLICATE_TRANSACTION_ID_FRAUD", docs)
         self.assertIn("ne génère aucun mouvement comptable", docs)
         self.assertIn("Approvisionnement", docs)
         self.assertIn("Stock cash", docs)
         self.assertIn("Solde commission", docs)
+        self.assertIn("aucun effet", docs.lower())
 
 
 if __name__ == "__main__":

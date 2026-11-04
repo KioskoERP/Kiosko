@@ -74,3 +74,11 @@ Aucun test n'a été lancé durant la mise à jour documentaire. Aucun déploiem
 - Le code du garde-fou anti-doublon existe mais ses tests dédiés sont le premier contrôle à exécuter à la reprise.
 - Prochaine tâche technique : exécuter les contrats Python et PostgreSQL/Deno ciblés pour le garde-fou, après autorisation CI si requise par les règles du dépôt ; puis construire le parsing et le ledger par tranches testées.
 - PDF de base conservé inchangé ; l'additif est versionné dans son répertoire pour éviter une réécriture non contrôlée du document binaire.
+
+## Correctif des tests anti-doublon — 4 novembre 2026
+
+- Contrat pgTAP renforcé avec tests de comportement par insertions contrôlées : clé canonique, rejet de clé incohérente, déduplication par point de vente, isolation de deux points de vente, receipt fraud reject, retry idempotent, non-SMS non impacté et absence de données sensibles.
+- Test Python dédié renforcé pour garder une trace des scénarios du contrat SQL.
+- Aucun changement apporté au calcul comptable OM/cash/commission ; aucun changement sur les autres applications.
+- **Tests non exécutés** : pas de PostgreSQL local disponible dans l'environnement courant, pas de CI lancée et aucune mutation Supabase distante.
+- Reprise : exécuter le contrat sur PostgreSQL 17 local/CI, traiter toute erreur, puis confirmer Deno et les sept builds Android avant le statut vert.
