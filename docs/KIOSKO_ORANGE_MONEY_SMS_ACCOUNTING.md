@@ -52,3 +52,15 @@ Le cahier des charges métier complet est versionné dans `Cahiers de charge/ADD
 Règle de classification renforcée : le numéro configuré seul ou le nom configuré seul ne suffit pas à autoriser un post automatique. Les deux doivent être cohérents. Une discordance produit un statut à vérifier et aucune écriture.
 
 Le corps brut des SMS reste local au traitement et n'est pas synchronisé ; les champs comptables structurés nécessaires sont seuls conservés/synchronisés. Les opérations historiques restent hors ledger ; les trois soldes d'ouverture sont renseignés et rapprochés séparément.
+
+## État de code — 4 novembre 2026
+
+Les briques suivantes ont été ajoutées dans le noyau Kotlin partagé :
+
+- `core/shared/src/main/java/com/naxa/core/accounting/KioskoAccountingEngine.kt` calcule des mouvements signés pour OM, cash et commission à partir d'une opération déjà qualifiée. Il ne lit pas les SMS et ne persiste pas lui-même les écritures. Le caller doit fournir explicitement les IDs source déjà postés, puis stocker source + entrées de ledger de façon atomique.
+- `core/shared/src/main/java/com/naxa/core/sms/KioskoOutletSmsIdentityMatcher.kt` reconnait l'identité du point de vente par concordance du numéro et du nom sur une seule partie du message. Un seul attribut correspondant reste ambigu.
+- `core/shared/src/main/java/com/naxa/core/sms/KioskoOrangeMoneySmsParser.kt` traite uniquement le gabarit « Dépôt/Retrait/Transfert effectué par … to … » fourni dans les échanges, depuis le sender exact `OrangeMoney`. Il extrait l'ID CI/CO/PP/MP, le montant entier positif, les frais client et la commission dans des champs différents. Les formats inconnus restent à vérifier.
+
+Les tests JUnit source associés couvrent les règles, mais **n'ont pas été exécutés**. Aucun SMS receiver/importeur, permission, stockage Room, raccordement parser→matcher→ledger, transaction DB atomique, listing ou écran de comptabilité n'est encore intégré. Il ne faut donc pas déduire de la présence du moteur que les opérations sont déjà comptabilisées en production.
+
+Les règles restent inchangées : frais client sans effet comptable ; commission seulement explicite ; remontée commission = transfert interne ; historique, échec, attente, ambiguïté et doublon ne postent pas ; aucun solde négatif automatique.
