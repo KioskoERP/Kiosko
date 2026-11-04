@@ -175,3 +175,12 @@ HEAD code avant cette mise à jour documentaire : `6f6d6f64d9acd133da756729015f1
 - Parser : `d8f9011`, rejet montant zéro `c9bca4c`, tests `d1d0fb7`, `6f6d6f6`.
 
 Le statut global reste **JAUNE**. Les anciens résultats CI sur un commit antérieur ne prouvent pas ces ajouts.
+
+## Résolveur de classification SMS — 4 novembre 2026
+
+- Fichier : `core/shared/src/main/java/com/naxa/core/sms/KioskoOrangeMoneyClassificationResolver.kt`.
+- Le couple libellé + rôle du point de vente contrôle le mapping : dépôt/émetteur, retrait/bénéficiaire, transfert générique selon émetteur ou bénéficiaire. Une contradiction renvoie `NeedsReview`.
+- Les statuts CONFIRMED/FAILED/CANCELLED/PENDING sont conservés ; seul CONFIRMED et dans la période peut ensuite être accepté par le moteur comptable.
+- Sept tests JUnit ajoutés : `KioskoOrangeMoneyClassificationResolverTest.kt`.
+- Total : **34 tests sources ajoutés, aucun exécuté**. L'intégration Room/outbox/écrans reste ouverte ; statut **JAUNE**.
+- Commit : `32de0f5` (résolveur), `7aabd50` (tests).
