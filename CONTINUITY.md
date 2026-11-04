@@ -143,3 +143,19 @@ Rapport : [docs/AUDIT_SUPABASE_ADVISORS_2026-11-04.md](docs/AUDIT_SUPABASE_ADVIS
 - PostgreSQL run [41840778442](https://github.com/KioskoERP/Kiosko/actions/runs/41840778442) : en attente/exécution ; aucun résultat final revendiqué à l'instant de cette note.
 - Android run [41838039064](https://github.com/KioskoERP/Kiosko/actions/runs/41838039064) : toujours bloqué à l'étape Gradle (run started 13:26 UTC, dernier updated_at observé 13:27 UTC), aucun verdict ni journal final récupérable. Ne pas déclarer le build vert.
 - Le changement de mot de passe provisoire a nécessité une correction du contrat Edge : `updateUser()` ne doit pas dépendre d'une session implicite non persistée. La fonction serveur utilise désormais l'identité du JWT contrôlé, jamais un user_id fourni par le client.
+
+## Correction du verrouillage de session — 4 novembre 2026
+
+HEAD de reprise après corrections : `50e0873098206642541044eb9e97229fd8be831a` (`main`).
+
+Actions réellement commitées :
+1. `b1801f255c53da90cfea99b9aa1f3d9719a69b2b` — horodatage monotone + contrôle `BOOT_COUNT`, refus si métadonnées absentes ou incohérentes.
+2. `b46027648f6c128205fdccf6f72a29f2fe385e31` — gate Android : contrôle et avertissement d'inactivité basés sur `elapsedRealtime`.
+3. `98a5aac7765933a53c87bd21e59f027489d417e8` — dépendance JUnit pour tests JVM.
+4. `50e0873098206642541044eb9e97229fd8be831a` — quatre tests de validation de l'horloge de session.
+
+Les valeurs historiques enregistrées avec `currentTimeMillis` ne sont jamais interprétées comme des valeurs `elapsedRealtime`. Au prochain accès, elles ne valident donc pas la session ; le PIN local ou une nouvelle authentification rétablit un nouveau marqueur fiable.
+
+Vérification effectuée : les quatre écritures GitHub ont retourné des SHA de commit ; la lecture des fichiers modifiés est la prochaine vérification requise. Tests Gradle/JUnit et build Android **non exécutés**. Aucun workflow CI, déploiement, APK de production ou appel de mutation Supabase n'a été déclenché.
+
+Prochaine correction prioritaire : livrer le contrat complet d'import SMS (classification historique/non comptabilisante versus transaction après activation), puis son parseur testable avec les fixtures exactes des messages point de vente. Enchaîner ensuite sur le ledger séparant OM, cash et commission, sans réutiliser les frais client dans les soldes.
