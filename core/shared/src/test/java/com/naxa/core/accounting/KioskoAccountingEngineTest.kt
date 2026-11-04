@@ -6,9 +6,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KioskoAccountingEngineTest {
+    private fun post(
+        operation: KioskoAccountingOperation,
+        balances: KioskoBalances,
+        alreadyPostedSourceIds: Set<String> = emptySet(),
+    ) = KioskoAccountingEngine.post(operation, balances, alreadyPostedSourceIds)
     @Test
     fun customerDepositReducesOmIncreasesCashAndPostsOnlyExplicitCommission() {
-        val result = KioskoAccountingEngine.post(
+        val result = post(
             operation = KioskoAccountingOperation(
                 sourceTransactionId = "sms-1",
                 kind = KioskoTransactionKind.CUSTOMER_DEPOSIT,
@@ -34,7 +39,7 @@ class KioskoAccountingEngineTest {
 
     @Test
     fun customerWithdrawalIncreasesOmReducesCashAndDoesNotInventCommission() {
-        val result = KioskoAccountingEngine.post(
+        val result = post(
             operation = KioskoAccountingOperation(
                 sourceTransactionId = "sms-2",
                 kind = KioskoTransactionKind.CUSTOMER_WITHDRAWAL,
@@ -53,7 +58,7 @@ class KioskoAccountingEngineTest {
 
     @Test
     fun commissionSweepTransfersExistingCommissionToOmWithoutEarningNewCommission() {
-        val result = KioskoAccountingEngine.post(
+        val result = post(
             operation = KioskoAccountingOperation(
                 sourceTransactionId = "sweep-1",
                 kind = KioskoTransactionKind.COMMISSION_SWEEP,
@@ -77,7 +82,7 @@ class KioskoAccountingEngineTest {
 
     @Test
     fun transfersAffectOnlyOmAndExplicitCommission() {
-        val received = KioskoAccountingEngine.post(
+        val received = post(
             KioskoAccountingOperation(
                 sourceTransactionId = "transfer-in",
                 kind = KioskoTransactionKind.TRANSFER_RECEIVED,
@@ -91,7 +96,7 @@ class KioskoAccountingEngineTest {
         received as KioskoPostingResult.Posted
         assertEquals(KioskoBalances(15_000L, 8_000L, 400L), received.balances)
 
-        val sent = KioskoAccountingEngine.post(
+        val sent = post(
             KioskoAccountingOperation(
                 sourceTransactionId = "transfer-out",
                 kind = KioskoTransactionKind.TRANSFER_SENT,
@@ -118,7 +123,7 @@ class KioskoAccountingEngineTest {
         val balances = KioskoBalances(100_000L, 100_000L, 10_000L)
 
         excludedStatuses.forEachIndexed { index, status ->
-            val result = KioskoAccountingEngine.post(
+            val result = post(
                 KioskoAccountingOperation(
                     sourceTransactionId = "excluded-$index",
                     kind = KioskoTransactionKind.CUSTOMER_DEPOSIT,
@@ -134,7 +139,7 @@ class KioskoAccountingEngineTest {
                 result.reason == KioskoPostingRejection.NOT_CONFIRMED)
         }
 
-        val outsidePeriod = KioskoAccountingEngine.post(
+        val outsidePeriod = post(
             KioskoAccountingOperation(
                 sourceTransactionId = "before-cutoff",
                 kind = KioskoTransactionKind.CUSTOMER_DEPOSIT,
@@ -153,7 +158,7 @@ class KioskoAccountingEngineTest {
     @Test
     fun duplicateSourceIdIsRejectedAsIdempotentRetry() {
         val balances = KioskoBalances(10_000L, 10_000L, 500L)
-        val result = KioskoAccountingEngine.post(
+        val result = post(
             KioskoAccountingOperation(
                 sourceTransactionId = "already-posted",
                 kind = KioskoTransactionKind.TRANSFER_RECEIVED,
@@ -172,7 +177,7 @@ class KioskoAccountingEngineTest {
 
     @Test
     fun insufficientOmCashOrCommissionNeverProducesNegativeBalances() {
-        val deposit = KioskoAccountingEngine.post(
+        val deposit = post(
             KioskoAccountingOperation(
                 sourceTransactionId = "not-enough-om",
                 kind = KioskoTransactionKind.CUSTOMER_DEPOSIT,
@@ -181,7 +186,7 @@ class KioskoAccountingEngineTest {
             ),
             KioskoBalances(10_000L, 1_000L, 0L),
         )
-        val withdrawal = KioskoAccountingEngine.post(
+        val withdrawal = post(
             KioskoAccountingOperation(
                 sourceTransactionId = "not-enough-cash",
                 kind = KioskoTransactionKind.CUSTOMER_WITHDRAWAL,
@@ -190,7 +195,7 @@ class KioskoAccountingEngineTest {
             ),
             KioskoBalances(0L, 10_000L, 0L),
         )
-        val sweep = KioskoAccountingEngine.post(
+        val sweep = post(
             KioskoAccountingOperation(
                 sourceTransactionId = "not-enough-commission",
                 kind = KioskoTransactionKind.COMMISSION_SWEEP,
@@ -226,7 +231,7 @@ class KioskoAccountingEngineTest {
         )
 
         invalid.zip(expected).forEach { (operation, reason) ->
-            val result = KioskoAccountingEngine.post(operation, balances)
+            val result = post(operation, balances)
             assertTrue(result is KioskoPostingResult.Rejected)
             result as KioskoPostingResult.Rejected
             assertEquals(reason, result.reason)
