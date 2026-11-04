@@ -1,0 +1,117 @@
+package com.naxa.core.accounting
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+
+@Dao
+interface KioskoAccountingDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun saveOutletSettings(settings: KioskoSmsOutletSettingsEntity)
+
+    @Query(
+        "SELECT * FROM kiosko_sms_outlet_settings WHERE organization_id=:organizationId AND outlet_id=:outletId LIMIT 1",
+    )
+    fun getOutletSettings(organizationId: String, outletId: String): KioskoSmsOutletSettingsEntity?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    fun createOpening(opening: KioskoAccountingOpeningEntity)
+
+    @Query(
+        "SELECT * FROM kiosko_accounting_openings WHERE organization_id=:organizationId AND outlet_id=:outletId LIMIT 1",
+    )
+    fun getOpening(organizationId: String, outletId: String): KioskoAccountingOpeningEntity?
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    fun insertSmsTransaction(transaction: KioskoSmsTransactionEntity): Long
+
+    @Update
+    fun updateSmsTransaction(transaction: KioskoSmsTransactionEntity)
+
+    @Query("SELECT * FROM kiosko_sms_transactions WHERE id=:id LIMIT 1")
+    fun getSmsTransaction(id: String): KioskoSmsTransactionEntity?
+
+    @Query(
+        """SELECT * FROM kiosko_sms_transactions
+           WHERE organization_id=:organizationId AND outlet_id=:outletId
+             AND provider_code=:providerCode AND transaction_id=:transactionId
+             AND is_duplicate=0 LIMIT 1""",
+    )
+    fun findCanonicalTransaction(
+        organizationId: String,
+        outletId: String,
+        providerCode: String,
+        transactionId: String,
+    ): KioskoSmsTransactionEntity?
+
+    @Query(
+        """SELECT * FROM kiosko_sms_transactions
+           WHERE organization_id=:organizationId AND outlet_id=:outletId
+             AND record_status='PENDING_ACTIVATION' AND transaction_id IS NOT NULL
+           ORDER BY transaction_at_epoch_ms, received_at_epoch_ms, id""",
+    )
+    fun pendingActivationTransactions(
+        organizationId: String,
+        outletId: String,
+    ): List<KioskoSmsTransactionEntity>
+
+    @Query(
+        """SELECT * FROM kiosko_sms_transactions
+           WHERE organization_id=:organizationId AND outlet_id=:outletId
+           ORDER BY transaction_at_epoch_ms DESC, received_at_epoch_ms DESC, id DESC
+           LIMIT :limit""",
+    )
+    fun recentTransactions(
+        organizationId: String,
+        outletId: String,
+        limit: Int = 200,
+    ): List<KioskoSmsTransactionEntity>
+
+    @Query(
+        """SELECT * FROM kiosko_sms_transactions
+           WHERE organization_id=:organizationId AND outlet_id=:outletId
+             AND (emitter_phone=:phone OR beneficiary_phone=:phone)
+           ORDER BY transaction_at_epoch_ms DESC, received_at_epoch_ms DESC
+           LIMIT :limit""",
+    )
+    fun searchByClientPhone(
+        organizationId: String,
+        outletId: String,
+        phone: String,
+        limit: Int = 100,
+    ): List<KioskoSmsTransactionEntity>
+
+    @Query(
+        """SELECT DISTINCT source_transaction_id FROM kiosko_ledger_entries
+           WHERE organization_id=:organizationId AND outlet_id=:outletId""",
+    )
+    fun postedSourceTransactionIds(organizationId: String, outletId: String): List<String>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    fun insertLedgerEntries(entries: List<KioskoLedgerEntryEntity>)
+
+    @Query(
+        """SELECT COALESCE(SUM(delta_xaf), 0) FROM kiosko_ledger_entries
+           WHERE organization_id=:organizationId AND outlet_id=:outletId AND account=:account""",
+    )
+    fun sumLedgerAccount(
+        organizationId: String,
+        outletId: String,
+        account: String,
+    ): Long
+
+    @Query(
+        """SELECT * FROM kiosko_ledger_entries
+           WHERE organization_id=:organizationId AND outlet_id=:outletId
+           ORDER BY created_at_epoch_ms, entry_id""",
+    )
+    fun ledgerEntries(organizationId: String, outletId: String): List<KioskoLedgerEntryEntity>
+
+    @Query(
+        """SELECT COUNT(*) FROM kiosko_sms_transactions
+           WHERE organization_id=:organizationId AND outlet_id=:outletId AND record_status=:status""",
+    )
+    fun countByStatus(organizationId: String, outletId: String, status: String): Int
+}
