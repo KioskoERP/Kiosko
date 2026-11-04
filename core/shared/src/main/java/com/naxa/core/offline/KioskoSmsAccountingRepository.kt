@@ -243,21 +243,21 @@ class KioskoSmsAccountingRepository(
         require(startedAtEpochMs > 0L && startedAtEpochMs <= System.currentTimeMillis()) {
             "The accounting cut-off must be a confirmed point in time"
         }
-        val settings = requireNotNull(dao.getOutletSettings(session.organizationId, session.outletId)) {
-            "Configure and import the OrangeMoney SMS history before opening the accounts"
-        }
-        require(settings.historyImportCompletedAtEpochMs != null) {
-            "Complete the historical SMS import before opening the accounting period"
-        }
-        require(settings.smsConsentAtEpochMs > 0L && hasSmsPermissions()) {
-            "Current SMS consent and READ_SMS/RECEIVE_SMS permissions are required to open automated accounting"
-        }
         require(openingOmXaf >= 0L && openingCashXaf >= 0L && openingCommissionXaf >= 0L) {
             "Opening balances cannot be negative"
         }
 
         var shouldScheduleSync = false
         database.withTransaction {
+            val currentSettings = requireNotNull(
+                dao.getOutletSettings(session.organizationId, session.outletId),
+            ) { "Configure and import the OrangeMoney SMS history before opening the accounts" }
+            require(currentSettings.historyImportCompletedAtEpochMs != null) {
+                "Complete the historical SMS import before opening the accounting period"
+            }
+            require(currentSettings.smsConsentAtEpochMs > 0L && hasSmsPermissions()) {
+                "Current SMS consent and READ_SMS/RECEIVE_SMS permissions are required to open automated accounting"
+            }
             dao.createOpening(
                 KioskoAccountingOpeningEntity(
                     organizationId = session.organizationId,
@@ -274,7 +274,7 @@ class KioskoSmsAccountingRepository(
             dao.pendingActivationTransactions(session.organizationId, session.outletId).forEach { pending ->
                 val finalized = finalizePendingTransaction(
                     session = session,
-                    settings = settings,
+                    settings = currentSettings,
                     opening = requireNotNull(dao.getOpening(session.organizationId, session.outletId)),
                     transaction = pending,
                 )
