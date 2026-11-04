@@ -327,7 +327,8 @@ class KioskoSmsAccountingRepository(
         limit: Int = 100,
     ): List<KioskoSmsTransactionEntity> {
         requireKioskoSession(session)
-        val normalized = phone.filter(Char::isDigit)
+        val digits = phone.filter(Char::isDigit)
+        val normalized = if (digits.length == 12 && digits.startsWith("237")) digits.drop(3) else digits
         require(normalized.length >= 8) { "Enter a client phone number" }
         return dao.searchByClientPhone(session.organizationId, session.outletId, normalized, limit.coerceIn(1, 200))
     }
