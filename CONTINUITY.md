@@ -198,3 +198,47 @@ Prochaine étape de construction : établir un modèle local de transaction immu
 - Règle appliquée : le dépôt exige que le point de vente soit l'émetteur ; le retrait exige qu'il soit le bénéficiaire ; le transfert suit le rôle. Toute contradiction ou identité ambigüe est mise en revue. Les statuts d'échec/annulation/attente restent non comptabilisables.
 - Nombre total de tests JUnit écrits dans ce lot : 34 (session 4, ledger 8, identité 7, parser 8, classification 7). Ils ne sont pas exécutés.
 - Le résolveur prépare le passage au moteur, mais aucune écriture n'est encore persistée dans Room et aucune outbox métier n'est créée pour ces opérations.
+
+## Étape suivante exécutée : raccordement du flux SMS et comptabilité locale
+
+Date : 5 novembre 2026. Travail sur `main`, commits `[skip ci]`. Dernier HEAD de code avant l'ajout de cette note : `588a342864988b04b35ee488e1c585293416b5ab`.
+
+### Changements principaux
+
+- **Room / migrations** : `KioskoAccountingEntities.kt`, `KioskoAccountingDao.kt`, `SyncDatabase.kt`; base portée à la version 7. Migrations 4→5 (outlet settings, ouverture comptable, SMS, ledger), 5→6 (`sync_enqueued` avec default SQL/Room aligné), 6→7 (fin import).
+- **Repository** : `KioskoSmsAccountingRepository.kt` configure et verrouille l'identité, importe l'historique, capte le direct, classe, calcule les écritures, sauvegarde source/ledger/outbox atomiquement et expose soldes, listing et recherche par numéro.
+- **Dédoublonnage appareil** : `KioskoSmsEventIdentity.kt` et tests. Identifiant scoped org/outlet/device ; quand la ligne Android est connue, import historique et réception directe convergent sur le même identifiant. Le serveur reste l'arbitre des doublons transactionnels entre appareils.
+- **Receiver** : `KioskoSmsBroadcastReceiver.kt`, récepteur SMS avec ID de ligne Android recherché après délai court, session chiffrée, aucun log de corps SMS.
+- **Manifest** : permissions `READ_SMS`/`RECEIVE_SMS` et receiver uniquement dans `app/src/main/AndroidManifest.xml` de Kiosko.
+- **Interface** : `KioskoSmsAccountingSetupSection.kt` intégré au shell Kiosko dans `ProductAppRoot.kt` : consentement, import, soldes d'ouverture, recherche et partage reçu PDF.
+- **Sécurité** : révocation du consentement stockée à 0, vérifiée à l'intérieur des transactions de capture/import ; réautorisation possible ; l'import complémentaire rattrape les messages manqués pour les rôles de gestion ; l'ouverture comptable relit et revalide consentement/perms dans la transaction Room ; gestionnaires seulement pour configurer/importer/ouvrir.
+
+### Commits code de cette étape (SHA courts)
+
+- `3ea43e6` entités Room ; `434ad85` DAO ; `51c85e5`, `b0a2c81`, `7e45f1c` migrations.
+- `557c7e7` repository initial ; `03f9af9`, `6cd0701`, `2d55de0`, `8178ab5`, `4f59ba9` corrections import/doublon/outbox/coupure.
+- `1c9e3df` receiver ; `680bedf` manifest.
+- `ffdb82d` UI ; `987e94c` shell ; `dd1841b` recherche/reçu.
+- `8639b20` alignement du default Room ; `2b2ec05`, `950ec2c`, `c8b811f`, `35fea8b`, `92496f1`, `af58b6c`, `2f777e6`, `f3a8da8`, `031deef` identité d'événement et tests.
+- `7e82760` rôles de gestion ; `6489152`, `6f37fc3`, `0d19862`, `eedc89e`, `e2b68b0`, `61ca9b6`, `a0b752a`, `b92d553`, `73445c7`, `588a342` consentement, revalidation et correctifs transactionnels/import.
+
+### Validation
+
+- 40 tests JUnit sources présents, **0 exécuté** (session 4, ledger 8, matcher 7, parser 8, classification 7, identité d'événement 6).
+- Aucun build Android/Gradle/Room migration test ni GitHub Actions exécuté. Les commits ont `[skip ci]`.
+- Aucun changement Supabase distant, migration de production, APK publié ou déploiement.
+- Lecture de fichiers GitHub après chaque écriture effectuée ; cela vérifie la présence du code, pas sa compilation.
+
+### Écarts encore bloquants
+
+- Parser limité au gabarit confirmé ; date transactionnelle actuellement dérivée de la réception/import.
+- Clôture journalière automatique, gestion d'ajustements tardifs avec justificatifs et rapports mensuels pas encore implémentés.
+- Hiérarchie parent/enfant et administration centrale des SIM manquantes.
+- Le ledger reste sur l'appareil et inclus dans l'enveloppe générique ; pas de table agrégée métier côté Supabase ni de sync descendante multi-appareils.
+- PDF reçu partageable mais non signé cryptographiquement.
+- Permissions Android SMS restreintes : une autorisation par l'installateur peut être nécessaire, l'invite de runtime n'étant pas une garantie.
+- Validation des migrations Room et receiver sur appareils réels absente.
+
+### Reprise exacte
+
+HEAD de code avant l'écriture du présent document : `588a342864988b04b35ee488e1c585293416b5ab`. Lire ensuite le HEAD courant, puis autoriser explicitement Android/PostgreSQL/Deno CI. Corriger les erreurs sur ce SHA exact et refaire une recette appareil avant toute déclaration verte. Le vert d'implémentation métier nécessitera ensuite les clôtures, ajustements, hiérarchie, ledger serveur et formats SMS supplémentaires.
