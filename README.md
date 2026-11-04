@@ -73,3 +73,7 @@ Le shell vérifie ce marqueur chaque seconde et le calcul de l'avertissement uti
 - `KioskoOrangeMoneySmsParser.kt` : sender exact `OrangeMoney`, IDs `CI/CO/PP/MP`, format « Dépôt/Retrait/Transfert effectué par … to … », montant entier positif, frais client et commission distincts ; statut non confirmé ou format inconnu n'est pas comptabilisé.
 - 27 tests JUnit sont écrits au total pour le verrouillage de session, les mouvements comptables, l'identité et le gabarit SMS. **Aucun de ces tests n'a été exécuté dans cette intervention** ; aucune CI n'a été déclenchée.
 - Le parseur couvre uniquement le gabarit réellement fourni comme exemple. Aucun récepteur SMS, demande de consentement/permission, import historique, dépôt Room, transaction atomique de ledger, écran de recherche/reçu ou clôture journalière n'est encore livré. Le statut reste **JAUNE**.
+
+## Classification opérationnelle des SMS — 4 novembre 2026
+
+`KioskoOrangeMoneyClassificationResolver.kt` relie maintenant le libellé SMS à la correspondance d'identité : dépôt uniquement si le point de vente est l'émetteur, retrait uniquement s'il est le bénéficiaire ; transfert générique orienté selon le rôle. Une contradiction ou une identité partielle reste à vérifier. Les statuts échoué/annulé/en attente sont transmis comme statuts non comptabilisables. Sept tests supplémentaires sont écrits pour ces règles. Le total atteint **34 tests JUnit écrits, 0 exécuté**.
