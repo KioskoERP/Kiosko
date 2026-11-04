@@ -695,7 +695,7 @@ class KioskoSmsAccountingRepository(
         sourceMessageId: String?,
     ): String = stableId(
         if (!sourceMessageId.isNullOrBlank()) {
-            "$organizationId|$outletId|$sender|android-sms:$sourceMessageId"
+            "$organizationId|$outletId|$sender|android-sms:$sourceMessageId|$body"
         } else {
             "$organizationId|$outletId|$sender|$timestamp|$body"
         },
