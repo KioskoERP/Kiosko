@@ -64,3 +64,9 @@ Les briques suivantes ont été ajoutées dans le noyau Kotlin partagé :
 Les tests JUnit source associés couvrent les règles, mais **n'ont pas été exécutés**. Aucun SMS receiver/importeur, permission, stockage Room, raccordement parser→matcher→ledger, transaction DB atomique, listing ou écran de comptabilité n'est encore intégré. Il ne faut donc pas déduire de la présence du moteur que les opérations sont déjà comptabilisées en production.
 
 Les règles restent inchangées : frais client sans effet comptable ; commission seulement explicite ; remontée commission = transfert interne ; historique, échec, attente, ambiguïté et doublon ne postent pas ; aucun solde négatif automatique.
+
+## Résolution du sens de l'opération
+
+`KioskoOrangeMoneyClassificationResolver` combine désormais le libellé reconnu et l'identité du point de vente. Un dépôt requiert le point de vente comme émetteur ; un retrait requiert le point de vente comme bénéficiaire ; un transfert générique suit la partie correspondante. Une direction contradictoire, une identité absente ou une correspondance partielle est renvoyée en vérification.
+
+Les statuts échoué, annulé et en attente sont préservés dans l'opération classifiée mais restent rejetés par le moteur comptable, qui n'accepte que `CONFIRMED` dans la période active. Sept tests de classification sont ajoutés, non exécutés.
