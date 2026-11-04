@@ -132,3 +132,14 @@ Rapport : [docs/AUDIT_SUPABASE_ADVISORS_2026-11-04.md](docs/AUDIT_SUPABASE_ADVIS
 - 51 index signalés inutilisés : pas de suppression sans observation d'une charge réelle.
 - 1 doublon exact confirmé sur `public.sync_receipts` : `sync_receipts_device_operation_unique` est redondant avec l'index de la contrainte UNIQUE `sync_receipts_organization_id_device_id_client_mutation_id_key`. Aucune suppression exécutée.
 - Audit en lecture seule ; aucune politique, permission, fonction, index ou contrainte distante modifiée.
+
+
+## Correctifs d'authentification — 4 novembre 2026, 13:46 UTC
+
+- `managed-login` : regex E.164 corrigée (un seul antislash devant le +) ; validation du jeton par `auth.getUser(access_token)` explicite.
+- `complete-first-password-change` : validation explicite du JWT ; vérification que `must_change_password=true` ; mise à jour du mot de passe uniquement pour l'utilisateur issu du JWT validé via `admin.updateUserById` ; finalisation du verrou par le RPC serveur. Aucun identifiant utilisateur issu du corps de requête n'est utilisé.
+- Deno 17 entrypoints : PASS sur le commit `e150d7cb9487a6ea744b8d1fa3f7687f7a7978c1`, run [41840778431](https://github.com/KioskoERP/Kiosko/actions/runs/41840778431).
+- Supabase lié : versions 2 des fonctions `managed-login` et `complete-first-password-change` observées après propagation GitHub–Supabase. La première expose la regex E.164 corrigée et l'appel getUser avec JWT explicite ; la deuxième valide le JWT, le verrou provisoire et l'identité avant la mise à jour du mot de passe.
+- PostgreSQL run [41840778442](https://github.com/KioskoERP/Kiosko/actions/runs/41840778442) : en attente/exécution ; aucun résultat final revendiqué à l'instant de cette note.
+- Android run [41838039064](https://github.com/KioskoERP/Kiosko/actions/runs/41838039064) : toujours bloqué à l'étape Gradle (run started 13:26 UTC, dernier updated_at observé 13:27 UTC), aucun verdict ni journal final récupérable. Ne pas déclarer le build vert.
+- Le changement de mot de passe provisoire a nécessité une correction du contrat Edge : `updateUser()` ne doit pas dépendre d'une session implicite non persistée. La fonction serveur utilise désormais l'identité du JWT contrôlé, jamais un user_id fourni par le client.
