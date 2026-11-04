@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.118.0";
 
 const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS", "Cache-Control": "no-store" };
 const respond = (status: number, value: unknown) => new Response(JSON.stringify(value), { status, headers: { ...headers, "Content-Type": "application/json" } });
-const phonePattern = /^\\+[1-9][0-9]{7,14}$/;
+const phonePattern = /^\+[1-9][0-9]{7,14}$/;
 const appCodes = new Set(["kiosko", "bootik", "zipple", "naxa_services", "cotiz", "loyable", "naxa_hotel"]);
 
 Deno.serve(async (request) => {
@@ -57,7 +57,7 @@ Deno.serve(async (request) => {
     global: { headers: { Authorization: authorization } },
   });
 
-  const { data: userData, error: userError } = await userClient.auth.getUser();
+  const { data: userData, error: userError } = await userClient.auth.getUser(sessionData.session.access_token);
   if (userError || !userData.user || userData.user.id !== sessionData.user.id) {
     await publicClient.auth.signOut({ scope: "local" });
     return respond(401, { error: "INVALID_SESSION" });
