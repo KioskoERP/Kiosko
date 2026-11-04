@@ -123,9 +123,33 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
         val readGranted = grants[Manifest.permission.READ_SMS] == true
         val receiveGranted = grants[Manifest.permission.RECEIVE_SMS] == true
         if (readGranted && receiveGranted) {
-            importWithGrantedPermissions()
+            if (balances != null) {
+                scope.launch {
+                    busy = true
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            repository?.regrantSmsConsent(session)
+                        }
+                        consentAccepted = true
+                        status = "Consentement réactivé. Les nouveaux SMS OrangeMoney seront traités."
+                    }.onFailure {
+                        status = it.message ?: "Le consentement n'a pas pu être réactivé."
+                    }
+                    busy = false
+                }
+            } else {
+                importWithGrantedPermissions()
+            }
         } else {
-            status = "L'accès SMS n'a pas été accordé. Kiosko ne lit aucun message ; vérifiez les autorisations Android de l'application."
+            consentAccepted = false
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        repository?.revokeSmsConsent(session)
+                    }
+                }
+            }
+            status = "L'accès SMS n'a pas été accordé. La réception est désactivée jusqu'à une nouvelle autorisation."
         }
     }
 
@@ -170,8 +194,25 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
             ) {
                 Checkbox(
                     checked = consentAccepted,
-                    onCheckedChange = { consentAccepted = it },
-                    enabled = !busy && balances == null,
+                    onCheckedChange = { accepted ->
+                        consentAccepted = accepted
+                        if (!accepted) {
+                            scope.launch {
+                                runCatching {
+                                    withContext(Dispatchers.IO) {
+                                        repository?.revokeSmsConsent(session)
+                                    }
+                                }.onSuccess {
+                                    status = "Consentement SMS révoqué. La réception en arrière-plan est désactivée."
+                                }.onFailure {
+                                    status = it.message ?: "La révocation du consentement n'a pas pu être enregistrée."
+                                }
+                            }
+                        } else {
+                            status = "Le consentement sera réactivé après confirmation des permissions Android."
+                        }
+                    },
+                    enabled = !busy,
                 )
                 Text(
                     "J'autorise Kiosko à lire les SMS pour importer l'historique et détecter les nouveaux messages OrangeMoney.",
@@ -194,10 +235,17 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
                         )
                     }
                 },
-                enabled = !busy && repository != null && balances == null,
+                enabled = !busy && repository != null,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(if (historyImported) "Réimporter / compléter l'historique" else "Autoriser et importer l'historique")
+                Text(
+                    when {
+                        balances != null && consentAccepted -> "Vérifier / autoriser la réception SMS"
+                        balances != null -> "Réactiver la réception OrangeMoney"
+                        historyImported -> "Réimporter / compléter l'historique"
+                        else -> "Autoriser et importer l'historique"
+                    },
+                )
             }
 
             importSummary?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
