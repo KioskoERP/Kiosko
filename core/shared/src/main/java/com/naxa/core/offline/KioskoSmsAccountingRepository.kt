@@ -84,6 +84,10 @@ class KioskoSmsAccountingRepository(
         consentedAtEpochMs: Long = System.currentTimeMillis(),
     ) {
         requireKioskoSession(session)
+        requireManagementRole(session)
+        require(dao.getOpening(session.organizationId, session.outletId) == null) {
+            "The commercial SMS identity is locked after accounting activation; use an audited change procedure"
+        }
         require(commercialPhone.filter(Char::isDigit).length >= 9) { "A valid Orange Money commercial number is required" }
         require(commercialAccountName.isNotBlank()) { "The Orange Money account name is required" }
         require(hasSmsPermissions()) { "SMS permissions must be granted after explicit user consent" }
@@ -109,6 +113,7 @@ class KioskoSmsAccountingRepository(
         onProgress: (scanned: Int, stored: Int) -> Unit = { _, _ -> },
     ): KioskoSmsImportSummary {
         requireKioskoSession(session)
+        requireManagementRole(session)
         require(ContextCompat.checkSelfPermission(appContext, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED) {
             "READ_SMS permission is required for historical import"
         }
@@ -193,6 +198,7 @@ class KioskoSmsAccountingRepository(
         openingCommissionXaf: Long,
     ) {
         requireKioskoSession(session)
+        requireManagementRole(session)
         require(startedAtEpochMs > 0L && startedAtEpochMs <= System.currentTimeMillis()) {
             "The accounting cut-off must be a confirmed point in time"
         }
@@ -696,6 +702,13 @@ class KioskoSmsAccountingRepository(
         }
     }
 
+    private fun requireManagementRole(session: KioskoAuthSession) {
+        val role = session.roleCode.trim().lowercase(java.util.Locale.ROOT)
+        require(role in MANAGEMENT_ROLES) {
+            "Only an outlet owner, parent account, organization administrator or manager may configure SMS and open accounting"
+        }
+    }
+
     private fun outcomeFor(transaction: KioskoSmsTransactionEntity): KioskoSmsIntakeOutcome =
         when (transaction.recordStatus) {
             STATUS_DUPLICATE_FRAUD -> KioskoSmsIntakeOutcome.DUPLICATE_FRAUD
@@ -717,5 +730,6 @@ class KioskoSmsAccountingRepository(
         const val STATUS_NEEDS_REVIEW = "NEEDS_REVIEW"
         const val STATUS_DUPLICATE_FRAUD = "DUPLICATE_FRAUD"
         const val ENTITY_TYPE_SMS_TRANSACTION = "sms_transaction"
+        private val MANAGEMENT_ROLES = setOf("owner", "mother_account", "org_admin", "manager")
     }
 }
