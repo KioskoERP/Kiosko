@@ -170,6 +170,12 @@ class KioskoSmsAccountingRepository(
             }
         } ?: error("Unable to read the Android SMS inbox")
 
+        dao.updateOutletSettings(
+            settings.copy(
+                historyImportCompletedAtEpochMs = System.currentTimeMillis(),
+                updatedAtEpochMs = System.currentTimeMillis(),
+            ),
+        )
         onProgress(scanned, stored)
         return KioskoSmsImportSummary(scanned, accepted, ignored, stored, duplicates, needsReview)
     }
@@ -192,6 +198,9 @@ class KioskoSmsAccountingRepository(
         }
         val settings = requireNotNull(dao.getOutletSettings(session.organizationId, session.outletId)) {
             "Configure and import the OrangeMoney SMS history before opening the accounts"
+        }
+        require(settings.historyImportCompletedAtEpochMs != null) {
+            "Complete the historical SMS import before opening the accounting period"
         }
         require(openingOmXaf >= 0L && openingCashXaf >= 0L && openingCommissionXaf >= 0L) {
             "Opening balances cannot be negative"
