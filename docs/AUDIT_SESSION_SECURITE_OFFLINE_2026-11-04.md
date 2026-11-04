@@ -102,3 +102,19 @@ Sur le HEAD `50e0873098206642541044eb9e97229fd8be831a` :
 - Quatre tests JVM sont présents pour les cas nominal, redémarrage, retour de compteur et métadonnées de démarrage indisponibles.
 
 **Non vérifié :** aucun test Gradle/JUnit ni build Android n'a été exécuté sur ce HEAD. La présence des tests ne vaut pas leur exécution. La fonctionnalité session reste ouverte jusqu'à la validation Gradle et la recette sur appareils réels, notamment la disponibilité de `BOOT_COUNT` sur les modèles ciblés.
+
+## Mise à jour après l'audit initial — 5 novembre 2026
+
+Les écarts décrits plus haut correspondent au HEAD de l'audit initial `ac5d90f4cd128cc68c8c3b51c15ecb1aa942fa77`. Ils ne décrivent pas intégralement le code actuel.
+
+Depuis, le shell Kiosko a reçu le parcours d'authentification/choix du point de vente, le coffre de session AES-GCM Android Keystore, le PIN local, le verrouillage d'inactivité et l'initialisation de la base Room chiffrée. Le délai d'inactivité utilise désormais `SystemClock.elapsedRealtime()` avec validation de `Settings.Global.BOOT_COUNT` ; un timestamp absent, ancien ou associé à un autre démarrage provoque un verrouillage. Ces ajouts ont des tests JUnit source, mais les tests/build ne sont pas exécutés sur le HEAD actuel.
+
+Le point d'entrée `ProductAppRoot` raccorde la gate Auth au workspace Kiosko. Les six autres applications restent en dehors de cette gate tant que leurs parcours spécifiques ne sont pas raccordés ; ne pas extrapoler la conformité Kiosko aux sept APK.
+
+Le stockage hors ligne a une base chiffrée via SQLCipher et un passphrase protégé par Android Keystore. Les entités SMS et ledger de Kiosko sont désormais intégrées dans cette base commune, Room version 7. Le flux SMS conserve localement les champs structurés et n'envoie jamais le texte brut du SMS dans la file de synchronisation.
+
+Le verrouillage d'inactivité et les composants de stockage/session restent **non certifiés** : aucun test Gradle/JUnit, aucune migration Room réelle sur base préexistante et aucun essai appareil n'a été exécuté sur le HEAD livré.
+
+Les permissions `READ_SMS` et `RECEIVE_SMS` sont hard-restricted sur les versions Android concernées. Leur autorisation effective dépend aussi de l'installateur qui doit les allowlister ; l'écran de permission runtime ne garantit pas leur obtention. Les appareils et le canal exacts d'installation APK doivent être testés avant de valider l'import automatique.
+
+**Statut courant de la tranche : IMPLÉMENTATION PARTIELLEMENT RACCORDÉE — JAUNE, NON VERTE.** Les changements sont consignés dans `STATUS.md` et `CONTINUITY.md`. Aucun workflow CI, migration distante, publication APK ou déploiement n'a été déclenché.
