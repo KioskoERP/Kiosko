@@ -143,8 +143,9 @@ class KioskoSmsAccountingRepository(
         require(ContextCompat.checkSelfPermission(appContext, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED) {
             "READ_SMS permission is required for historical import"
         }
-        val settings = dao.getOutletSettings(session.organizationId, session.outletId)
-            ?: error("The point-of-sale SMS identity and consent must be saved before import")
+        requireNotNull(dao.getOutletSettings(session.organizationId, session.outletId)) {
+            "The point-of-sale SMS identity and consent must be saved before import"
+        }
 
         var scanned = 0
         var accepted = 0
