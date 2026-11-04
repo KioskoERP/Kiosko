@@ -11,6 +11,9 @@ interface KioskoAccountingDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun saveOutletSettings(settings: KioskoSmsOutletSettingsEntity)
 
+    @Update
+    fun updateOutletSettings(settings: KioskoSmsOutletSettingsEntity)
+
     @Query(
         "SELECT * FROM kiosko_sms_outlet_settings WHERE organization_id=:organizationId AND outlet_id=:outletId LIMIT 1",
     )
