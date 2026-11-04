@@ -1,5 +1,7 @@
 package com.naxa.core.sms
 
+import android.content.Context
+import android.content.Intent
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -29,17 +31,25 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.naxa.core.accounting.KioskoBalances
+import com.naxa.core.accounting.KioskoSmsTransactionEntity
+import com.naxa.core.exports.AndroidPdfExportWriter
+import com.naxa.core.exports.ExportStamp
 import com.naxa.core.offline.KioskoOfflineDatabaseFactory
 import com.naxa.core.offline.KioskoSmsAccountingRepository
 import com.naxa.core.security.KioskoAuthSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** Consent-first setup for the Kiosko-only OrangeMoney reader and accounting opening. */
 @Composable
 fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
-    val context = LocalContext.current.applicationContext
+    val uiContext = LocalContext.current
+    val context = uiContext.applicationContext
     val scope = rememberCoroutineScope()
 
     var repository by remember(session.organizationId, session.outletId) {
@@ -54,6 +64,8 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
     var openingCommission by remember(session.outletId) { mutableStateOf("0") }
     var balances by remember(session.outletId) { mutableStateOf<KioskoBalances?>(null) }
     var importSummary by remember(session.outletId) { mutableStateOf<String?>(null) }
+    var clientPhoneSearch by remember(session.outletId) { mutableStateOf("") }
+    var searchResults by remember(session.outletId) { mutableStateOf<List<KioskoSmsTransactionEntity>>(emptyList()) }
     var status by remember(session.outletId) { mutableStateOf<String?>(null) }
     var busy by remember(session.outletId) { mutableStateOf(false) }
 
@@ -262,6 +274,78 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
                 Text("Solde OM : ${current.omXaf} XAF")
                 Text("Stock cash : ${current.cashXaf} XAF")
                 Text("Compte commission : ${current.commissionXaf} XAF")
+                Text("Rechercher une transaction par numéro client", style = MaterialTheme.typography.titleSmall)
+                OutlinedTextField(
+                    value = clientPhoneSearch,
+                    onValueChange = { clientPhoneSearch = it },
+                    label = { Text("Numéro du client") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Button(
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            runCatching {
+                                searchResults = withContext(Dispatchers.IO) {
+                                    repository?.searchByClientPhone(session, clientPhoneSearch).orEmpty()
+                                }
+                                status = if (searchResults.isEmpty()) {
+                                    "Aucune transaction ne correspond à ce numéro."
+                                } else {
+                                    "${searchResults.size} transaction(s) trouvée(s)."
+                                }
+                            }.onFailure {
+                                status = it.message ?: "La recherche de transaction a échoué."
+                            }
+                            busy = false
+                        }
+                    },
+                    enabled = !busy && clientPhoneSearch.filter(Char::isDigit).length >= 8,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Rechercher")
+                }
+                searchResults.forEach { transaction ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = androidx.compose.material3.CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                        ),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                "${transaction.operationLabel ?: "Transaction"} — ${transaction.amountXaf ?: 0L} XAF",
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                "${transaction.emitterPhone.orEmpty()} → ${transaction.beneficiaryPhone.orEmpty()}",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            Text("ID : ${transaction.transactionId.orEmpty()}", style = MaterialTheme.typography.bodySmall)
+                            Text("Statut : ${transaction.recordStatus}", style = MaterialTheme.typography.bodySmall)
+                            if (transaction.isHistorical) {
+                                Text("Historique — hors période comptable", style = MaterialTheme.typography.bodySmall)
+                            }
+                            Button(
+                                onClick = {
+                                    runCatching {
+                                        shareKioskoTransactionReceipt(uiContext, session, transaction)
+                                    }.onFailure {
+                                        status = it.message ?: "Le reçu ne peut pas être préparé."
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text("Imprimer / partager le reçu")
+                            }
+                        }
+                    }
+                }
             }
 
             if (busy) {
@@ -280,4 +364,42 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
             )
         }
     }
+}
+
+private fun shareKioskoTransactionReceipt(
+    context: Context,
+    session: KioskoAuthSession,
+    transaction: KioskoSmsTransactionEntity,
+) {
+    val dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.FRANCE)
+        .withZone(ZoneId.of("Africa/Douala"))
+    val lines = buildList {
+        add("Point de vente : ${session.outletName}")
+        add("Date : ${dateFormatter.format(Instant.ofEpochMilli(transaction.transactionAtEpochMs))}")
+        add("Type : ${transaction.operationLabel ?: "À vérifier"}")
+        add("Émetteur : ${transaction.emitterPhone.orEmpty()} ${transaction.emitterName.orEmpty()}")
+        add("Récepteur : ${transaction.beneficiaryPhone.orEmpty()} ${transaction.beneficiaryName.orEmpty()}")
+        add("Montant : ${transaction.amountXaf ?: 0L} XAF")
+        add("Identifiant : ${transaction.transactionId.orEmpty()}")
+        add("Statut : ${transaction.recordStatus}")
+        transaction.clientFeeXaf?.let { add("Frais client (information seulement, hors comptabilité) : $it XAF") }
+        transaction.commissionXaf?.let { add("Commission explicitement fournie : $it XAF") }
+        if (transaction.isHistorical) add("Historique - hors période comptable")
+        if (transaction.isDuplicate) add("DOUBLON - FRAUDE À EXAMINER - EXCLU DES SOLDES")
+        add("Ce reçu restitue les informations locales de la transaction. Il ne modifie aucun solde.")
+    }
+    val uri = AndroidPdfExportWriter.create(
+        context = context,
+        fileName = "kiosko-receipt-${transaction.id.take(8)}.pdf",
+        title = "Reçu Orange Money",
+        lines = lines,
+        stamp = ExportStamp(session.outletName, Instant.now(), ZoneId.of("Africa/Douala")),
+    )
+    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "application/pdf"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        putExtra(Intent.EXTRA_SUBJECT, "Reçu Orange Money - ${transaction.transactionId.orEmpty()}")
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(shareIntent, "Imprimer ou partager le reçu"))
 }
