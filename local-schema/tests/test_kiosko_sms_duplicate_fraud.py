@@ -55,7 +55,7 @@ class KioskoSmsDuplicateFraudTests(unittest.TestCase):
         self.assertIn("Approvisionnement", docs)
         self.assertIn("Stock cash", docs)
         self.assertIn("Solde commission", docs)
-        self.assertIn("aucun effet", docs.lower())
+        self.assertIn("Les frais facturés au client sont une information de transaction.", docs)\n        self.assertIn("ne sont jamais ajoutés ni soustraits", docs)
 
 
 if __name__ == "__main__":

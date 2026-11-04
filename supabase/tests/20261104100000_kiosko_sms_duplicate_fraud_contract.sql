@@ -18,6 +18,7 @@ DECLARE
   v_transaction_id text := 'CI240405.1603.B97002';
   v_entity_key text := 'sms:orange_money:CI240405.1603.B97002';
   v_receipt public.sync_receipts%ROWTYPE;
+  v_duplicate_receipt public.sync_receipts%ROWTYPE;
   v_alert public.kiosko_sms_duplicate_fraud_alerts%ROWTYPE;
   v_alert_count integer;
   v_outlet_a_count integer;
@@ -138,17 +139,17 @@ BEGIN
     'kiosko','insert','SERVER_RECORD_WINS'
   );
 
-  SELECT * INTO STRICT v_receipt
+  SELECT * INTO STRICT v_duplicate_receipt
   FROM public.sync_receipts
   WHERE organization_id=v_org AND device_id='contract-device'
     AND client_mutation_id=v_operation_id;
-  IF v_receipt.outcome <> 'rejected'
-     OR v_receipt.error_code <> 'DUPLICATE_TRANSACTION_ID_FRAUD'
-     OR v_receipt.server_payload->>'fraud_flag' <> 'true'
-     OR v_receipt.server_payload->>'count_for_balances' <> 'false'
-     OR v_receipt.server_payload->>'provider_code' <> 'orange_money'
-     OR v_receipt.server_payload->>'transaction_id' <> v_transaction_id THEN
-    RAISE EXCEPTION 'Duplicate receipt was not rewritten as an excluded fraud event: %',to_jsonb(v_receipt);
+  IF v_duplicate_receipt.outcome IS DISTINCT FROM 'rejected'
+     OR v_duplicate_receipt.error_code IS DISTINCT FROM 'DUPLICATE_TRANSACTION_ID_FRAUD'
+     OR v_duplicate_receipt.server_payload->>'fraud_flag' IS DISTINCT FROM 'true'
+     OR v_duplicate_receipt.server_payload->>'count_for_balances' IS DISTINCT FROM 'false'
+     OR v_duplicate_receipt.server_payload->>'provider_code' IS DISTINCT FROM 'orange_money'
+     OR v_duplicate_receipt.server_payload->>'transaction_id' IS DISTINCT FROM v_transaction_id THEN
+    RAISE EXCEPTION 'Duplicate receipt was not rewritten as an excluded fraud event: %',to_jsonb(v_duplicate_receipt);
   END IF;
 
   SELECT * INTO STRICT v_alert
@@ -156,10 +157,10 @@ BEGIN
   WHERE organization_id=v_org AND outlet_id=v_outlet_a
     AND duplicate_device_id='contract-device'
     AND duplicate_operation_id=v_operation_id;
-  IF v_alert.provider_code <> 'orange_money'
-     OR v_alert.provider_transaction_id <> v_transaction_id
+  IF v_alert.provider_code IS DISTINCT FROM 'orange_money'
+     OR v_alert.provider_transaction_id IS DISTINCT FROM v_transaction_id
      OR v_alert.first_sync_document_id IS DISTINCT FROM v_first_a
-     OR v_alert.status <> 'open' THEN
+     OR v_alert.status IS DISTINCT FROM 'open' THEN
     RAISE EXCEPTION 'Fraud alert does not retain the expected sanitized transaction identity';
   END IF;
 
@@ -208,7 +209,8 @@ BEGIN
   FROM public.sync_receipts
   WHERE organization_id=v_org AND device_id='contract-device'
     AND client_mutation_id=v_generic_operation_id;
-  IF v_receipt.outcome <> 'conflict' OR v_receipt.error_code <> 'SERVER_RECORD_WINS' THEN
+  IF v_receipt.outcome IS DISTINCT FROM 'conflict'
+     OR v_receipt.error_code IS DISTINCT FROM 'SERVER_RECORD_WINS' THEN
     RAISE EXCEPTION 'Non-SMS conflict was incorrectly changed by the SMS fraud trigger';
   END IF;
 
@@ -220,7 +222,7 @@ BEGIN
   END IF;
 
   -- Neither stored alert metadata nor the receipt may contain a raw SMS, PIN or OTP.
-  IF v_receipt.server_payload::text ~* '(raw.?sms|sms.?body|pin|otp)'
+  IF v_duplicate_receipt.server_payload::text ~* '(raw.?sms|sms.?body|pin|otp)'
      OR v_alert.metadata::text ~* '(raw.?sms|sms.?body|pin|otp)' THEN
     RAISE EXCEPTION 'Sensitive SMS content was persisted by the fraud path';
   END IF;
