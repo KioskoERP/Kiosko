@@ -87,7 +87,10 @@ interface KioskoAccountingDao {
     @Query(
         """SELECT * FROM kiosko_sms_transactions
            WHERE organization_id=:organizationId AND outlet_id=:outletId
-             AND (emitter_phone=:phone OR beneficiary_phone=:phone)
+             AND (
+               REPLACE(REPLACE(REPLACE(COALESCE(emitter_phone, ''), '+', ''), ' ', ''), '-', '') LIKE '%' || :phone
+               OR REPLACE(REPLACE(REPLACE(COALESCE(beneficiary_phone, ''), '+', ''), ' ', ''), '-', '') LIKE '%' || :phone
+             )
            ORDER BY transaction_at_epoch_ms DESC, received_at_epoch_ms DESC
            LIMIT :limit""",
     )
