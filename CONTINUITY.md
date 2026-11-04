@@ -94,3 +94,17 @@ Aucun test n'a été lancé durant la mise à jour documentaire. Aucun déploiem
 ## Ajustement du test des triggers partitionnés — 4 novembre 2026
 
 Le pgTAP filtre maintenant les lignes `pg_trigger` par `tgrelid` parent. Les clones hérités des partitions ne faussent plus le compte attendu de deux triggers déclarés.
+
+
+## Audit session sécurisée hors connexion — 4 novembre 2026
+
+Référence détaillée : [docs/AUDIT_SESSION_SECURITE_OFFLINE_2026-11-04.md](docs/AUDIT_SESSION_SECURITE_OFFLINE_2026-11-04.md).
+
+- Décision utilisateur confirmée : déverrouillage local hors ligne ; verrouillage toujours actif après inactivité, 30 minutes par défaut et délai configurable ; aucune option « Rester connecté ».
+- Travail maintenu sur `main`.
+- Les primitives PIN/biométrie et la file de synchronisation existent, mais ne sont pas intégrées au shell Android. Le client Auth Android et le fournisseur de jeton concret manquent dans le parcours inspecté.
+- La base Room est créée sans chiffrement applicatif visible. Ce point bloque l'activation d'un stockage métier hors ligne déclaré chiffré.
+- Le contrat `managed-login` demande actuellement organisation et point de vente avant connexion ; l'additif décrit une sélection du point de vente après connexion. Ce contrat doit être harmonisé avant le raccordement Android.
+- Pas de timer/session lock intégré, pas de test spécifique de PIN/biométrie/inactivité, pas de recette appareil.
+- La fonctionnalité reste **OUVERTE / NON VERTE**. Ne pas confondre primitives présentes et parcours livré.
+- CI : Android/Deno/PostgreSQL verts sur `0b8edd5a`, avant les derniers commits anti-doublon SMS ; aucun run GitHub Actions n'est associé au HEAD `ac5d90f` audité. Aucun changement Supabase distant.
