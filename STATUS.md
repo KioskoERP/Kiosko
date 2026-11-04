@@ -55,3 +55,18 @@ Aucune recette Supabase Auth/AAL2 réelle, aucun appareil Android physique, aucu
 - Les corrections suivent les runs 41623043983, 41623039659 et 41623050621 ; une nouvelle exécution des trois workflows est nécessaire pour certifier les derniers correctifs.
 - Aucun déploiement Vercel, publication APK ou migration Supabase de production.
 - La recette sur branche Supabase temporaire reste conditionnée à l'accord sur le coût horaire de 0,01344 USD/heure.
+
+## Mise à jour d'audit — 4 novembre 2026 (révision b50e8f7)
+
+Les informations historiques ci-dessus décrivent les résultats connus au moment de leur rédaction. Les trois validations CI ont ensuite été relancées avec succès sur le commit parent `0b8edd5a1d346a0a4df65cdeb8e3e7d09aa4c284` :
+- PostgreSQL 17 / migrations / pgTAP / lint — run [41631473906](https://github.com/KioskoERP/Kiosko/actions/runs/41631473906) : **SUCCÈS**.
+- Deno / 17 entrypoints Edge Functions — run [41631473855](https://github.com/KioskoERP/Kiosko/actions/runs/41631473855) : **SUCCÈS**.
+- Android / sept applications / APK debug et release minifiés — run [41631473853](https://github.com/KioskoERP/Kiosko/actions/runs/41631473853) : **SUCCÈS**.
+
+La tête actuelle `main` est `b50e8f788a925171e34585aff8d4dcb57ecc1e74` (`b50e8f7`), créée après ces runs avec le message `feat(kiosko): flag duplicate SMS transaction IDs as fraud [skip ci]`. Les validations ci-dessus prouvent donc le commit parent, pas le nouveau garde-fou anti-doublon. Aucun run Deno, PostgreSQL ou Android n'est associé à cette tête dans les vérifications observées. Le statut global du HEAD reste **JAUNE** jusqu'au test du garde-fou.
+
+### Périmètre Kiosko restant
+
+Le code actuel fournit le garde-fou serveur anti-doublon, mais pas encore le parseur SMS complet, le listener/importeur Android, la classification combinant numéro et nom du point de vente, l'historique sans impact comptable, la coupure et les soldes d'ouverture, le ledger OM/cash/commission, la recherche/reçus, ni l'onglet Profil. Ces éléments sont maintenant spécifiés dans `Cahiers de charge/ADDENDUM_01_Kiosko_ERP_Orange_Money.md`.
+
+Aucun test n'a été lancé durant la mise à jour documentaire. Aucun déploiement, APK de production, changement Supabase distant ou publication n'a été effectué.

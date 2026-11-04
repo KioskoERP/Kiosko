@@ -44,3 +44,11 @@ La portée est limitée au même opérateur et au même point de vente. Deux kio
 ## Limite d'implémentation actuelle
 
 Le garde-fou anti-doublon est ajouté au chemin de synchronisation serveur. Le dépôt ne contient pas encore le moteur complet de lecture SMS, de calcul des mouvements OM/cash/commission, ni l'écran Kiosko qui présente le listing et la file d'alertes. Ces composants restent à construire et à tester avant de déclarer la comptabilité Kiosko opérationnelle.
+
+## Extension du périmètre par l'additif n° 1
+
+Le cahier des charges métier complet est versionné dans `Cahiers de charge/ADDENDUM_01_Kiosko_ERP_Orange_Money.md`. Il précise notamment l'identification du point de vente par concordance simultanée du numéro Orange Money et du nom de compte, la mise en vérification des cas ambigus, l'import historique sans impact sur les soldes, le rapprochement et la coupure comptable, la recherche/reçu, le profil multi-points de vente et le parcours d'autorisation SMS.
+
+Règle de classification renforcée : le numéro configuré seul ou le nom configuré seul ne suffit pas à autoriser un post automatique. Les deux doivent être cohérents. Une discordance produit un statut à vérifier et aucune écriture.
+
+Le corps brut des SMS reste local au traitement et n'est pas synchronisé ; les champs comptables structurés nécessaires sont seuls conservés/synchronisés. Les opérations historiques restent hors ledger ; les trois soldes d'ouverture sont renseignés et rapprochés séparément.

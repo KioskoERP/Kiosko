@@ -81,3 +81,25 @@ Le flux de synchronisation Kiosko traite désormais un enregistrement `sms_trans
 Migration : `supabase/migrations/20261104100000_kiosko_sms_duplicate_fraud.sql`. Edge Function : `supabase/functions/sync-batch/index.ts`. Contrats : `supabase/tests/20261104100000_kiosko_sms_duplicate_fraud_contract.sql` et `local-schema/tests/test_kiosko_sms_duplicate_fraud.py`.
 
 **Statut : code ajouté, tests non exécutés et aucune CI lancée.** Ce garde-fou ne livre pas encore le parseur SMS complet, les écritures de float OM/stock cash/commission, ni l'écran Kiosko du listing et des alertes. Les règles métier détaillées sont consignées dans `docs/KIOSKO_ORANGE_MONEY_SMS_ACCOUNTING.md`.
+
+## Mise à jour d'audit — 4 novembre 2026 (révision b50e8f7)
+
+Les informations historiques ci-dessus décrivent les résultats connus au moment de leur rédaction. Les trois validations CI ont ensuite été relancées avec succès sur le commit parent `0b8edd5a1d346a0a4df65cdeb8e3e7d09aa4c284` :
+- PostgreSQL 17 / migrations / pgTAP / lint — run [41631473906](https://github.com/KioskoERP/Kiosko/actions/runs/41631473906) : **SUCCÈS**.
+- Deno / 17 entrypoints Edge Functions — run [41631473855](https://github.com/KioskoERP/Kiosko/actions/runs/41631473855) : **SUCCÈS**.
+- Android / sept applications / APK debug et release minifiés — run [41631473853](https://github.com/KioskoERP/Kiosko/actions/runs/41631473853) : **SUCCÈS**.
+
+La tête actuelle `main` est `b50e8f788a925171e34585aff8d4dcb57ecc1e74` (`b50e8f7`), créée après ces runs avec le message `feat(kiosko): flag duplicate SMS transaction IDs as fraud [skip ci]`. Les validations ci-dessus prouvent donc le commit parent, pas le nouveau garde-fou anti-doublon. Aucun run Deno, PostgreSQL ou Android n'est associé à cette tête dans les vérifications observées. Le statut global du HEAD reste **JAUNE** jusqu'au test du garde-fou.
+
+### Périmètre Kiosko restant
+
+Le code actuel fournit le garde-fou serveur anti-doublon, mais pas encore le parseur SMS complet, le listener/importeur Android, la classification combinant numéro et nom du point de vente, l'historique sans impact comptable, la coupure et les soldes d'ouverture, le ledger OM/cash/commission, la recherche/reçus, ni l'onglet Profil. Ces éléments sont maintenant spécifiés dans `Cahiers de charge/ADDENDUM_01_Kiosko_ERP_Orange_Money.md`.
+
+Aucun test n'a été lancé durant la mise à jour documentaire. Aucun déploiement, APK de production, changement Supabase distant ou publication n'a été effectué.
+
+
+## Décisions validées supplémentaires — Kiosko (4 novembre 2026)
+
+La spécification détaillée figure dans `Cahiers de charge/ADDENDUM_01_Kiosko_ERP_Orange_Money.md`. Elle complète la baseline Kiosko avec le parcours d'installation, l'import historique non comptabilisant, les soldes d'ouverture et l'heure de coupure, la classification par identité combinée numéro + nom, la recherche/reçu, le profil multi-points de vente, les permissions SMS et les tests de non-régression.
+
+Les permissions Android READ_SMS et RECEIVE_SMS sont des permissions dangereuses fortement restreintes ; l'installateur enregistré doit les autoriser explicitement. La distribution privée par APK ne suffit donc pas à garantir leur obtention. Pour Google Play, les cas SMS-based financial transactions et SMS-based money management apparaissent parmi les exceptions soumises à déclaration et revue ; aucune approbation n'est présumée. Références : https://developer.android.com/reference/android/Manifest.permission et https://support.google.com/googleplay/android-developer/answer/10208820.

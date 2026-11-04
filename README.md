@@ -42,3 +42,13 @@ Les corrections sont poussées sur main ; elles ne sont pas encore prouvées par
 - Règles d'exécution : `ASSISTANT_EXECUTION_RULES.md`.
 - Branche autorisée : `main` uniquement, aucune branche ni PR GitHub.
 - Aucune CI, aucun déploiement Vercel, aucune publication APK ni mutation Supabase de production sans autorisation écrite spécifique.
+
+## Additif Kiosko — ERP Orange Money (4 novembre 2026)
+
+Le cahier PDF Kiosko est complété par l'additif versionné `Cahiers de charge/ADDENDUM_01_Kiosko_ERP_Orange_Money.md`. Il formalise la recherche et l'impression des reçus, l'import historique non comptabilisant, le rapprochement initial et la coupure comptable, l'identification par numéro + nom du compte, le profil multi-points de vente, les autorisations SMS et la confidentialité.
+
+Les invariants financiers restent : OM, cash et commission séparés ; frais client sans impact comptable ; remontée commission = transfert interne commission vers OM ; aucun SMS historique, échoué, ambigu ou dupliqué ne modifie les soldes.
+
+### Dernière preuve de validation
+
+Les runs PostgreSQL 17 `41631473906`, Deno `41631473855` et Android `41631473853` ont réussi sur le parent `0b8edd5`. Le HEAD `b50e8f7` qui ajoute l'anti-doublon SMS est postérieur et marqué `[skip ci]` : ce garde-fou n'a pas encore ces preuves. Le statut de la tête actuelle reste **JAUNE**.

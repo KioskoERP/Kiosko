@@ -48,3 +48,29 @@ Mise à jour : 4 novembre 2026.
 - Documentation métier : `docs/KIOSKO_ORANGE_MONEY_SMS_ACCOUNTING.md`.
 - **Tests non exécutés** : aucun Deno check, test Python, rejeu PostgreSQL ou workflow CI n'a été lancé. Le push est marqué `[skip ci]` selon les règles du dépôt.
 - Le moteur de parsing SMS, le ledger OM/cash/commission et les vues UI restent hors de ce lot. Seul le garde-fou anti-doublon est intégré.
+
+## Mise à jour d'audit — 4 novembre 2026 (révision b50e8f7)
+
+Les informations historiques ci-dessus décrivent les résultats connus au moment de leur rédaction. Les trois validations CI ont ensuite été relancées avec succès sur le commit parent `0b8edd5a1d346a0a4df65cdeb8e3e7d09aa4c284` :
+- PostgreSQL 17 / migrations / pgTAP / lint — run [41631473906](https://github.com/KioskoERP/Kiosko/actions/runs/41631473906) : **SUCCÈS**.
+- Deno / 17 entrypoints Edge Functions — run [41631473855](https://github.com/KioskoERP/Kiosko/actions/runs/41631473855) : **SUCCÈS**.
+- Android / sept applications / APK debug et release minifiés — run [41631473853](https://github.com/KioskoERP/Kiosko/actions/runs/41631473853) : **SUCCÈS**.
+
+La tête actuelle `main` est `b50e8f788a925171e34585aff8d4dcb57ecc1e74` (`b50e8f7`), créée après ces runs avec le message `feat(kiosko): flag duplicate SMS transaction IDs as fraud [skip ci]`. Les validations ci-dessus prouvent donc le commit parent, pas le nouveau garde-fou anti-doublon. Aucun run Deno, PostgreSQL ou Android n'est associé à cette tête dans les vérifications observées. Le statut global du HEAD reste **JAUNE** jusqu'au test du garde-fou.
+
+### Périmètre Kiosko restant
+
+Le code actuel fournit le garde-fou serveur anti-doublon, mais pas encore le parseur SMS complet, le listener/importeur Android, la classification combinant numéro et nom du point de vente, l'historique sans impact comptable, la coupure et les soldes d'ouverture, le ledger OM/cash/commission, la recherche/reçus, ni l'onglet Profil. Ces éléments sont maintenant spécifiés dans `Cahiers de charge/ADDENDUM_01_Kiosko_ERP_Orange_Money.md`.
+
+Aucun test n'a été lancé durant la mise à jour documentaire. Aucun déploiement, APK de production, changement Supabase distant ou publication n'a été effectué.
+
+
+## Reprise de chantier — décisions métier intégrées au cahier des charges
+
+- Additif créé : `Cahiers de charge/ADDENDUM_01_Kiosko_ERP_Orange_Money.md`.
+- Spécification financière technique mise à jour : `docs/KIOSKO_ORANGE_MONEY_SMS_ACCOUNTING.md`.
+- Invariants préservés : trois soldes séparés (OM, cash, commission) ; frais client hors comptabilité ; remontée commission comme transfert interne ; doublons exclus ; transaction source immuable.
+- Démarrage comptable après import historique, soldes d'ouverture validés, rapprochement et coupure horodatée ; aucun historique n'est rejoué.
+- Le code du garde-fou anti-doublon existe mais ses tests dédiés sont le premier contrôle à exécuter à la reprise.
+- Prochaine tâche technique : exécuter les contrats Python et PostgreSQL/Deno ciblés pour le garde-fou, après autorisation CI si requise par les règles du dépôt ; puis construire le parsing et le ledger par tranches testées.
+- PDF de base conservé inchangé ; l'additif est versionné dans son répertoire pour éviter une réécriture non contrôlée du document binaire.
