@@ -16,6 +16,7 @@ data class KioskoSmsOutletSettingsEntity(
     @ColumnInfo(name = "commercial_account_name") val commercialAccountName: String,
     @ColumnInfo(name = "sms_consent_at_epoch_ms") val smsConsentAtEpochMs: Long,
     @ColumnInfo(name = "updated_at_epoch_ms") val updatedAtEpochMs: Long,
+    @ColumnInfo(name = "history_import_completed_at_epoch_ms") val historyImportCompletedAtEpochMs: Long? = null,
 )
 
 @Entity(
