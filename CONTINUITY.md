@@ -190,3 +190,11 @@ Le parser actuel ne valide qu'un gabarit fourni ; aucune affirmation de couvertu
 HEAD de code observé avant la dernière mise à jour documentaire : `6f6d6f64d9acd133da756729015f1d0ae2c7d749`. Dernier commit documentaire ensuite : `48f2223784f7baf14eff56f735a95da716a20da4`.
 
 Prochaine étape de construction : établir un modèle local de transaction immuable et son DAO Room ; concevoir une transaction atomique qui persiste l'événement SMS, les trois mouvements éventuels et l'état d'idempotence ensemble. Avant tout mapping automatique, ajouter des fixtures exactes par format/rôle, et faire valider le sens opérationnel de chaque template. Puis intégrer l'assistant de consentement, l'import historique, le listener, et seulement ensuite déclarer les permissions Android.
+
+## Résolveur directionnel SMS ajouté
+
+- `KioskoOrangeMoneyClassificationResolver.kt` ajouté au commit `32de0f55f4137f8ca4a118ffc4d7037e502e5c36`.
+- Tests associés ajoutés au commit `7aabd5012fdee9b224329b99e6ba722f56b25695`.
+- Règle appliquée : le dépôt exige que le point de vente soit l'émetteur ; le retrait exige qu'il soit le bénéficiaire ; le transfert suit le rôle. Toute contradiction ou identité ambigüe est mise en revue. Les statuts d'échec/annulation/attente restent non comptabilisables.
+- Nombre total de tests JUnit écrits dans ce lot : 34 (session 4, ledger 8, identité 7, parser 8, classification 7). Ils ne sont pas exécutés.
+- Le résolveur prépare le passage au moteur, mais aucune écriture n'est encore persistée dans Room et aucune outbox métier n'est créée pour ces opérations.
