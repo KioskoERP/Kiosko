@@ -104,3 +104,15 @@ Le contrat PostgreSQL ne compte désormais que les deux déclarations de trigger
 - Room utilise actuellement `Room.databaseBuilder` sans chiffrement applicatif visible. Le chiffrement de la base est un prérequis avant de déclarer le mode hors connexion sécurisé.
 - **Statut : OUVERT / NON VERT.** La spécification est validée ; l'intégration Auth/session, le chiffrement local, les tests de sécurité et la recette appareil restent à faire.
 - Référence de l'audit : HEAD `ac5d90f4cd128cc68c8c3b51c15ecb1aa942fa77`. Les trois workflows verts recensés sont sur le commit antérieur `0b8edd5a1d346a0a4df65cdeb8e3e7d09aa4c284` et ne certifient pas les changements ultérieurs de garde-fou SMS.
+
+
+## Vérification de la liaison Supabase — 4 novembre 2026
+
+Une lecture du projet Supabase lié au dépôt a confirmé :
+- projet `fbdunsplvopdekniyfhx`, état `ACTIVE_HEALTHY`, Postgres 17 ; une seule branche Supabase apparaît, `main`, marquée `is_default=true` ; aucun projet de preview séparé n'a été retourné ;
+- migration distante `20261104132000_kiosko_login_outlet_selection` présente dans l'historique de migrations ;
+- Edge Function `managed-login` active, `verify_jwt=false`, et `complete-first-password-change` active, `verify_jwt=true`.
+
+Ces états distants sont apparus après les commits GitHub via l'intégration GitHub–Supabase du dépôt. Aucun appel manuel à `apply_migration` ou `deploy_edge_function` n'a été effectué pendant cette session. Cela montre néanmoins que les pushes sur `main` peuvent avoir des effets sur le projet Supabase lié : avant d'ajouter d'autres migrations ou changements Edge, vérifier et traiter ce projet comme l'environnement principal relié au dépôt, pas comme une base de test isolée.
+
+La présence des migrations et fonctions ne constitue pas une recette fonctionnelle : le login réel, la sélection par un utilisateur réel, le changement de mot de passe provisoire, l'enregistrement d'appareil et les refus RLS n'ont pas encore été testés sur ce projet.
