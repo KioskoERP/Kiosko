@@ -86,3 +86,10 @@ Les tests SQL/Python couvrent ce contrat, mais ne sont pas encore exécutés. Au
 ## Correction du contrôle pg_trigger — 4 novembre 2026
 
 Le contrat PostgreSQL ne compte désormais que les deux déclarations de triggers sur les tables parentes `public.sync_documents` et `public.sync_receipts`. Les triggers clonés automatiquement par PostgreSQL sur les partitions de `sync_documents` ne sont plus comptés comme des déclarations supplémentaires. Cette correction évite un faux échec du test de catalogue.
+
+
+## Décisions fonctionnelles validées — multi-appareils et sécurité de session (4 novembre 2026)
+
+- L'additif Kiosko sections 12–13 précise le rattachement sécurisé des appareils, le checkpoint serveur de synchronisation différentielle, le transfert de terminal, l'audit, le verrouillage après inactivité configurable (30 minutes par défaut, choix jusqu'à 60 minutes, sans « Rester connecté ») et le déverrouillage hors connexion protégé.
+- **Document intégré** dans `Cahiers de charge/ADDENDUM_01_Kiosko_ERP_Orange_Money.md`, commit `facd95b5a0f7bb3b72a177759da184d5695be102`.
+- **État d'implémentation : non commencé / non vérifié.** Cette mise à jour est documentaire ; elle ne prouve aucun code applicatif ni test. Le statut global reste JAUNE.
