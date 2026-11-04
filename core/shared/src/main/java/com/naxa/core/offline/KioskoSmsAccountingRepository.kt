@@ -104,6 +104,31 @@ class KioskoSmsAccountingRepository(
         )
     }
 
+    suspend fun revokeSmsConsent(session: KioskoAuthSession) {
+        requireKioskoSession(session)
+        val settings = dao.getOutletSettings(session.organizationId, session.outletId) ?: return
+        dao.updateOutletSettings(
+            settings.copy(
+                smsConsentAtEpochMs = 0L,
+                updatedAtEpochMs = System.currentTimeMillis(),
+            ),
+        )
+    }
+
+    suspend fun regrantSmsConsent(session: KioskoAuthSession) {
+        requireKioskoSession(session)
+        require(hasSmsPermissions()) { "Both SMS permissions must be granted before restoring consent" }
+        val settings = requireNotNull(dao.getOutletSettings(session.organizationId, session.outletId)) {
+            "Configure the OrangeMoney point-of-sale identity before restoring consent"
+        }
+        dao.updateOutletSettings(
+            settings.copy(
+                smsConsentAtEpochMs = System.currentTimeMillis(),
+                updatedAtEpochMs = System.currentTimeMillis(),
+            ),
+        )
+    }
+
     /**
      * Reads historical SMS in cursor order. Only the exact OrangeMoney sender is retained.
      * The body is never persisted or sent to the server.
