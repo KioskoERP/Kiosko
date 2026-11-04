@@ -88,6 +88,11 @@ object KioskoOrangeMoneySmsParser {
                     KioskoOrangeMoneyParseIssue.MISSING_AMOUNT
                 },
             )
+        if (amount <= 0L) {
+            return KioskoOrangeMoneyParseResult.NeedsReview(
+                KioskoOrangeMoneyParseIssue.INVALID_AMOUNT,
+            )
+        }
         val commission = readOptionalMoneyField(body, "Commission")
             ?: if (hasFieldLabel(body, "Commission")) {
                 return KioskoOrangeMoneyParseResult.NeedsReview(
