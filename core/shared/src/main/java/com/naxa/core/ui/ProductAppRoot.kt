@@ -33,6 +33,7 @@ import com.naxa.core.distribution.VersionDecision
 import com.naxa.core.security.KioskoAuthenticationGate
 import com.naxa.core.security.KioskoAuthSession
 import com.naxa.core.security.KioskoSessionSecuritySettingsSection
+import com.naxa.core.sms.KioskoSmsAccountingSetupSection
 import com.naxa.core.ui.localization.AppLocaleRepository
 import com.naxa.core.ui.localization.FirstLaunchLanguageScreen
 import com.naxa.core.ui.localization.LanguageSettingsSection
@@ -113,6 +114,7 @@ fun ProductAppRoot(
                                 appKey = appKey,
                                 appTitle = appTitle,
                                 outletName = session.outletName,
+                                session = session,
                                 language = language,
                                 darkMode = darkMode,
                                 onLanguageChanged = { language = it },
@@ -129,6 +131,7 @@ fun ProductAppRoot(
                         appKey = appKey,
                         appTitle = appTitle,
                         outletName = null,
+                        session = null,
                         language = language,
                         darkMode = darkMode,
                         onLanguageChanged = { language = it },
@@ -148,6 +151,7 @@ private fun ProductWorkspaceContent(
     appKey: String,
     appTitle: String,
     outletName: String?,
+    session: KioskoAuthSession?,
     language: String,
     darkMode: Boolean,
     onLanguageChanged: (String) -> Unit,
@@ -181,6 +185,9 @@ private fun ProductWorkspaceContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         LocalAssistantScreen(appKey = appKey, metrics = emptyMap(), languageTag = language)
+        if (appKey == "kiosko" && session != null) {
+            KioskoSmsAccountingSetupSection(session)
+        }
         Text(
             stringResource(R.string.product_settings_title),
             style = MaterialTheme.typography.titleMedium,
