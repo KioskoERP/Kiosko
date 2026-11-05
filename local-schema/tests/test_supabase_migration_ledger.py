@@ -26,6 +26,8 @@ EXPECTED_VERSIONS = [
     "20261102140100_prompt_08_verified_offers.sql",
     "20261102150000_prompt_10_admin_console.sql",
     "20261102160000_prompt_11_apk_security_exports.sql",
+    "20261104100000_kiosko_sms_duplicate_fraud.sql",
+    "20261104132000_kiosko_login_outlet_selection.sql",
 ]
 
 
