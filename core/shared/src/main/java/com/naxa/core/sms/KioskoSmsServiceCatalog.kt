@@ -79,7 +79,7 @@ object KioskoSmsServiceCatalog {
     )
 
     private val transactionTerms = listOf(
-        "transaction", "paiement", "depot", "retrait", "transfert", "commission",
+        "transaction", "paiement", "facture", "reglement", "abonnement", "depot", "retrait", "transfert", "commission",
         "recharge", "credit", "avoir", "approvisionnement", "destockage", "echec", "echoue", "annule", "cancelled", "failed",
     )
     private val moneyMarker = Regex("(?i)(?:\\bXAF\\b|\\bFCFA\\b|\\bF\\s?CFA\\b|\\bF\\s?XAF\\b)")
