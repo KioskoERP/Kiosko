@@ -452,6 +452,72 @@ class KioskoSmsAccountingRepository(
             body = captured.body,
             sourceMessageId = captured.sourceMessageId,
         )
+        if (serviceMatch?.providerCode == "mtn_mobile_money") {
+            return when (val parsed = KioskoMtnMobileMoneySmsParser.parse(captured.senderAddress, captured.body)) {
+                is KioskoMtnMobileMoneySmsParser.Result.NeedsReview ->
+                    genericServiceReviewEntity(session, captured, id, serviceMatch.providerCode, parsed.issue.name)
+                is KioskoMtnMobileMoneySmsParser.Result.Success -> {
+                    val value = parsed.value
+                    val identity = value.matchOutlet(settings.commercialAccountName, settings.commercialPhone)
+                    val transactionAt = value.transactionAt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                    val beforeCutoff = opening != null && transactionAt < opening.accountingStartedAtEpochMs
+                    val status = value.status.name
+                    KioskoSmsTransactionEntity(
+                        id = id,
+                        organizationId = session.organizationId,
+                        outletId = session.outletId,
+                        providerCode = serviceMatch.providerCode,
+                        senderAddress = captured.senderAddress,
+                        transactionId = value.transactionId,
+                        transactionAtEpochMs = transactionAt,
+                        receivedAtEpochMs = captured.receivedAtEpochMs,
+                        operationLabel = KioskoSmsOperationCode.MERCHANT_PAYMENT.code,
+                        sourceStatus = status,
+                        recordStatus = when {
+                            beforeCutoff -> STATUS_HISTORICAL
+                            status != KioskoMtnMobileMoneySmsParser.Status.CONFIRMED.name -> status
+                            else -> STATUS_NEEDS_REVIEW
+                        },
+                        issueCode = when {
+                            beforeCutoff || status != KioskoMtnMobileMoneySmsParser.Status.CONFIRMED.name -> null
+                            identity == KioskoMtnMobileMoneySmsParser.OutletPerspective.MERCHANT_BENEFICIARY -> "MTN_FLOAT_LEDGER_NOT_YET_IMPLEMENTED"
+                            else -> "MTN_MERCHANT_IDENTITY_NOT_CONFIRMED"
+                        },
+                        identityOutcome = identity.name,
+                        accountingKind = "MERCHANT_PAYMENT_RECEIVED",
+                        emitterPhone = null,
+                        emitterName = null,
+                        beneficiaryPhone = value.merchantPhone,
+                        beneficiaryName = value.merchantName,
+                        amountXaf = value.amountXaf,
+                        clientFeeXaf = value.feesXaf,
+                        commissionXaf = null,
+                        balanceAfterXaf = null,
+                        isDuplicate = false,
+                        isImported = captured.imported,
+                        isHistorical = beforeCutoff,
+                        countForBalances = false,
+                        parserVersion = MTN_PARSER_VERSION,
+                        createdAtEpochMs = System.currentTimeMillis(),
+                    )
+                }
+            }
+        }
+        if (serviceMatch?.service != KioskoSmsService.ORANGE_MONEY || captured.senderAddress != KioskoOrangeMoneySmsParser.OFFICIAL_SENDER) {
+            val providerCode = serviceMatch?.providerCode ?: "unknown"
+            val route = KioskoSmsAiRoutingPolicy.route(
+                sender = captured.senderAddress,
+                body = captured.body,
+                outletName = settings.commercialAccountName,
+                outletPhone = settings.commercialPhone,
+            )
+            val issue = when (route) {
+                is KioskoSmsAiRoute.CallAi -> "AI_CLASSIFICATION_REQUIRED"
+                is KioskoSmsAiRoute.UseLocalRule -> "LOCAL_RULE_NOT_CONNECTED_TO_ACCOUNTING"
+                KioskoSmsAiRoute.Ignore -> "SERVICE_NOT_IDENTIFIED"
+            }
+            return genericServiceReviewEntity(session, captured, id, providerCode, issue)
+        }
         return when (val parsed = KioskoOrangeMoneySmsParser.parse(captured.senderAddress, captured.body)) {
             is KioskoOrangeMoneyParseResult.Ignored -> null
             is KioskoOrangeMoneyParseResult.NeedsReview -> KioskoSmsTransactionEntity(
@@ -544,6 +610,43 @@ class KioskoSmsAccountingRepository(
             }
         }
     }
+
+    private fun genericServiceReviewEntity(
+        session: KioskoAuthSession,
+        captured: KioskoCapturedSms,
+        id: String,
+        providerCode: String,
+        issueCode: String,
+    ): KioskoSmsTransactionEntity = KioskoSmsTransactionEntity(
+        id = id,
+        organizationId = session.organizationId,
+        outletId = session.outletId,
+        providerCode = providerCode,
+        senderAddress = captured.senderAddress,
+        transactionId = null,
+        transactionAtEpochMs = captured.transactionAtEpochMs,
+        receivedAtEpochMs = captured.receivedAtEpochMs,
+        operationLabel = KioskoSmsServiceCatalog.resolve(captured.senderAddress, captured.body)?.operationHint?.code,
+        sourceStatus = null,
+        recordStatus = STATUS_NEEDS_REVIEW,
+        issueCode = issueCode,
+        identityOutcome = null,
+        accountingKind = null,
+        emitterPhone = null,
+        emitterName = null,
+        beneficiaryPhone = null,
+        beneficiaryName = null,
+        amountXaf = null,
+        clientFeeXaf = null,
+        commissionXaf = null,
+        balanceAfterXaf = null,
+        isDuplicate = false,
+        isImported = captured.imported,
+        isHistorical = false,
+        countForBalances = false,
+        parserVersion = AI_ROUTER_VERSION,
+        createdAtEpochMs = System.currentTimeMillis(),
+    )
 
     private suspend fun finalizePendingTransaction(
         session: KioskoAuthSession,
@@ -658,7 +761,7 @@ class KioskoSmsAccountingRepository(
     ) {
         val transactionId = transaction.transactionId ?: return
         val eventPayload = JSONObject().apply {
-            put("provider_code", PROVIDER_CODE)
+            put("provider_code", transaction.providerCode)
             put("transaction_id", transactionId)
             put("transaction_at_epoch_ms", transaction.transactionAtEpochMs)
             put("received_at_epoch_ms", transaction.receivedAtEpochMs)
@@ -704,7 +807,7 @@ class KioskoSmsAccountingRepository(
             appKey = "kiosko",
             entityType = ENTITY_TYPE_SMS_TRANSACTION,
             entityLocalId = transaction.id,
-            entityKey = "sms:$PROVIDER_CODE:$transactionId",
+            entityKey = "sms:" + transaction.providerCode + ":" + transactionId,
             operationType = "insert",
             payloadJson = payload,
             baseServerVersion = null,
@@ -776,6 +879,8 @@ class KioskoSmsAccountingRepository(
     companion object {
         const val PROVIDER_CODE = "orangemoney"
         const val PARSER_VERSION = 2
+        const val MTN_PARSER_VERSION = 1
+        const val AI_ROUTER_VERSION = 1
         const val STATUS_PENDING_ACTIVATION = "PENDING_ACTIVATION"
         const val STATUS_PENDING_CLASSIFICATION = "PENDING_CLASSIFICATION"
         const val STATUS_POSTED = "POSTED"
