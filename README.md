@@ -128,3 +128,12 @@ Révision de code vérifiée avant cette mise à jour documentaire : `f03b1b55bd
 **Statut : JAUNE.** Cette mise à jour améliore le moteur et la minimisation des données; elle ne constitue pas la livraison du pipeline multi-services ni l'activation des fournisseurs IA.
 
 - Complément du 5 novembre : tests de routage local-first ajoutés. Les SMS OrangeMoney au gabarit local confirmé et les empreintes en cache suivent le chemin local; les formats inconnus sont seulement marqués candidats. Aucun appel Gemini/Groq/OpenRouter n'est activé. La passation de continuité est `docs/PASSATION_KIOSKO_PROMPT_1.2_2026-11-05.md`; **Prompt 1.2 est la prochaine tranche**.
+
+### Prompt 1.2 — premières corrections sur la file d'activation — 5 novembre 2026
+
+Révision de code : `b19b5e45aa1f9834e1e8e61796865e729a0ced86`.
+
+- La file Room d'activation inclut maintenant les SMS candidats sans ID fournisseur. Le classement temporel intervient avant l'exigence de champs transactionnels : les messages antérieurs à la coupure deviennent `HISTORICAL` même sans ID; les messages à partir de la coupure restent `NEEDS_REVIEW` tant qu'ils n'ont pas d'informations suffisantes. Aucun ID fictif n'est créé.
+- Tests source ajoutés pour la coupure exacte, l'historique sans ID et l'absence de comptabilisation par défaut.
+- Le formulaire SMS distingue maintenant les candidats multi-services de l'identité OrangeMoney. Le consentement SMS précise explicitement qu'il ne donne pas l'autorisation d'envoyer le contenu à une IA.
+- Les entrées sans ID restent locales et ne sont pas encore synchronisées; l'envoi structuré exige toujours un ID transactionnel.
