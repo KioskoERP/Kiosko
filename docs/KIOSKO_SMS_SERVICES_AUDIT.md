@@ -103,3 +103,23 @@ Il faut ajouter un modèle de ledger par réseau/service, sans créer de float p
 Des sources de tests sont ajoutées pour le parseur MTN et le catalogue de services. Les tests JUnit/Gradle, build Android, validations PostgreSQL/Deno et essais sur appareil ne sont pas exécutés dans cette tranche. Aucun workflow CI, aucune migration distante et aucun déploiement n'ont été déclenchés.
 
 **Statut: JAUNE.** Le catalogue est élargi, le récepteur reconnaît davantage de familles et le parseur traite le format MTN AXX fourni. Le support complet de tous les services exige encore les formats SMS réels, un ledger réseau/service, la synchronisation des candidats sans ID, le pipeline de règles partagées et les tests locaux requis.
+
+## Addendum — contrôle de code du 5 novembre 2026
+
+Révision contrôlée sur `main` : `f03b1b55bdcae222090653a923a473728911cdda`.
+
+### Progrès
+- Le moteur `KioskoMultiServiceAccountingEngine` possède une opération `MERCHANT_PAYMENT_RECEIVED` qui crédite le float du réseau MTN sans incrémenter le stock cash ni le compte commission.
+- Les commissions inattendues ou incohérentes sont maintenant rejetées pour les opérations de float, réapprovisionnement/déstockage de services, achats de stock, transferts inter-réseaux et commissions supérieures au montant.
+- Le redactor couvre les numéros, noms composés ou en majuscules, identifiants CI/CO/PP/MP, références alphanumériques et e-mails; les placeholders ne sont pas altérés par les règles suivantes.
+- Les tests JUnit couvrent la réception marchand MTN, les rejets de commissions et les données personnelles avant IA. Un harnais Kotlin ciblé a passé localement; ce résultat n'est pas une validation Gradle.
+
+### Limites toujours confirmées
+- Le moteur multi-services reste un composant pur Kotlin : aucune écriture Room ni calcul de solde courant multi-compte n'en dépend encore.
+- Le parseur MTN AXX reste classé en revue dans le repository; la nouvelle opération de ledger n'est pas encore appelée par le flux SMS.
+- `KioskoSmsAiRoutingPolicy` produit une décision locale `CallAi`, mais le repository n'appelle pas `KioskoSmsIntelligenceApiClient`. Les SMS connus localement évitent l'IA; les formats inconnus peuvent être désignés comme candidats à analyse, sans appel réel.
+- Aucun consentement IA distinct n'est encore enregistré dans les paramètres; le consentement SMS ne vaut pas consentement d'envoi du contenu à un fournisseur.
+- Aucun modèle/API n'est configuré, aucun secret fournisseur n'est défini, aucun appel distant n'a eu lieu. Les noms des autres expéditeurs/services ne sont pas considérés comme officiels sans SMS réels vérifiés.
+- Les candidats IA de règles restent désactivés; pas d'activation automatique, pas d'interpréteur de règles partagées ni de synchronisation garantie pour les messages sans identifiant.
+
+**Statut : JAUNE.** Les familles ENEO, Camwater, Canal+, StarTimes, DStv, Express Union, Western Union, MoneyGram, vente de crédit/eRecharge/forfaits, assurances et paiements scolaires/administratifs existent au catalogue, mais ne sont pas toutes parseurs ni comptabilisables de bout en bout.
