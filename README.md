@@ -126,3 +126,5 @@ Révision de code vérifiée avant cette mise à jour documentaire : `f03b1b55bd
 - **Non intégré à ce stade :** le moteur multi-services n'est pas encore relié au stockage Room ni au flux de synchronisation/comptabilisation. Le client Gemini/Groq/OpenRouter n'est toujours pas appelé automatiquement depuis le récepteur/importeur SMS. Aucun consentement IA distinct n'est encore configuré. Aucun secret fournisseur, appel API ou déploiement n'a été effectué.
 
 **Statut : JAUNE.** Cette mise à jour améliore le moteur et la minimisation des données; elle ne constitue pas la livraison du pipeline multi-services ni l'activation des fournisseurs IA.
+
+- Complément du 5 novembre : tests de routage local-first ajoutés. Les SMS OrangeMoney au gabarit local confirmé et les empreintes en cache suivent le chemin local; les formats inconnus sont seulement marqués candidats. Aucun appel Gemini/Groq/OpenRouter n'est activé. La passation de continuité est `docs/PASSATION_KIOSKO_PROMPT_1.2_2026-11-05.md`; **Prompt 1.2 est la prochaine tranche**.
