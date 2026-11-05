@@ -111,3 +111,6 @@ Le shell vérifie ce marqueur chaque seconde et le calcul de l'avertissement uti
 - La table existante `parser_rules` permet la lecture RLS des règles Kiosko actives; le client Android dispose d'une méthode de lecture. Le pipeline de publication/test automatique et l'interpréteur local de règles partagées restent à terminer.
 
 Voir `docs/KIOSKO_SMS_SERVICES_AUDIT.md` pour la matrice exhaustive et les écarts. **Statut global : JAUNE, non vert** — les parseurs, comptes et tests de service manquent encore pour plusieurs familles.
+
+- Complément du 5 novembre : une proposition IA dont la confiance est ≥ 0,90 et qui contient au moins deux marqueurs est enregistrée automatiquement dans `public.parser_rules` comme candidat `enabled=false`, sans SMS brut, identifiant de client ni OTP/PIN. Les doublons de propositions sont identifiés par empreinte. Ce candidat ne devient pas encore une règle active: tests de régression, promotion et interpréteur local restent à implémenter.
+- La passerelle est limitée aux utilisateurs possédant un accès actif à Kiosko. Aucune fonction n'est déployée et les secrets fournisseurs ne sont pas configurés.
