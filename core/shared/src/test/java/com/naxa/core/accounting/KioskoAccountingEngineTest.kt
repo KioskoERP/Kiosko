@@ -81,20 +81,21 @@ class KioskoAccountingEngineTest {
     }
 
     @Test
-    fun transfersAffectOnlyOmAndExplicitCommission() {
+    fun transfersAffectOnlyOmAndNeverCommission() {
         val received = post(
             KioskoAccountingOperation(
                 sourceTransactionId = "transfer-in",
                 kind = KioskoTransactionKind.TRANSFER_RECEIVED,
                 amountXaf = 5_000L,
                 status = KioskoAccountingStatus.CONFIRMED,
-                commissionXaf = 100L,
+                commissionXaf = null,
             ),
             KioskoBalances(10_000L, 8_000L, 300L),
         )
         assertTrue(received is KioskoPostingResult.Posted)
         received as KioskoPostingResult.Posted
-        assertEquals(KioskoBalances(15_000L, 8_000L, 400L), received.balances)
+        assertEquals(KioskoBalances(15_000L, 8_000L, 300L), received.balances)
+        assertFalse(received.entries.any { it.account == KioskoLedgerAccount.COMMISSION })
 
         val sent = post(
             KioskoAccountingOperation(
@@ -102,12 +103,35 @@ class KioskoAccountingEngineTest {
                 kind = KioskoTransactionKind.TRANSFER_SENT,
                 amountXaf = 4_000L,
                 status = KioskoAccountingStatus.CONFIRMED,
+                commissionXaf = null,
             ),
             KioskoBalances(10_000L, 8_000L, 300L),
         )
         assertTrue(sent is KioskoPostingResult.Posted)
         sent as KioskoPostingResult.Posted
         assertEquals(KioskoBalances(6_000L, 8_000L, 300L), sent.balances)
+        assertFalse(sent.entries.any { it.account == KioskoLedgerAccount.COMMISSION })
+    }
+
+    @Test
+    fun explicitCommissionOnTransferIsRejectedWithoutChangingBalances() {
+        val balances = KioskoBalances(10_000L, 8_000L, 300L)
+        listOf(KioskoTransactionKind.TRANSFER_RECEIVED, KioskoTransactionKind.TRANSFER_SENT).forEachIndexed { i, kind ->
+            val result = post(
+                KioskoAccountingOperation(
+                    sourceTransactionId = "transfer-with-commission-$i",
+                    kind = kind,
+                    amountXaf = 1_000L,
+                    status = KioskoAccountingStatus.CONFIRMED,
+                    commissionXaf = 100L,
+                ),
+                balances,
+            )
+            assertTrue(result is KioskoPostingResult.Rejected)
+            result as KioskoPostingResult.Rejected
+            assertEquals(KioskoPostingRejection.INVALID_COMMISSION, result.reason)
+            assertEquals(balances, result.unchangedBalances)
+        }
     }
 
     @Test
