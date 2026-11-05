@@ -62,7 +62,7 @@ enum class KioskoSmsIntakeOutcome {
 
 data class KioskoSmsImportSummary(
     val scanned: Int,
-    val acceptedSender: Int,
+    val acceptedCandidates: Int,
     val ignored: Int,
     val stored: Int,
     val duplicates: Int,
@@ -138,7 +138,8 @@ class KioskoSmsAccountingRepository(
     }
 
     /**
-     * Reads historical SMS in cursor order. Only the exact OrangeMoney sender is retained.
+     * Reads historical SMS in cursor order and retains local service candidates.
+     * Only exact confirmed sender IDs are treated as official; inferred formats remain review-only.
      * The body is never persisted or sent to the server.
      */
     suspend fun importExistingMessages(
