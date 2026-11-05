@@ -119,6 +119,13 @@ object KioskoAccountingEngine {
             return reject(KioskoPostingRejection.INVALID_COMMISSION)
         }
         if (
+            (operation.kind == KioskoTransactionKind.TRANSFER_RECEIVED ||
+                operation.kind == KioskoTransactionKind.TRANSFER_SENT) &&
+            (operation.commissionXaf ?: 0L) > 0L
+        ) {
+            return reject(KioskoPostingRejection.INVALID_COMMISSION)
+        }
+        if (
             operation.kind == KioskoTransactionKind.COMMISSION_SWEEP &&
             (operation.commissionXaf ?: 0L) != 0L
         ) {
@@ -132,10 +139,13 @@ object KioskoAccountingEngine {
                 Triple(-amount, amount, acquiredCommission)
             KioskoTransactionKind.CUSTOMER_WITHDRAWAL ->
                 Triple(amount, -amount, acquiredCommission)
+            // Commercial-to-commercial transfers never earn commission. The SMS
+            // counterpart cannot yet be resolved against a complete outlet directory,
+            // so the posting engine fails closed rather than crediting it speculatively.
             KioskoTransactionKind.TRANSFER_RECEIVED ->
-                Triple(amount, 0L, acquiredCommission)
+                Triple(amount, 0L, 0L)
             KioskoTransactionKind.TRANSFER_SENT ->
-                Triple(-amount, 0L, acquiredCommission)
+                Triple(-amount, 0L, 0L)
             KioskoTransactionKind.COMMISSION_SWEEP ->
                 Triple(amount, 0L, -amount)
         }
