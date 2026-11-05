@@ -16,6 +16,8 @@ data class KioskoSmsAiDraft(
     val confidence: Double,
     val extractedFields: JSONObject,
     val templateProposal: JSONObject?,
+    val ruleCandidateSaved: Boolean = false,
+    val ruleCandidateEnabled: Boolean = false,
 )
 
 /** Provider credentials stay on the trusted backend; the Android app never embeds API keys. */
@@ -79,6 +81,8 @@ class KioskoSmsIntelligenceApiClient(
                 confidence = confidence,
                 extractedFields = json.optJSONObject("extracted_fields") ?: JSONObject(),
                 templateProposal = json.optJSONObject("template_proposal"),
+                ruleCandidateSaved = json.optBoolean("rule_candidate_saved", false),
+                ruleCandidateEnabled = json.optBoolean("rule_candidate_enabled", false),
             )
         } finally {
             connection.disconnect()
