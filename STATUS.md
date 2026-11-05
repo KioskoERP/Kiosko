@@ -267,3 +267,10 @@ HEAD de la présente tranche avant mise à jour documentaire : `9272a761cf3e7b50
 - Voir `docs/KIOSKO_SMS_SERVICES_AUDIT.md` pour la matrice détaillée et les absences.
 
 **Statut : JAUNE.** Le catalogue/détection multi-services et l'extraction MTN AXX sont préparés; la couverture de parsing, les comptes par réseau/service, le pipeline d'apprentissage partagé et les validations locales restent incomplets.
+
+
+### Complément IA / règles partagées — 5 novembre 2026
+- `sms-intelligence` enregistre les propositions anonymisées structurées dans `public.parser_rules` en `enabled=false`, après authentification et vérification de l'accès actif à Kiosko; seuil minimal confiance 0,90 + deux marqueurs; aucune donnée SMS brute n'est inscrite.
+- Le client Android expose la lecture des règles actives et reçoit les indicateurs `rule_candidate_saved` / `rule_candidate_enabled`.
+- Les candidats ne sont pas automatiquement activés. Il manque les tests de régression multi-exemples, la promotion, l'interpréteur local et le raccordement automatique du client IA au flux d'import/réception.
+- HEAD code vérifié avant cette note documentaire : `87d8a9fdbf1049bf64230d9ff714b7497374caca`; harnais Kotlin ciblé sur le parseur MTN AXX : **PASS**. Ce PASS ne remplace ni les JUnit, ni la compilation Android, ni le test Edge Function.
