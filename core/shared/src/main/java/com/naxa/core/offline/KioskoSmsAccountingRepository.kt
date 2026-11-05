@@ -470,7 +470,7 @@ class KioskoSmsAccountingRepository(
                 is KioskoMtnMobileMoneySmsParser.Result.Success -> {
                     val value = parsed.value
                     val identity = value.matchOutlet(settings.commercialAccountName, settings.commercialPhone)
-                    val transactionAt = value.transactionAt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                    val transactionAt = value.transactionAt.atZone(ZoneId.of("Africa/Douala")).toInstant().toEpochMilli()
                     val beforeCutoff = opening != null && transactionAt < opening.accountingStartedAtEpochMs
                     val status = value.status.name
                     KioskoSmsTransactionEntity(
@@ -499,7 +499,7 @@ class KioskoSmsAccountingRepository(
                         emitterPhone = null,
                         emitterName = null,
                         beneficiaryPhone = value.merchantPhone,
-                        beneficiaryName = value.merchantName,
+                        beneficiaryName = listOfNotNull(value.merchantName, value.merchantLegalName).joinToString(" "),
                         amountXaf = value.amountXaf,
                         clientFeeXaf = value.feesXaf,
                         commissionXaf = null,
