@@ -80,7 +80,7 @@ object KioskoSmsServiceCatalog {
 
     private val transactionTerms = listOf(
         "transaction", "paiement", "depot", "retrait", "transfert", "commission",
-        "recharge", "credit", "avoir", "approvisionnement", "destockage",
+        "recharge", "credit", "avoir", "approvisionnement", "destockage", "echec", "echoue", "annule", "cancelled", "failed",
     )
     private val moneyMarker = Regex("(?i)(?:\\bXAF\\b|\\bFCFA\\b|\\bF\\s?CFA\\b|\\bF\\s?XAF\\b)")
 
@@ -127,10 +127,14 @@ object KioskoSmsServiceCatalog {
     }
 
     fun isServiceCandidate(senderAddress: String, body: String): Boolean {
-        if (senderAddress == ORANGE_MONEY_SENDER || senderAddress == MTN_MOBILE_MONEY_SENDER) return true
+        if (body.isBlank()) return false
         val normalized = normalize(body)
+        val transactionSignal = transactionTerms.any(normalized::contains) || moneyMarker.containsMatchIn(body)
+        if (senderAddress == ORANGE_MONEY_SENDER || senderAddress == MTN_MOBILE_MONEY_SENDER) {
+            return transactionSignal
+        }
         return (resolve(senderAddress, body) != null || transactionTerms.any(normalized::contains)) &&
-            moneyMarker.containsMatchIn(body)
+            (moneyMarker.containsMatchIn(body) || transactionSignal)
     }
 
     fun isKnownLocalTemplate(match: KioskoSmsServiceMatch, body: String): Boolean = when (match.providerCode) {
