@@ -125,3 +125,6 @@ Le composant comptable multi-services est renforcé sur les règles de commissio
 Ces ajouts ne changent pas le statut d'intégration : `KioskoMultiServiceAccountingEngine` n'est pas encore branché au repository/Room; le SMS MTN AXX n'est donc pas encore comptabilisé par ce moteur. Le client IA Android reste non appelé depuis le flux de réception/import et aucun consentement IA séparé n'est stocké. Aucun secret, appel API, déploiement Supabase/production, build APK ou run CI n'a été exécuté sur cette mise à jour.
 
 Le contrôle local par harnais Kotlin ciblé est **PASS**. Les tests JUnit/Gradle et la compilation Android restent à exécuter en environnement local de build autorisé. **Prompt actif : travaux de construction/raccordement Kiosko multi-services et IA après le socle commun 0.1–0.13; le chantier ne peut pas être déclaré vert.**
+
+### Position du canevas Kiosko — 5 novembre 2026
+La passation source `docs/PASSATION_KIOSKO_PROMPT_1.1.md` fixe **Prompt 1.2** comme étape suivante : soldes d'ouverture OM/cash/commission, idempotence et file de revue. L'utilisateur a confirmé la reprise le 5 novembre. Les exigences multi-services et IA local-first sont des extensions à incorporer pendant cette progression. Voir `docs/PASSATION_KIOSKO_PROMPT_1.2_2026-11-05.md`. Le chantier reste JAUNE.
