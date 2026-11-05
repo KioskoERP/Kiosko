@@ -202,7 +202,7 @@ class LocalBriefingSchemaTests(unittest.TestCase):
 class AndroidAndPostgresContractTests(unittest.TestCase):
     def test_room_database_version_three_has_migration_two_to_three(self):
         source = (CORE / "java/com/naxa/core/offline/SyncDatabase.kt").read_text(encoding="utf-8")
-        self.assertIn("version = 4", source)
+        self.assertIn("version = 7", source)
         self.assertIn("Migration(2, 3)", source)
         self.assertIn("MIGRATION_2_3", source)
         self.assertIn("abstract fun briefingDao(): BriefingDao", source)
