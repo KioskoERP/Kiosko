@@ -64,16 +64,12 @@ class KioskoOrangeMoneyClassificationResolverTest {
             insideAccountingPeriod = true,
         )
 
-        assertEquals(
-            KioskoTransactionKind.TRANSFER_SENT,
-            (sent as KioskoOrangeMoneyClassificationResult.Classified).accountingOperation.kind,
-        )
-        assertEquals(
-            KioskoTransactionKind.TRANSFER_RECEIVED,
-            (received as KioskoOrangeMoneyClassificationResult.Classified).accountingOperation.kind,
-        )
-        assertEquals(null, sent.accountingOperation.commissionXaf)
-        assertEquals(null, received.accountingOperation.commissionXaf)
+        val sentOperation = (sent as KioskoOrangeMoneyClassificationResult.Classified).accountingOperation
+        val receivedOperation = (received as KioskoOrangeMoneyClassificationResult.Classified).accountingOperation
+        assertEquals(KioskoTransactionKind.TRANSFER_SENT, sentOperation.kind)
+        assertEquals(KioskoTransactionKind.TRANSFER_RECEIVED, receivedOperation.kind)
+        assertEquals(null, sentOperation.commissionXaf)
+        assertEquals(null, receivedOperation.commissionXaf)
     }
 
     @Test
