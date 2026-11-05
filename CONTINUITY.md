@@ -242,3 +242,14 @@ Date : 5 novembre 2026. Travail sur `main`, commits `[skip ci]`. Dernier HEAD de
 ### Reprise exacte
 
 HEAD de code avant l'écriture du présent document : `588a342864988b04b35ee488e1c585293416b5ab`. Lire ensuite le HEAD courant, puis autoriser explicitement Android/PostgreSQL/Deno CI. Corriger les erreurs sur ce SHA exact et refaire une recette appareil avant toute déclaration verte. Le vert d'implémentation métier nécessitera ensuite les clôtures, ajustements, hiérarchie, ledger serveur et formats SMS supplémentaires.
+
+
+## Correctif de commission sur les transferts — 5 novembre 2026
+
+- Révisions de départ du correctif : changements successifs sur `main` après le HEAD `bdf1641`.
+- `KioskoOrangeMoneyClassificationResolver` supprime toute commission sur les transferts sortants et entrants génériques.
+- `KioskoAccountingEngine` rejette une commission positive sur `TRANSFER_SENT` / `TRANSFER_RECEIVED` avec `INVALID_COMMISSION`, sans écrire de mouvement.
+- Tests mis à jour : `KioskoAccountingEngineTest` et `KioskoOrangeMoneyClassificationResolverTest` ; total source actuel : 42 tests JUnit. Non exécutés à cette étape.
+- Justification : le code ne possède pas encore de référentiel vérifiable des comptes commerciaux des autres points de vente. En attendant, ne pas créditer de commission sur un transfert évite une comptabilisation spéculative.
+- Auto-déploiement Vercel désactivé temporairement par `vercel.json` (`git.deploymentEnabled=false`) ; aucune pause du site et aucun nouveau déploiement demandés.
+- Les validations Android, PostgreSQL 17 et Deno doivent être déclenchées depuis le même HEAD final après intégration de la correction.
