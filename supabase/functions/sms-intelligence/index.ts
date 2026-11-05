@@ -146,6 +146,10 @@ Deno.serve(async (request) => {
   const client = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: authorization } } });
   const auth = await client.auth.getUser();
   if (auth.error || !auth.data.user) return reply(401, { error: "INVALID_SESSION" });
+  const { data: outletAccess, error: outletAccessError } = await client.rpc("list_my_app_outlets", { p_app_code: "kiosko" });
+  if (outletAccessError || !Array.isArray(outletAccess) || outletAccess.length === 0) {
+    return reply(403, { error: "KIOSKO_APP_ACCESS_REQUIRED" });
+  }
   let body: any;
   try { body = await request.json(); } catch { return reply(400, { error: "INVALID_JSON" }); }
   if (!body || body.ai_consent !== true || body.schema_version !== 1) return reply(400, { error: "EXPLICIT_AI_CONSENT_REQUIRED" });
