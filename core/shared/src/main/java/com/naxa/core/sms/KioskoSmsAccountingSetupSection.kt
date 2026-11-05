@@ -45,7 +45,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Consent-first setup for the Kiosko-only OrangeMoney reader and accounting opening. */
+/** Consent-first SMS intake setup and initial OrangeMoney accounting opening. */
 @Composable
 fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
     val uiContext = LocalContext.current
@@ -95,7 +95,7 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
         val store = repository ?: return
         scope.launch {
             busy = true
-            status = "Enregistrement du consentement et import des messages OrangeMoney…"
+            status = "Enregistrement du consentement et import des SMS candidats des services…"
             runCatching {
                 val summary = withContext(Dispatchers.IO) {
                     store.configureOutlet(
@@ -107,7 +107,7 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
                     store.importExistingMessages(session)
                 }
                 val updatedSettings = withContext(Dispatchers.IO) { store.outletSettings(session) }
-                importSummary = "Messages lus : ${summary.scanned} ; OrangeMoney reconnus : ${summary.acceptedSender} ; doublons : ${summary.duplicates} ; à vérifier : ${summary.needsReview}."
+                importSummary = "Messages lus : ${summary.scanned} ; Candidats de services : ${summary.acceptedCandidates} ; doublons : ${summary.duplicates} ; à vérifier : ${summary.needsReview}."
                 historyImported = updatedSettings?.historyImportCompletedAtEpochMs != null
                 consentAccepted = true
                 status = "Import terminé. Les messages antérieurs à la coupure resteront historiques."
@@ -176,9 +176,9 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("Orange Money — configuration comptable", style = MaterialTheme.typography.titleMedium)
+            Text("Point de vente — configuration SMS et comptabilité initiale", style = MaterialTheme.typography.titleMedium)
             Text(
-                "Kiosko traite uniquement les SMS dont l'expéditeur est exactement « OrangeMoney ». Le numéro et le nom du compte configurés doivent correspondre ensemble au message.",
+                "Kiosko filtre les SMS candidats à partir du catalogue de services. Les expéditeurs officiellement confirmés sont exactement « OrangeMoney » et « MobileMoney ». Les autres formats détectés restent à vérifier et ne modifient aucun solde automatiquement. Les champs ci-dessous configurent l'identité OrangeMoney; les identités propres aux autres services restent à configurer avant leur comptabilisation.",
                 style = MaterialTheme.typography.bodySmall,
             )
 
@@ -228,7 +228,7 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
                     enabled = !busy && repository != null,
                 )
                 Text(
-                    "J'autorise Kiosko à lire les SMS pour importer l'historique et détecter les nouveaux messages OrangeMoney.",
+                    "J'autorise Kiosko à lire les SMS pour importer l'historique et détecter les messages candidats des services pris en charge. Cette autorisation ne permet pas d'envoyer le contenu à une IA ou à un fournisseur externe.",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -254,7 +254,7 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
                 Text(
                     when {
                         balances != null && consentAccepted -> "Vérifier / autoriser la réception SMS"
-                        balances != null -> "Réactiver la réception OrangeMoney"
+                        balances != null -> "Réactiver la réception des SMS de services"
                         historyImported -> "Réimporter / compléter l'historique"
                         else -> "Autoriser et importer l'historique"
                     },
