@@ -23,6 +23,7 @@ class SyncQueueSchemaTests(unittest.TestCase):
             "app_key": VALID_APP,
             "entity_type": "sale",
             "entity_local_id": "local-sale-1",
+            "entity_key": "sale:local-sale-1",
             "operation_type": "insert",
             "payload_json": '{"amount_xaf":45000}',
             "created_at_device": "2026-11-01T10:00:00Z",
