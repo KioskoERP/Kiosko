@@ -67,7 +67,13 @@ object KioskoOrangeMoneyClassificationResolver {
                 kind = kind,
                 amountXaf = parsed.amountXaf,
                 status = accountingStatus,
-                commissionXaf = parsed.commissionXaf,
+                // Transfer commission is deliberately suppressed until the counterpart
+                // can be authoritatively identified as a non-commercial customer.
+                commissionXaf = when (kind) {
+                    KioskoTransactionKind.TRANSFER_SENT,
+                    KioskoTransactionKind.TRANSFER_RECEIVED -> null
+                    else -> parsed.commissionXaf
+                },
                 insideAccountingPeriod = insideAccountingPeriod,
             ),
             clientFeeXaf = parsed.clientFeeXaf,
