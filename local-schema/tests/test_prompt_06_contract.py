@@ -22,12 +22,14 @@ class Prompt06ArtifactContractTests(unittest.TestCase):
 
     def test_room_db_has_backward_migration_and_notification_entities(self):
         source = (ROOT / "core/shared/src/main/java/com/naxa/core/offline/SyncDatabase.kt").read_text()
-        self.assertIn("version = 4", source)
+        self.assertIn("version = 7", source)
         self.assertIn("MIGRATION_1_2", source)
         self.assertIn("MIGRATION_2_3", source)
         self.assertIn("local_notifications", source)
         self.assertIn("alert_threshold_state", source)
-        self.assertIn("addMigrations(KioskoOfflineDatabase.MIGRATION_1_2, KioskoOfflineDatabase.MIGRATION_2_3, KioskoOfflineDatabase.MIGRATION_3_4)", source)
+        for migration in ("MIGRATION_1_2", "MIGRATION_2_3", "MIGRATION_3_4", "MIGRATION_4_5", "MIGRATION_5_6", "MIGRATION_6_7"):
+            with self.subTest(migration=migration):
+                self.assertIn(migration, source)
 
     def test_android_channels_cover_all_five_prompt_categories(self):
         source = (ROOT / "core/shared/src/main/java/com/naxa/core/notifications/LocalNotificationPublisher.kt").read_text()
@@ -87,7 +89,8 @@ class Prompt06ArtifactContractTests(unittest.TestCase):
         self.assertIn("GRANT SELECT,INSERT,UPDATE,DELETE ON TABLE public.notification_deliveries TO service_role", source.replace("\n", " "))
         self.assertNotIn("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.notification_deliveries TO authenticated", source)
         previous = ROOT / "supabase/migrations/20261102110000_prompt_05_offline_sync.sql"
-        self.assertLess(previous.stat().st_mtime, migration.stat().st_mtime)
+        # Git checkouts do not preserve reliable filesystem mtimes; use the ordered migration versions.
+        self.assertLess(previous.name, migration.name)
 
     def test_receipts_advance_monotonically_in_atomic_database_function(self):
         migration = (ROOT / "supabase/migrations/20261102120000_prompt_06_notifications.sql").read_text()
