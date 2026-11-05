@@ -110,9 +110,7 @@ class KioskoSmsIntelligenceApiClient(
     }
 
     private companion object {
-        val ALLOWED_SERVICES = setOf(
-            KioskoSmsService.entries.map { it.code }.toSet()
-        )
+        val ALLOWED_SERVICES = KioskoSmsService.entries.map { it.code }.toSet()
         val ALLOWED_OPERATIONS = KioskoSmsOperationCode.entries.map { it.code }.toSet()
         val ALLOWED_STATUSES = setOf("confirmed", "failed", "cancelled", "pending", "unknown")
     }
