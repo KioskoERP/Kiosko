@@ -56,10 +56,12 @@ function validateModelDraft(value: any): any {
   };
 }
 
-async function askProvider(provider: string, redactedMessage: string): Promise<string> {
+async function askProvider(provider: string, senderLabel: string, serviceHint: string, redactedMessage: string): Promise<string> {
   const prompt = "Classify this anonymized SMS. Return strict JSON only.\n" + JSON.stringify({
     known_service_catalog: allowedServices,
     known_operation_catalog: allowedOperations,
+    sender_label: senderLabel,
+    service_hint: serviceHint,
     redacted_sms: redactedMessage,
   });
   const signal = AbortSignal.timeout(18000);
@@ -135,7 +137,7 @@ Deno.serve(async (request) => {
   const order = [...new Set([provider, ...fallback])];
   for (const selected of order) {
     try {
-      const raw = await askProvider(selected, message);
+      const raw = await askProvider(selected, sender, service, message);
       const parsed = parseModelJson(raw);
       const draft = validateModelDraft(parsed);
       if (!draft) continue;
