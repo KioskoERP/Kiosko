@@ -98,3 +98,16 @@ Le shell vérifie ce marqueur chaque seconde et le calcul de l'avertissement uti
 - Room passe en version 8 via migration additive 7→8 ; le parseur passe en version 2 ; trois tests JUnit source sont ajoutés (45 sources au total selon l'inventaire précédent).
 - Vérification ciblée locale kotlinc : PASS sur la fixture fournie, l'extraction du solde, les filtres OTP/PIN, le rejet du solde mal formé et l'expéditeur exact. Les tests JUnit/Gradle et le build Android ne sont pas exécutés. Aucune CI, migration Supabase, publication APK ou déploiement n'a eu lieu.
 - Le format confirmé reste le seul gabarit automatiquement analysé ; autres variantes et date métier restent ouvertes. Statut global Kiosko : JAUNE.
+
+
+## Couverture multi-services SMS — audit du 5 novembre 2026
+
+- Catalogue métier élargi : Orange Money, MTN MoMo/MobileMoney, Wave, Camtel, crédit/eRecharge, forfaits Internet Orange/MTN, Nexttel, Yoomee, ENEO, Camwater, Canal+, StarTimes, DStv, Express Union, Western Union, MoneyGram, frais scolaires/concours, transport, assurances, paiements internationaux, taxes et Autre service.
+- Expéditeurs exacts confirmés par le porteur uniquement : `OrangeMoney` et `MobileMoney`. Les autres services sont identifiés par indices de contenu/nom, pas par des expéditeurs officiels inventés.
+- Parseurs locaux métier : Orange Money (un format confirmé) et MTN (le paiement marchand AXX fourni le 5 novembre). Les autres services sont détectés et gardés en revue jusqu'à existence de gabarits réels et de règles de soldes validées.
+- SMS MTN AXX : 2 550 XAF vers Station AXX Nkolbisson; le solde 43 XAF est celui du portefeuille payeur, pas le float du Point de vente. La transaction est identifiée, mais reste hors comptabilisation tant que le compte float MTN distinct n'existe pas.
+- Le moteur comptable actuel reste limité à OM_FLOAT, CASH_STOCK et COMMISSION. Les floats MTN/Wave/Camtel, stocks de crédit/SIM et avoirs Canal+/ENEO/Camwater/autres services restent à ajouter.
+- Routage IA local-first, client Android et passerelle Edge Function prévus pour Gemini, Groq et OpenRouter. Pas de clé API, aucun appel payant, aucune fonction déployée. Le flux Android ne déclenche pas encore automatiquement les appels IA.
+- La table existante `parser_rules` permet la lecture RLS des règles Kiosko actives; le client Android dispose d'une méthode de lecture. Le pipeline de publication/test automatique et l'interpréteur local de règles partagées restent à terminer.
+
+Voir `docs/KIOSKO_SMS_SERVICES_AUDIT.md` pour la matrice exhaustive et les écarts. **Statut global : JAUNE, non vert** — les parseurs, comptes et tests de service manquent encore pour plusieurs familles.
