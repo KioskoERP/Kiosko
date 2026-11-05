@@ -5,12 +5,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KioskoMultiServiceAccountingEngineTest {
-    @Test fun networkFloatsRemainSeparateAndSameNetworkPhonesShareOneAccountKey() {
+    @Test fun networkFloatsRemainSeparateAndNetworkCodesAreNormalized() {
         assertEquals("OM_FLOAT", KioskoMultiServiceAccountingEngine.floatAccount("orange_money"))
         assertEquals("FLOAT_MTN_MOBILE_MONEY", KioskoMultiServiceAccountingEngine.floatAccount("mtn_mobile_money"))
         assertEquals(
             KioskoMultiServiceAccountingEngine.floatAccount("mtn_mobile_money"),
-            KioskoMultiServiceAccountingEngine.floatAccount("mtn_mobile_money"),
+            KioskoMultiServiceAccountingEngine.floatAccount("MTN_MOBILE_MONEY"),
         )
         val opening = KioskoMultiServiceBalances(mapOf(
             "OM_FLOAT" to 50_000L,
@@ -90,4 +90,51 @@ class KioskoMultiServiceAccountingEngineTest {
         assertEquals(3_500L, result.balances.balance("FLOAT_MTN_MOBILE_MONEY"))
         assertEquals(0L, result.balances.balance("COMMISSION"))
     }
+
+    @Test fun mtnMerchantPaymentCreditsMtnFloatWithoutChangingCashOrCommission() {
+        val opening = KioskoMultiServiceBalances(mapOf("FLOAT_MTN_MOBILE_MONEY" to 43L, "CASH_STOCK" to 8_000L, "COMMISSION" to 700L))
+        val result = KioskoMultiServiceAccountingEngine.post(
+            KioskoMultiServiceOperation("mtn-merchant-payment", KioskoMultiServiceOperationType.MERCHANT_PAYMENT_RECEIVED, KioskoMultiServiceStatus.CONFIRMED, 2_550L, networkCode = "mtn_mobile_money"),
+            opening, emptySet(),
+        ) as KioskoMultiServicePostingResult.Posted
+        assertEquals(2_593L, result.balances.balance("FLOAT_MTN_MOBILE_MONEY"))
+        assertEquals(8_000L, result.balances.balance("CASH_STOCK"))
+        assertEquals(700L, result.balances.balance("COMMISSION"))
+    }
+
+    @Test fun floatAndServiceReplenishmentsRejectUnexpectedCommission() {
+        val opening = KioskoMultiServiceBalances(mapOf("FLOAT_MTN_MOBILE_MONEY" to 10_000L, "CASH_STOCK" to 10_000L, "SERVICE_BALANCE_ENEO" to 10_000L))
+        val operations = listOf(
+            KioskoMultiServiceOperation("float-supply-fee", KioskoMultiServiceOperationType.FLOAT_SUPPLY, KioskoMultiServiceStatus.CONFIRMED, 100L, networkCode = "mtn_mobile_money", commissionXaf = 1L),
+            KioskoMultiServiceOperation("float-destock-fee", KioskoMultiServiceOperationType.FLOAT_DESTOCK, KioskoMultiServiceStatus.CONFIRMED, 100L, networkCode = "mtn_mobile_money", commissionXaf = 1L),
+            KioskoMultiServiceOperation("service-supply-fee", KioskoMultiServiceOperationType.SERVICE_FLOAT_SUPPLY, KioskoMultiServiceStatus.CONFIRMED, 100L, serviceCode = "eneo", commissionXaf = 1L),
+            KioskoMultiServiceOperation("service-destock-fee", KioskoMultiServiceOperationType.SERVICE_FLOAT_DESTOCK, KioskoMultiServiceStatus.CONFIRMED, 100L, serviceCode = "eneo", commissionXaf = 1L),
+        )
+        operations.forEach { operation ->
+            val rejected = KioskoMultiServiceAccountingEngine.post(operation, opening, emptySet()) as KioskoMultiServicePostingResult.Rejected
+            assertEquals(KioskoMultiServiceRejection.INVALID_COMMISSION, rejected.reason)
+            assertEquals(opening, rejected.unchangedBalances)
+        }
+    }
+
+    @Test fun commissionsCannotExceedOperationAmount() {
+        val opening = KioskoMultiServiceBalances(mapOf("SERVICE_BALANCE_ENEO" to 500L))
+        val rejected = KioskoMultiServiceAccountingEngine.post(
+            KioskoMultiServiceOperation("eneo-commission", KioskoMultiServiceOperationType.SERVICE_PAYMENT, KioskoMultiServiceStatus.CONFIRMED, 100L, serviceCode = "eneo", commissionXaf = 101L),
+            opening, emptySet(),
+        ) as KioskoMultiServicePostingResult.Rejected
+        assertEquals(KioskoMultiServiceRejection.INVALID_COMMISSION, rejected.reason)
+        assertEquals(opening, rejected.unchangedBalances)
+    }
+
+    @Test fun crossNetworkTransferRejectsCommissionWithoutChangingBalances() {
+        val opening = KioskoMultiServiceBalances(mapOf("OM_FLOAT" to 2_000L, "FLOAT_MTN_MOBILE_MONEY" to 1_000L))
+        val rejected = KioskoMultiServiceAccountingEngine.post(
+            KioskoMultiServiceOperation("om-to-mtn-with-fee", KioskoMultiServiceOperationType.CROSS_NETWORK_TRANSFER, KioskoMultiServiceStatus.CONFIRMED, 100L, fromNetworkCode = "orange_money", toNetworkCode = "mtn_mobile_money", commissionXaf = 1L),
+            opening, emptySet(),
+        ) as KioskoMultiServicePostingResult.Rejected
+        assertEquals(KioskoMultiServiceRejection.INVALID_COMMISSION, rejected.reason)
+        assertEquals(opening, rejected.unchangedBalances)
+    }
+
 }
