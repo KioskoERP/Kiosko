@@ -733,6 +733,10 @@ class KioskoSmsAccountingRepository(
         createdAtEpochMs = createdAtEpochMs,
     )
 
+    /** Stable UUID for a ledger line derived from its immutable source and account. */
+    private fun stableId(value: String): String =
+        java.util.UUID.nameUUIDFromBytes(value.toByteArray(Charsets.UTF_8)).toString()
+
     private fun requireKioskoSession(session: KioskoAuthSession) {
         require(session.appCode == "kiosko") { "SMS accounting is available only in Kiosko" }
         require(session.organizationId.isNotBlank() && session.outletId.isNotBlank()) {
