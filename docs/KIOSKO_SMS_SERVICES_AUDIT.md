@@ -1,0 +1,105 @@
+# Audit de couverture SMS et des soldes par service — Kiosko
+
+Date: 5 novembre 2026
+Branche: main
+Objet: inventaire exhaustif des familles de services documentées, de la détection et du code actuellement raccordé.
+
+## 1. Résultat général
+
+Le code contient désormais un catalogue commun de familles de services et de natures d'opérations. Ce catalogue ne doit pas être confondu avec un parseur de production: deux formats réels seulement ont un parseur local dédié à ce stade:
+- Orange Money: un format de transaction fourni et validé précédemment.
+- MTN Mobile Money: un format de paiement marchand fourni par l'utilisateur le 5 novembre 2026.
+
+Les autres familles sont reconnues par des indices textuels/expéditeur et dirigées vers la revue ou le secours IA. Aucun expéditeur officiel autre que `OrangeMoney` et `MobileMoney` n'a été confirmé par le porteur. Les indices `ENEO`, `Camwater`, `Canal`, `Wave`, etc. ne sont donc pas déclarés comme expéditeurs officiels.
+
+## 2. Matrice exhaustive des familles de services
+
+| Famille | Catalogue / détection | Parseur local avec fixture réelle | Comptabilité dédiée dans le ledger |
+|---|---|---|---|
+| Orange Money | Oui; expéditeur exact `OrangeMoney` | Partiel: un format confirmé | Partiel: OM float, cash, commission |
+| MTN MoMo / Mobile Money | Oui; expéditeur exact `MobileMoney` | Partiel: paiement marchand AXX fourni | Non: float MTN distinct absent; paiement AXX gardé en revue |
+| Wave | Oui; famille détectable par indice | Non; corpus réel requis | Non |
+| Crédit / eRecharge Orange | Oui; famille/opérations au catalogue | Non | Non: stock crédit absent |
+| Crédit / eRecharge MTN | Oui; famille/opérations au catalogue | Non, hors format MTN paiement marchand | Non: stock crédit absent |
+| Forfaits Internet Orange / MTN | Oui | Non | Non: stock/service distinct absent |
+| Camtel | Oui | Non | Non |
+| Nexttel / Yoomee | Oui | Non | Non |
+| ENEO | Oui; nom/termes peuvent identifier le service | Non; aucun format ni expéditeur officiel confirmé | Non: compte/stock ENEO absent |
+| Camwater | Oui; nom/termes peuvent identifier le service | Non; aucun format ni expéditeur officiel confirmé | Non: compte/stock Camwater absent |
+| Canal+ | Oui | Non; aucun gabarit réel confirmé | Non: compte Canal+ absent |
+| StarTimes / DStv | Oui | Non | Non |
+| Express Union | Oui | Non | Non |
+| Western Union / MoneyGram | Oui | Non | Non |
+| Frais scolaires | Oui | Non | Non |
+| Frais de concours / examens | Oui | Non | Non |
+| Billets de transport | Oui | Non | Non |
+| Assurances | Oui | Non | Non |
+| Paiements internationaux | Oui | Non | Non |
+| Impôts / paiements administratifs | Oui | Non | Non |
+| Autre service | Catégorie générique prévue | Non | Non: solde/commission propres à configurer |
+
+La couverture du catalogue suit les familles présentes dans les règles métier consolidées et les prompts: Mobile Money, crédit et Good Deal, Camtel, Canal+, ENEO, Camwater, StarTimes, DStv, forfaits Internet, Nexttel, Yoomee, Express Union, transferts inter-réseaux, Western Union, MoneyGram, frais scolaires/concours, transport, assurances, paiements internationaux, impôts/administratif et « Autre service ».
+
+## 3. Natures d'opérations prévues
+
+Le catalogue commun inclut:
+- Dépôts et retraits clients.
+- Transferts envoyés/reçus, C2C entre points et transferts inter-réseaux.
+- Approvisionnement et déstockage de float.
+- Transfert/remontée de commissions.
+- Achat et vente de crédit, eRecharge, Good Deal et forfaits Internet.
+- Paiement marchand.
+- Achat/vente de cartes SIM et stock SIM.
+- Identification/reconduction (prestation et montant uniquement).
+- Service OTP: enregistrer prestation et montant seulement; jamais lire, conserver, afficher ni transmettre le code OTP.
+- Paiement de facture électrique ENEO, d'eau Camwater, réabonnement TV Canal+/StarTimes/DStv.
+- Remises/transferts Express Union, Western Union et MoneyGram.
+- Frais scolaires, concours/examens, billets de transport, assurance, impôts et paiement administratif.
+- Échec, annulation, attente, solde et ajustement de stock.
+
+## 4. Audit des avoirs, floats et stocks
+
+### Présent dans le moteur comptable actuel
+`KioskoAccountingEngine.kt` expose seulement trois comptes:
+- `OM_FLOAT`
+- `CASH_STOCK`
+- `COMMISSION`
+
+Les mouvements intégrés couvrent dépôt, retrait, transfert entrant/sortant et remontée de commission. Les frais client sont absents du moteur et restent informatifs.
+
+### Absences à corriger avant comptabilisation multi-service
+- Float MTN MoMo.
+- Float Wave et autres réseaux paramétrables.
+- Float Camtel/Express Union/autres opérateurs, selon les services effectivement exploités.
+- Stock de crédit séparé par réseau et opérateur (Orange, MTN, Camtel, Nexttel, Yoomee).
+- Stock et bénéfice des cartes SIM par réseau.
+- Comptes/avoirs propres à Canal+, ENEO, Camwater, StarTimes, DStv et autres services.
+- Marges/commissions eRecharge et Good Deal.
+- Comptes de contrepartie des paiements marchands, factures et transferts entre comptes.
+- Journal d'unités non-XAF si le fournisseur crédite des unités, coupons ou volumes; ne pas additionner ces unités aux montants XAF.
+- Le compte 43 XAF figurant dans le SMS MTN AXX est le solde du portefeuille payeur. Il n'est pas le solde MTN du Point de vente AXX et n'est pas utilisé comme tel.
+
+Il faut ajouter un modèle de ledger par réseau/service, sans créer de float par numéro de SIM: deux numéros d'un même réseau alimentent le même float réseau. Les stocks commerciaux (crédit, SIM, autres prestations) restent séparés du float et de la caisse.
+
+## 5. Comportement de traitement actuel
+
+- Le récepteur Android et l'import historique acceptent maintenant les SMS candidats des familles catalogue, au lieu de filtrer exclusivement Orange Money.
+- Les formats Orange Money inconnus, MTN inconnus, et les autres services sont conservés localement en revue lorsqu'ils ne sont pas reconnus. Aucun contenu brut n'est ajouté au payload structuré.
+- Le parseur MTN fourni crée une transaction reconnue « paiement marchand » lorsque le nom ET le numéro du Point de vente concordent; l'écriture comptable reste bloquée dans l'attente d'un ledger MTN dédié.
+- Les formats génériques en revue n'ont pas encore de voie de synchronisation serveur lorsqu'aucun identifiant transactionnel fiable n'est disponible; leur visibilité multi-appareils/compte mère n'est donc pas certifiée.
+- Les exemples et noms d'expéditeur non confirmés ne sont pas inventés; ils sont détectés par contenu et restent soumis à revue.
+
+## 6. IA et catalogue de règles partagé
+
+- Le catalogue mobile local et le contrat fournisseur couvrent Gemini, Groq et OpenRouter.
+- La passerelle Edge Function `sms-intelligence` vérifie l'authentification et le consentement IA, reçoit du texte anonymisé, valide le JSON de réponse et renvoie `auto_post_allowed=false`.
+- Les clés API sont des secrets backend qui ne figurent pas dans les APK.
+- La table existante `public.parser_rules` est protégée par RLS et expose les règles actives aux abonnés actifs Kiosko; le client Android a un chemin de lecture des règles actives.
+- Il n'existe pas encore de pipeline complet de publication automatique des propositions IA dans `parser_rules`, de tests de régression des règles partagées ou d'interpréteur local de toutes ces règles. L'apprentissage collectif et la diffusion automatique ne sont donc pas déclarés terminés.
+- L'appel IA n'est pas encore branché au flux de réception/import Android; la fonction Edge n'est pas déployée et aucune clé n'est configurée. Aucun appel payant n'a été effectué.
+
+## 7. Tests et état de validation
+
+Des sources de tests sont ajoutées pour le parseur MTN et le catalogue de services. Les tests JUnit/Gradle, build Android, validations PostgreSQL/Deno et essais sur appareil ne sont pas exécutés dans cette tranche. Aucun workflow CI, aucune migration distante et aucun déploiement n'ont été déclenchés.
+
+**Statut: JAUNE.** Le catalogue est élargi, le récepteur reconnaît davantage de familles et le parseur traite le format MTN AXX fourni. Le support complet de tous les services exige encore les formats SMS réels, un ledger réseau/service, la synchronisation des candidats sans ID, le pipeline de règles partagées et les tests locaux requis.
