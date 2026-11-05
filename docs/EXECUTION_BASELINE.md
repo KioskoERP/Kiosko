@@ -115,3 +115,13 @@ L'Edge Function récupère après l'apply batch le statut des opérations SMS vi
 ## Vérification des triggers partitionnés — 4 novembre 2026
 
 Le contrat de migration compte les triggers par relation déclarante (`tgrelid`) afin d'exclure les copies automatiques que PostgreSQL installe sur les partitions enfants.
+
+## Mise à jour Kiosko — ledger multi-services et routage IA — 5 novembre 2026
+
+Révision code vérifiée : `f03b1b55bdcae222090653a923a473728911cdda`.
+
+Le composant comptable multi-services est renforcé sur les règles de commission et accepte maintenant un paiement marchand reçu sur un float réseau dédié. Le masquage avant analyse distante a été renforcé (numéros, noms, références transactionnelles et e-mails) et des tests JUnit ciblés ont été ajoutés.
+
+Ces ajouts ne changent pas le statut d'intégration : `KioskoMultiServiceAccountingEngine` n'est pas encore branché au repository/Room; le SMS MTN AXX n'est donc pas encore comptabilisé par ce moteur. Le client IA Android reste non appelé depuis le flux de réception/import et aucun consentement IA séparé n'est stocké. Aucun secret, appel API, déploiement Supabase/production, build APK ou run CI n'a été exécuté sur cette mise à jour.
+
+Le contrôle local par harnais Kotlin ciblé est **PASS**. Les tests JUnit/Gradle et la compilation Android restent à exécuter en environnement local de build autorisé. **Prompt actif : travaux de construction/raccordement Kiosko multi-services et IA après le socle commun 0.1–0.13; le chantier ne peut pas être déclaré vert.**
