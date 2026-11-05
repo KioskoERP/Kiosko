@@ -85,7 +85,7 @@ Il faut ajouter un modèle de ledger par réseau/service, sans créer de float p
 
 - Le récepteur Android et l'import historique acceptent maintenant les SMS candidats des familles catalogue, au lieu de filtrer exclusivement Orange Money.
 - Les formats Orange Money inconnus, MTN inconnus, et les autres services sont conservés localement en revue lorsqu'ils ne sont pas reconnus. Aucun contenu brut n'est ajouté au payload structuré.
-- Le parseur MTN fourni crée une transaction reconnue « paiement marchand » lorsque le nom ET le numéro du Point de vente concordent; l'écriture comptable reste bloquée dans l'attente d'un ledger MTN dédié.
+- Le parseur MTN fourni crée une transaction reconnue « paiement marchand » lorsque le nom ET le numéro du Point de vente concordent; l'écriture comptable reste bloquée dans l'attente d'un ledger MTN dédié. Le fixture AXX est compilé et testé dans un harnais Kotlin ciblé local: PASS.
 - Les formats génériques en revue n'ont pas encore de voie de synchronisation serveur lorsqu'aucun identifiant transactionnel fiable n'est disponible; leur visibilité multi-appareils/compte mère n'est donc pas certifiée.
 - Les exemples et noms d'expéditeur non confirmés ne sont pas inventés; ils sont détectés par contenu et restent soumis à revue.
 
@@ -95,7 +95,7 @@ Il faut ajouter un modèle de ledger par réseau/service, sans créer de float p
 - La passerelle Edge Function `sms-intelligence` vérifie l'authentification et le consentement IA, reçoit du texte anonymisé, valide le JSON de réponse et renvoie `auto_post_allowed=false`.
 - Les clés API sont des secrets backend qui ne figurent pas dans les APK.
 - La table existante `public.parser_rules` est protégée par RLS et expose les règles actives aux abonnés actifs Kiosko; le client Android a un chemin de lecture des règles actives.
-- Il n'existe pas encore de pipeline complet de publication automatique des propositions IA dans `parser_rules`, de tests de régression des règles partagées ou d'interpréteur local de toutes ces règles. L'apprentissage collectif et la diffusion automatique ne sont donc pas déclarés terminés.
+- La passerelle enregistre désormais automatiquement les propositions IA suffisamment structurées comme candidats anonymisés dans `public.parser_rules` avec `enabled=false`; les doublons de proposition sont évités par empreinte. Les applications peuvent lire les règles actives via RLS, et le client Android expose cette lecture. La promotion automatique, les tests de régression des règles partagées, leur interpréteur local et leur diffusion effective dans les parseurs restent à terminer. Un candidat n'est pas encore une règle opérationnelle.
 - L'appel IA n'est pas encore branché au flux de réception/import Android; la fonction Edge n'est pas déployée et aucune clé n'est configurée. Aucun appel payant n'a été effectué.
 
 ## 7. Tests et état de validation
