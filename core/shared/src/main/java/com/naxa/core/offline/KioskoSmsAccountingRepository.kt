@@ -665,18 +665,28 @@ class KioskoSmsAccountingRepository(
         opening: KioskoAccountingOpeningEntity,
         transaction: KioskoSmsTransactionEntity,
     ): KioskoSmsTransactionEntity {
-        if (transaction.transactionId == null || transaction.amountXaf == null ||
-            transaction.operationLabel == null || transaction.sourceStatus == null
+        when (
+            KioskoSmsActivationPolicy.decide(
+                transactionAtEpochMs = transaction.transactionAtEpochMs,
+                accountingStartedAtEpochMs = opening.accountingStartedAtEpochMs,
+                hasRequiredTransactionFields = transaction.transactionId != null &&
+                    transaction.amountXaf != null &&
+                    transaction.operationLabel != null &&
+                    transaction.sourceStatus != null,
+            )
         ) {
-            return transaction.copy(recordStatus = STATUS_NEEDS_REVIEW, countForBalances = false)
-        }
-        if (transaction.transactionAtEpochMs < opening.accountingStartedAtEpochMs) {
-            return transaction.copy(
+            KioskoSmsActivationDecision.HISTORICAL -> return transaction.copy(
                 recordStatus = STATUS_HISTORICAL,
                 isHistorical = true,
                 countForBalances = false,
                 issueCode = null,
             )
+            KioskoSmsActivationDecision.NEEDS_REVIEW -> return transaction.copy(
+                recordStatus = STATUS_NEEDS_REVIEW,
+                isHistorical = false,
+                countForBalances = false,
+            )
+            KioskoSmsActivationDecision.CONTINUE_CLASSIFICATION -> Unit
         }
 
         val parsed = parsedFrom(transaction)
