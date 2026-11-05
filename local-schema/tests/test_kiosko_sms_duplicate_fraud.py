@@ -45,7 +45,9 @@ class KioskoSmsDuplicateFraudTests(unittest.TestCase):
     def test_database_contract_exercises_duplicate_retry_and_outlet_isolation(self):
         contract = read("supabase/tests/20261104100000_kiosko_sms_duplicate_fraud_contract.sql")
         self.assertIn("INSERT INTO public.sync_documents", contract)
-        self.assertIn("SMS_TRANSACTION_ENTITY_KEY_MISMATCH", contract)
+        self.assertIn("EXCEPTION WHEN SQLSTATE '22023'", contract)
+        self.assertIn("v_mismatch_rejected := true", contract)
+        self.assertIn("A non-canonical SMS entity key was not rejected", contract)
         self.assertIn("DUPLICATE_TRANSACTION_ID_FRAUD", contract)
         self.assertIn("count_for_balances", contract)
         self.assertIn("ON CONFLICT DO NOTHING", contract)
