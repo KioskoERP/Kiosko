@@ -240,3 +240,30 @@ Preuve réalisée : un harnais Kotlin local compilé avec kotlinc a passé la fi
 Non exécuté : Gradle/JUnit, build Android, migration Room sur appareil, workflows CI. Aucun workflow ni déploiement n'a été lancé. Aucun changement Supabase distant n'a été appliqué.
 
 État : JAUNE. Un seul gabarit de transaction est confirmé ; les variantes de SMS restent à vérifier. La date métier reste dérivée du timestamp Android. Les clôtures, hiérarchie, ledger serveur et signature cryptographique du reçu sont hors de ce correctif.
+
+
+## Instantané courant — audit multi-services SMS et IA — 5 novembre 2026
+
+HEAD de la présente tranche avant mise à jour documentaire : `9272a761cf3e7b508ab4a64ec59dc25c074cca03`.
+
+### Code ajouté ou élargi
+- `KioskoSmsServiceCatalog.kt` : Orange Money, MTN Mobile Money, Wave, Camtel, crédit/eRecharge, forfaits Internet Orange/MTN, Nexttel, Yoomee, ENEO, Camwater, Canal+, StarTimes, DStv, Express Union, Western Union, MoneyGram, frais scolaires/concours, transport, assurances, paiements internationaux, taxes/administratif et Autre service. Natures reconnues : dépôt/retrait, transferts, approvisionnement/déstockage, commissions, achat/vente de crédit, Good Deal, paiement marchand, factures, abonnements, SIM, identification, remises et services divers.
+- Expéditeurs exacts confirmés : `OrangeMoney` et `MobileMoney` seulement. Les autres services sont détectés par nom/contenu sans supposer un expéditeur officiel.
+- `KioskoMtnMobileMoneySmsParser.kt` : parse le format réel fourni pour le paiement marchand AXX, dont 2 550 XAF et l'ID 19112393907. L'identité AXX exige nom et numéro concordants. Le solde de 43 XAF est celui du payeur, non le float AXX.
+- Le récepteur Android et l'import historique acceptent des candidats multi-services; ils ne sont plus filtrés uniquement sur OrangeMoney.
+- `KioskoSmsAiRoutingPolicy.kt`, `KioskoSmsIntelligenceApiClient.kt` et `supabase/functions/sms-intelligence/index.ts` préparent le traitement local-first et les adaptateurs Gemini/Groq/OpenRouter. `parser_rules` dispose d'une politique RLS de lecture des règles actives et le client Android sait les lire.
+- Aucune clé API configurée, aucun appel payant, aucune Edge Function déployée. Le flux Android de réception ne déclenche pas encore automatiquement le client IA; aucune proposition n'est publiée automatiquement dans le catalogue partagé.
+
+### Audit des soldes/avoirs
+- Le moteur `KioskoAccountingEngine` ne gère actuellement que `OM_FLOAT`, `CASH_STOCK` et `COMMISSION`.
+- Floats MTN/Wave/Camtel, stocks de crédit/eRecharge par réseau, stock de cartes SIM et soldes propres à Canal+, ENEO, Camwater, StarTimes, DStv, Express Union et autres services ne sont pas implémentés dans le ledger.
+- Les SMS non couverts vont en revue sans écriture comptable. Les paiements marchands MTN AXX restent en revue jusqu'à l'ajout du float MTN dédié. Les candidats génériques dépourvus d'ID ne disposent pas encore d'une voie de synchronisation serveur dédiée.
+- Les formats de SMS des services autres qu'Orange Money et le modèle MTN AXX ne sont pas inventés : leurs expéditeurs/formats doivent être confirmés sur corpus réel ou classés par IA, puis validés.
+
+### Tests et limites
+- Tests sources ajoutés pour le parseur MTN AXX et la matrice des familles de services.
+- **Tests JUnit/Gradle, build Android, validations Deno/PostgreSQL et recette appareil non exécutés** sur ce HEAD.
+- Aucun workflow CI, aucune migration Supabase distante, aucun déploiement, aucune APK publiée.
+- Voir `docs/KIOSKO_SMS_SERVICES_AUDIT.md` pour la matrice détaillée et les absences.
+
+**Statut : JAUNE.** Le catalogue/détection multi-services et l'extraction MTN AXX sont préparés; la couverture de parsing, les comptes par réseau/service, le pipeline d'apprentissage partagé et les validations locales restent incomplets.
