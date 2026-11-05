@@ -180,7 +180,7 @@ class Prompt03RlsContractTests(unittest.TestCase):
             with self.subTest(tag=tag):
                 self.assertEqual(tags.count(tag) % 2, 0, f"Unbalanced SQL dollar quote: {tag}")
         self.assertNotRegex(self.scenarios, r"(?mi)^\s*DO\s+\$(?!\$)")
-        self.assertRegex(self.scenarios.rstrip(), r"END \$\$;\s*ROLLBACK;\s*$")
+        self.assertRegex(self.scenarios.rstrip(), r"END \$\$;\s*SELECT extensions\.finish\(\);\s*ROLLBACK;\s*$")
 
     def test_all_managed_tables_have_rls_enabled(self):
         names = (
