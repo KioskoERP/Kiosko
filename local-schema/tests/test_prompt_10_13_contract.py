@@ -234,7 +234,7 @@ class Prompt13DistributionTests(unittest.TestCase):
         checker = read("core/shared/src/main/java/com/naxa/core/distribution/RemoteAppVersionChecker.kt")
         function = read("supabase/functions/app-version-check/index.ts")
         config = read("supabase/config.toml")
-        self.assertIn("LaunchedEffect(appKey,currentVersionCode", product_root)
+        self.assertIn("LaunchedEffect(appKey, currentVersionCode, supabaseUrl, publishableKey)", product_root)
         self.assertIn("RemoteAppVersionChecker", product_root)
         self.assertIn("update_required", function)
         self.assertIn("RELEASE_METADATA_INCOMPLETE", function)
