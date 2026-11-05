@@ -85,10 +85,33 @@ class KioskoSmsIntelligenceApiClient(
         }
     }
 
+    /** Reads active shared Kiosko rules; row visibility is enforced by parser_rules RLS. */
+    fun fetchActiveSharedRules(accessToken: String): org.json.JSONArray {
+        require(supabaseUrl.startsWith("https://") && publishableKey.isNotBlank() && accessToken.isNotBlank())
+        val endpoint = supabaseUrl.trimEnd('/') + "/rest/v1/parser_rules?select=id,provider_code,version,rule_name,rule_definition,effective_from,effective_until&app=eq.kiosko&enabled=eq.true&deleted_at=is.null&order=provider_code.asc,version.desc"
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 8_000
+            readTimeout = 15_000
+            instanceFollowRedirects = false
+            setRequestProperty("apikey", publishableKey)
+            setRequestProperty("Authorization", "Bearer " + accessToken)
+            setRequestProperty("Accept", "application/json")
+        }
+        try {
+            val statusCode = connection.responseCode
+            val stream = if (statusCode in 200..299) connection.inputStream else connection.errorStream
+            val responseText = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (statusCode !in 200..299) throw IllegalStateException("SMS_RULE_CATALOG_HTTP_" + statusCode)
+            return org.json.JSONArray(responseText)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     private companion object {
         val ALLOWED_SERVICES = setOf(
-            "orange_money", "mtn_mobile_money", "airtime_credit", "eneo", "canal_plus",
-            "camwater", "other_merchant", "unknown",
+            KioskoSmsService.entries.map { it.code }.toSet()
         )
         val ALLOWED_OPERATIONS = KioskoSmsOperationCode.entries.map { it.code }.toSet()
         val ALLOWED_STATUSES = setOf("confirmed", "failed", "cancelled", "pending", "unknown")
