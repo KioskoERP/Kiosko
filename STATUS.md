@@ -219,3 +219,11 @@ HEAD de code avant cette mise à jour documentaire : `588a342864988b04b35ee488e1
 
 **Statut Kiosko OrangeMoney : JAUNE — implémentation locale raccordée, mais non compilée/testée sur la révision exacte et périmètre métier encore incomplet.**  
 **Prochaine étape pour la preuve verte :** autoriser les workflows Android, PostgreSQL et Deno ; corriger tous les échecs sur le HEAD exact ; ensuite recette Room/permissions sur appareil. Les clôtures, hiérarchie et ledger serveur nécessiteront leurs propres tranches avant le vert métier global.
+
+
+## Correctif comptable — commissions sur transferts (5 novembre 2026)
+
+- Le classificateur SMS met désormais `commissionXaf=null` pour `TRANSFER_SENT` et `TRANSFER_RECEIVED`.
+- Le moteur refuse toute commission strictement positive sur un transfert et renvoie `INVALID_COMMISSION` sans mouvement comptable.
+- Les tests source couvrent le transfert entrant/sortant sans commission, la suppression d'une commission issue du SMS et le rejet d'un montant positif directement injecté au moteur.
+- **Validation non exécutée à ce stade** : le nombre de tests source passe de 40 à 42 ; aucun nouveau résultat Gradle/JUnit n'est encore disponible. Le statut reste JAUNE.
