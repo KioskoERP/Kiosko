@@ -112,6 +112,30 @@ async function askProvider(provider: string, senderLabel: string, serviceHint: s
   return text;
 }
 
+
+async function persistDisabledRuleCandidate(url: string, serviceKey: string, draft: any): Promise<boolean> {
+  if (draft.confidence < 0.90) return false;
+  const proposal = draft.template_proposal || {};
+  const markerCount = (proposal.stable_field_labels?.length || 0) + (proposal.operation_markers?.length || 0) + (proposal.status_markers?.length || 0);
+  if (markerCount < 2) return false;
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const canonical = JSON.stringify({ service_code: draft.service_code, operation_code: draft.operation_code, status: draft.status, template_proposal: proposal });
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonical));
+  const fingerprint = Array.from(new Uint8Array(digest)).slice(0, 16).map((value) => value.toString(16).padStart(2, "0")).join("");
+  const ruleName = "ai-candidate-" + fingerprint;
+  const { data: existing, error: existingError } = await admin.from("parser_rules").select("id").eq("app", "kiosko").eq("provider_code", draft.service_code).eq("rule_name", ruleName).is("deleted_at", null).limit(1).maybeSingle();
+  if (existingError) return false;
+  if (existing) return true;
+  const { data: latest, error: latestError } = await admin.from("parser_rules").select("version").eq("app", "kiosko").eq("provider_code", draft.service_code).is("deleted_at", null).order("version", { ascending: false }).limit(1).maybeSingle();
+  if (latestError) return false;
+  const version = Number(latest?.version ?? 0) + 1;
+  const { error: insertError } = await admin.from("parser_rules").insert({
+    app: "kiosko", provider_code: draft.service_code, version, rule_name: ruleName, enabled: false, created_by: null,
+    rule_definition: { schema_version: 1, fingerprint, service_code: draft.service_code, operation_code: draft.operation_code, status: draft.status, confidence: draft.confidence, template_proposal: proposal, state: "candidate", requires_validation: true, auto_post_allowed: false },
+  });
+  return !insertError;
+}
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers });
   if (request.method !== "POST") return reply(405, { error: "METHOD_NOT_ALLOWED" });
@@ -141,9 +165,13 @@ Deno.serve(async (request) => {
       const parsed = parseModelJson(raw);
       const draft = validateModelDraft(parsed);
       if (!draft) continue;
+      const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      const ruleCandidateSaved = serviceKey ? await persistDisabledRuleCandidate(url, serviceKey, draft) : false;
       return reply(200, {
         provider: selected,
         ...draft,
+        rule_candidate_saved: ruleCandidateSaved,
+        rule_candidate_enabled: false,
         requires_local_validation: true,
         auto_post_allowed: false,
       });
