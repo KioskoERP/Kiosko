@@ -127,3 +127,10 @@ Révision contrôlée sur `main` : `f03b1b55bdcae222090653a923a473728911cdda`.
 ### Routage local-first testé — 5 novembre 2026
 - Tests sources ajoutés pour vérifier qu'un gabarit OrangeMoney connu ne demande pas l'IA, qu'un format inconnu devient seulement un candidat `CallAi`, qu'une empreinte en cache rétablit le chemin local et qu'un message sans signal opérationnel est ignoré.
 - Ces tests couvrent la politique de routage, pas l'exécution d'une requête réseau. Le repository ne déclenche pas encore `KioskoSmsIntelligenceApiClient`; aucune lecture IA de tous les SMS n'a lieu.
+
+## Prompt 1.2 — historique sans ID et consentement explicite — 5 novembre 2026
+
+- Les SMS candidats sans ID fournisseur étaient exclus de la file `pendingActivationTransactions`. La requête Room les inclut maintenant; le nouveau `KioskoSmsActivationPolicy` applique la coupure comptable avant la validation des champs.
+- Import antérieur à l'ouverture, même sans ID → `HISTORICAL`; événement à partir de l'ouverture sans ID/champs suffisants → `NEEDS_REVIEW`; aucune écriture de ledger automatique.
+- Les événements sans ID restent non synchronisés à ce stade. Ils ne reçoivent pas de faux numéro fournisseur.
+- L'écran explique maintenant que l'import accepte les candidats détectés par le catalogue, que les identités autres qu'OrangeMoney restent à configurer et que le consentement SMS n'est pas un consentement IA.
