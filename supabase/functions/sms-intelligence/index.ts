@@ -19,7 +19,7 @@ const systemPrompt = [
 ].join(" ");
 
 function parseModelJson(text: string): any {
-  const clean = text.trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
+  const clean = text.trim();
   try { return JSON.parse(clean); } catch { return null; }
 }
 
