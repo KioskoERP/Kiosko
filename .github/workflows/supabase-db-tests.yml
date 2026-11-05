@@ -11,10 +11,11 @@ on:
     branches: [main]
     paths:
       - "supabase/**"
+      - "local-schema/**"
       - ".github/workflows/supabase-db-tests.yml"
   workflow_dispatch:
 
-# Validation cycle 8: replay current main migrations, pgTAP contracts and SQL lint.
+# Validation cycle 9: replay current main migrations, pgTAP contracts and SQL lint.
 permissions:
   contents: read
 
