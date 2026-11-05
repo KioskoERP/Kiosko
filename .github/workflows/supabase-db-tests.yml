@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "supabase/**"
+      - "local-schema/**"
       - ".github/workflows/supabase-db-tests.yml"
   pull_request:
     branches: [main]
@@ -29,6 +30,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Set up Python for local contract suite
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run local Python contract tests
+        run: python -m unittest discover -s local-schema/tests -q
 
       - name: Install Supabase CLI
         uses: supabase/setup-cli@v3.0.1
