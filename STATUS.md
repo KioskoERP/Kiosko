@@ -274,3 +274,27 @@ HEAD de la présente tranche avant mise à jour documentaire : `9272a761cf3e7b50
 - Le client Android expose la lecture des règles actives et reçoit les indicateurs `rule_candidate_saved` / `rule_candidate_enabled`.
 - Les candidats ne sont pas automatiquement activés. Il manque les tests de régression multi-exemples, la promotion, l'interpréteur local et le raccordement automatique du client IA au flux d'import/réception.
 - HEAD code vérifié avant cette note documentaire : `87d8a9fdbf1049bf64230d9ff714b7497374caca`; harnais Kotlin ciblé sur le parseur MTN AXX : **PASS**. Ce PASS ne remplace ni les JUnit, ni la compilation Android, ni le test Edge Function.
+
+## Mise à jour d'exécution — moteur multi-services et confidentialité IA — 5 novembre 2026
+
+Révision de code contrôlée : `f03b1b55bdcae222090653a923a473728911cdda` (branche `main`).
+
+### Corrections appliquées
+- Ajout de `MERCHANT_PAYMENT_RECEIVED` au moteur comptable multi-services : l'opération augmente le float du réseau correspondant, sans mouvement de caisse et sans commission implicite. Cela prépare le traitement du SMS de paiement marchand MTN AXX, sans l'activer encore dans le repository.
+- Les mouvements de float réseau/service et les achats de stock refusent toute commission non nulle non prévue par leur modèle. Les dépôts/retraits, paiements de service et revenus rejettent une commission supérieure au montant de l'opération. Le transfert inter-réseaux renvoie une erreur de commission explicite.
+- Le redactor IA masque les numéros, dates, noms composés, noms en majuscules, références de transaction CI/CO/PP/MP, références alphanumériques et e-mails. Les jetons de remplacement sont protégés contre un deuxième masquage. Les codes XAF/FCFA et montants restent visibles pour classification.
+- Ajout de tests JUnit pour la réception marchand MTN, les garde-fous de commission et la minimisation PII avant IA.
+
+### Vérifications
+- Harnais Kotlin ciblé `kotlinc` : **PASS** pour les scénarios du moteur et le masquage du SMS d'exemple.
+- JUnit/Gradle, build Android, tests Deno, PostgreSQL, appareil Android : **NON EXÉCUTÉS** sur cette révision.
+- Aucun run CI demandé/déclenché; aucun déploiement, changement Supabase distant, secret IA, appel à un fournisseur ou APK publié.
+
+### Points encore ouverts — bloquants pour le vert
+1. Brancher le ledger multi-services dans Room et dans le repository; ajouter les soldes d'ouverture par compte et le calcul des soldes réseau/service.
+2. Connecter le chemin IA au flux de réception/import uniquement après ajout d'un consentement IA explicite distinct du consentement SMS, contrôles de redaction et activation fournisseur facultative.
+3. Stocker/synchroniser les messages génériques à identifiant transactionnel absent sans leur inventer d'identifiant fournisseur; les garder en revue et hors comptabilité.
+4. Ajouter des fixtures SMS réelles validées pour chaque opérateur/service et des tests de non-régression par format.
+5. Exécuter les validations Android/JUnit, Deno et PostgreSQL dans un environnement de test autorisé.
+
+**Statut global : JAUNE, non vert.** La présence du catalogue n'est pas assimilée à une prise en charge de parsing ou de comptabilité effective.
