@@ -53,7 +53,7 @@ interface KioskoAccountingDao {
     @Query(
         """SELECT * FROM kiosko_sms_transactions
            WHERE organization_id=:organizationId AND outlet_id=:outletId
-             AND record_status='PENDING_ACTIVATION' AND transaction_id IS NOT NULL
+             AND record_status='PENDING_ACTIVATION'
            ORDER BY transaction_at_epoch_ms, received_at_epoch_ms, id""",
     )
     fun pendingActivationTransactions(
