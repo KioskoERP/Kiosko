@@ -454,8 +454,19 @@ class KioskoSmsAccountingRepository(
         )
         if (serviceMatch?.providerCode == "mtn_mobile_money") {
             return when (val parsed = KioskoMtnMobileMoneySmsParser.parse(captured.senderAddress, captured.body)) {
-                is KioskoMtnMobileMoneySmsParser.Result.NeedsReview ->
-                    genericServiceReviewEntity(session, captured, id, serviceMatch.providerCode, parsed.issue.name)
+                is KioskoMtnMobileMoneySmsParser.Result.NeedsReview -> {
+                    val route = KioskoSmsAiRoutingPolicy.route(
+                        sender = captured.senderAddress,
+                        body = captured.body,
+                        outletName = settings.commercialAccountName,
+                        outletPhone = settings.commercialPhone,
+                    )
+                    val issue = if (
+                        parsed.issue == KioskoMtnMobileMoneySmsParser.Issue.UNSUPPORTED_FORMAT &&
+                        route is KioskoSmsAiRoute.CallAi
+                    ) "AI_CLASSIFICATION_REQUIRED" else parsed.issue.name
+                    genericServiceReviewEntity(session, captured, id, serviceMatch.providerCode, issue)
+                }
                 is KioskoMtnMobileMoneySmsParser.Result.Success -> {
                     val value = parsed.value
                     val identity = value.matchOutlet(settings.commercialAccountName, settings.commercialPhone)
