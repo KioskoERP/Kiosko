@@ -114,3 +114,15 @@ Voir `docs/KIOSKO_SMS_SERVICES_AUDIT.md` pour la matrice exhaustive et les écar
 
 - Complément du 5 novembre : une proposition IA dont la confiance est ≥ 0,90 et qui contient au moins deux marqueurs est enregistrée automatiquement dans `public.parser_rules` comme candidat `enabled=false`, sans SMS brut, identifiant de client ni OTP/PIN. Les doublons de propositions sont identifiés par empreinte. Ce candidat ne devient pas encore une règle active: tests de régression, promotion et interpréteur local restent à implémenter.
 - La passerelle est limitée aux utilisateurs possédant un accès actif à Kiosko. Aucune fonction n'est déployée et les secrets fournisseurs ne sont pas configurés.
+
+## Mise à jour du chantier SMS multi-services — 5 novembre 2026
+
+Révision de code vérifiée avant cette mise à jour documentaire : `f03b1b55bdcae222090653a923a473728911cdda`.
+
+- Le moteur Kotlin multi-services dispose maintenant de comptes séparés par réseau et par service. Il prend aussi en charge l'opération `MERCHANT_PAYMENT_RECEIVED`, qui crédite uniquement le float du réseau destinataire (pas la caisse ni le compte commission).
+- Les écritures rejettent les commissions inattendues sur les mouvements de float, les transferts inter-réseaux et les achats de stocks; les commissions supérieures au montant de l'opération sont rejetées. Les soldes ne sont pas modifiés lors d'un rejet.
+- Le masquage avant IA couvre désormais les numéros longs, noms en majuscules et noms composés, références CI/CO/PP/MP, références alphanumériques, e-mails et identité du point de vente. Les montants et marqueurs XAF/FCFA restent exploitables. Cette protection heuristique réduit les données exposées, mais ne garantit pas à elle seule l'absence de toute donnée personnelle.
+- Des tests JUnit ont été ajoutés pour ces règles. Un harnais Kotlin isolé exécuté localement a passé les scénarios de réception MTN et de masquage; la suite JUnit/Gradle complète et le build Android n'ont pas été exécutés.
+- **Non intégré à ce stade :** le moteur multi-services n'est pas encore relié au stockage Room ni au flux de synchronisation/comptabilisation. Le client Gemini/Groq/OpenRouter n'est toujours pas appelé automatiquement depuis le récepteur/importeur SMS. Aucun consentement IA distinct n'est encore configuré. Aucun secret fournisseur, appel API ou déploiement n'a été effectué.
+
+**Statut : JAUNE.** Cette mise à jour améliore le moteur et la minimisation des données; elle ne constitue pas la livraison du pipeline multi-services ni l'activation des fournisseurs IA.
