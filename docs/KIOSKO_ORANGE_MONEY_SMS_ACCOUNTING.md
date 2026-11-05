@@ -15,12 +15,14 @@ Les frais facturés au client sont une information de transaction. Ils ne sont j
 |---|---:|---:|---|---|
 | Dépôt client | 0 | Montant | Augmente du montant | Augmente de la commission réellement acquise, si fournie |
 | Retrait client | Montant | 0 | Diminue du montant | Augmente de la commission réellement acquise, si fournie |
-| Transfert reçu | Montant | 0 | Inchangé | Aucun mouvement, sauf commission explicitement acquise |
-| Transfert envoyé | 0 | Montant | Inchangé | Aucun mouvement, sauf commission explicitement acquise |
+| Transfert reçu | Montant | 0 | Inchangé | Aucun mouvement |
+| Transfert envoyé | 0 | Montant | Inchangé | Aucun mouvement |
 | Remontée commission | Montant | 0 | Inchangé | Diminue du même montant |
 | Frais client | 0 | 0 | Aucun mouvement | Aucun mouvement |
 
 Une remontée commission est un transfert interne : débit du compte commission et crédit du solde OM du même montant. Elle ne constitue pas une commission nouvellement acquise.
+
+Les transferts génériques reconnus par le parseur ne créditent jamais le compte commission. Le code ne dispose pas encore d'un annuaire exhaustif des points de vente permettant de prouver que la contrepartie est un client plutôt qu'un autre point de vente ; le traitement est donc conservateur et bloque toute commission sur ces transferts tant que la contrepartie n'est pas qualifiée.
 
 ## Identité des transactions SMS
 
@@ -96,3 +98,11 @@ Les statuts échoué, annulé et en attente sont préservés dans l'opération c
 - Le consentement SMS peut être révoqué, il est persisté dans Room et relu au moment de la capture/import. Si l'utilisateur le révoque pendant l'import, celui-ci s'arrête et n'est pas marqué complet.
 - La réautorisation vérifie `READ_SMS` et `RECEIVE_SMS`; un rattrapage historique est lancé par les rôles de gestion pour récupérer les messages manqués.
 - Chaque événement a un UUID local scoped organisation/point de vente/appareil. La clé transactionnelle serveur demeure `sms:orangemoney:<transaction_id>` ; le serveur reste responsable du conflit cross-device.
+
+
+## Correctif de commission — 5 novembre 2026
+
+- Le classificateur retire la commission des opérations `TRANSFER_SENT` et `TRANSFER_RECEIVED`.
+- Le moteur comptable rejette en plus une commission positive explicitement fournie sur un transfert ; aucun mouvement n'est inscrit.
+- Les dépôts et retraits clients conservent la règle de commission uniquement lorsque la commission est explicitement présente dans le SMS.
+- Cette règle est volontairement prudente jusqu'à l'intégration d'un annuaire vérifiable des autres points de vente.
