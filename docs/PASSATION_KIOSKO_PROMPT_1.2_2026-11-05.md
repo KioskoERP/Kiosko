@@ -1,0 +1,51 @@
+# Passation de continuité — Kiosko / Prompt 1.2
+
+**Date :** 5 novembre 2026  
+**Branche :** `main`  
+**Révision de code contrôlée :** `bbb2da3b8a7567660ab654c32ce5c56689f9cfcd`
+
+## 1. Position dans le canevas de prompts
+
+- **Prompt 1.1 — OrangeMoney :** tranche source réalisée et fiche de passation existante. Elle a ajouté la protection OTP/PIN, le champ « Nouveau solde » informatif et les règles de direction liées à l'identité du point de vente. Le statut d'intégration reste JAUNE : tests JUnit/Gradle, build Android et recette appareil ne sont pas exécutés.
+- **Prompt suivant autorisé : Prompt 1.2.** La passation 1.1 le définit comme le contrôle de cohérence des soldes d'ouverture OM/cash/commission, de l'idempotence et de la file de revue. L'utilisateur a confirmé la poursuite le 5 novembre.
+- Les exigences récentes multi-services et IA locale-first s'ajoutent à ce travail; elles ne remplacent pas les règles comptables déjà validées.
+
+## 2. Décisions métier à préserver
+
+- Les frais client sont affichés mais n'entrent pas dans les soldes du point de vente. La commission est un compte séparé.
+- OrangeMoney : expéditeur exact `OrangeMoney`; direction dépôt/retrait déterminée par le rôle du point de vente (numéro + nom), avec transfert sans commission selon la règle validée.
+- MTN : `MobileMoney` est le seul autre identifiant exact confirmé. Le SMS AXX fourni est un SMS client de paiement marchand; le solde de portefeuille du client ne doit jamais être traité comme le solde MTN du point de vente.
+- Les formats non reconnus, ambigus, échoués, annulés ou non confirmés restent visibles pour revue et hors comptabilité. L'ID de transaction dupliqué ne doit pas être comptabilisé.
+- Les floats doivent être séparés par réseau; les avoirs/stocks ENEO, Camwater, Canal+, TV, crédit téléphonique, forfaits et autres services doivent être séparés par service.
+- IA : chemin local-first. Les gabarits confirmés et empreintes de règles déjà apprises restent locaux; seuls les formats réellement inconnus sont des candidats à l'analyse. Le consentement SMS ne vaut pas consentement d'envoi du contenu à un fournisseur IA.
+
+## 3. Changements source apportés dans cette reprise
+
+- Moteur comptable : ajout de `MERCHANT_PAYMENT_RECEIVED` pour créditer un float réseau sans toucher à la caisse ni à la commission; contrôles renforcés sur les commissions inattendues ou incohérentes.
+- Redactor : masquage renforcé des numéros, dates, noms composés ou en majuscules, références transactionnelles CI/CO/PP/MP, références alphanumériques et e-mails; les montants XAF/FCFA sont conservés.
+- Tests sources : réception marchand MTN, rejets de commissions, protection des informations personnelles et routage local-first.
+- Le client Edge et les adaptateurs Gemini/Groq/OpenRouter existent dans le dépôt, mais l'appel IA n'est toujours pas branché au récepteur/importeur Android; aucune clé API n'est configurée.
+
+## 4. Vérification et état
+
+- Harnais Kotlin ciblé (`kotlinc`) : **PASS** sur les invariants de ledger ajoutés, la minimisation des données et la décision local-first.
+- JUnit/Gradle, build Android, test Deno, test PostgreSQL et recette sur téléphone : **NON EXÉCUTÉS**.
+- Aucun appel à Gemini, Groq ou OpenRouter; aucun secret fournisseur ajouté.
+- Aucun changement de migration Supabase, aucune exécution de migration distante, aucun déploiement, aucune APK publiée et aucun workflow CI déclenché.
+
+## 5. Travail restant pour Prompt 1.2 et ses extensions
+
+1. Vérifier les soldes d'ouverture, les trois comptes OM/cash/commission, les événements idempotents et la file de revue.
+2. Raccorder ensuite le moteur multi-services à Room, avec des soldes d'ouverture distincts par réseau/service; ne pas utiliser un solde d'ouverture OM comme solde MTN ou ENEO.
+3. Relier le cas MTN AXX au ledger uniquement après configuration/validation du float MTN d'ouverture. La nouvelle opération du moteur n'est pas encore appelée depuis le repository.
+4. Construire les parseurs par service à partir de SMS réels déjà fournis et de nouvelles fixtures nécessaires; ne pas supposer qu'un nom d'expéditeur déduit est officiel.
+5. Ajouter un consentement IA explicite et révocable, distinct du consentement SMS, puis relier l'appel API uniquement pour les candidats inconnus et redacted. Les gabarits connus doivent rester traités localement.
+6. Garder les messages sans ID fournisseur dans la revue, sans inventer de numéro de transaction ni autoriser leur comptabilisation.
+7. Exécuter JUnit/Gradle, compilation Android, tests Deno/PostgreSQL et recette appareil dans les environnements de test autorisés avant de revendiquer le vert.
+
+## 6. Contraintes d'exécution
+
+- Travailler sur `main` comme autorisé.
+- Pas de Vercel, pas de publication APK, pas de release/production, pas de migration Supabase production et pas d'appel API payant sans autorisation spécifique.
+- Ne pas inscrire de clé fournisseur dans le dépôt.
+- Le statut demeure **JAUNE** jusqu'à l'intégration Room/runtime et aux preuves de tests complètes.
