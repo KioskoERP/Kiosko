@@ -279,3 +279,40 @@ HEAD de code avant l'écriture du présent document : `588a342864988b04b35ee488e
 - L'horodatage métier est encore le timestamp Android de réception/import.
 - Clôtures/ajustements tardifs, hiérarchie parent/enfant, ledger serveur et synchronisation descendante, signature cryptographique des reçus restent à construire.
 - Statut : JAUNE, pas vert.
+
+
+## Reprise — audit multi-services SMS et couche IA — 5 novembre 2026
+
+### Fait sur `main`
+- Catalogue multi-services ajouté/étendu dans `core/shared/src/main/java/com/naxa/core/sms/KioskoSmsServiceCatalog.kt`.
+- Parseur du paiement marchand MTN AXX ajouté dans `KioskoMtnMobileMoneySmsParser.kt`; la fixture réelle fournie est couverte par un test source.
+- Routage local-first et anonymisation: `KioskoSmsAiRoutingPolicy.kt`.
+- Client Android pour classification et lecture des règles actives: `KioskoSmsIntelligenceApiClient.kt`.
+- Récepteur et import historique élargis aux candidats multi-services: `KioskoSmsBroadcastReceiver.kt`, `KioskoSmsAccountingRepository.kt`.
+- Passerelle Gemini/Groq/OpenRouter préparée: `supabase/functions/sms-intelligence/index.ts`; JWT activé dans `supabase/config.toml`.
+- Audit de couverture créé: `docs/KIOSKO_SMS_SERVICES_AUDIT.md`; README et STATUS actualisés.
+
+### Services couverts par le catalogue
+Orange Money, MTN MoMo/MobileMoney, Wave, Camtel, crédit/eRecharge, forfaits Internet Orange/MTN, Nexttel, Yoomee, ENEO, Camwater, Canal+, StarTimes, DStv, Express Union, Western Union, MoneyGram, frais scolaires, concours/examens, transport, assurances, paiements internationaux, taxes/administratif et Autre service.
+Les expéditeurs stricts confirmés restent uniquement `OrangeMoney` et `MobileMoney`.
+
+### Limites bloquantes à traiter dans les prochains lots
+1. Parseurs réels dédiés manquants pour la plupart des services; pas d'expéditeurs officiels inventés.
+2. Ledger actuel limité OM/cash/commission; ajouter floats par réseau, stock de crédit/eRecharge, stock SIM et avoirs/solde par service avant tout post financier MTN/utilitaire/multiservice.
+3. Le paiement marchand MTN AXX (2 550 XAF; ID 19112393907) est parsé et identifié par nom + numéro, mais reste en revue; le solde 43 XAF du payeur n'est pas un solde AXX.
+4. Les candidats génériques sans ID transaction fiable sont enregistrés en revue locale mais ne disposent pas encore d'un type de sync serveur approprié.
+5. La passerelle IA et le client Android sont préparés, mais l'appel n'est pas encore branché au flux de réception/import; les clés ne sont pas configurées et la fonction n'est pas déployée.
+6. La lecture des règles partagées depuis `parser_rules` est préparée; la publication des propositions, les tests de régression, leur promotion et un interpréteur local de règles apprises restent à réaliser.
+7. Les tests de catalogue et du parseur MTN sont ajoutés mais non exécutés; aucun build Android, Deno, PostgreSQL ou test appareil n'a été lancé.
+
+### HEAD et garde-fous
+- Code avant actualisation documentaire: `9272a761cf3e7b508ab4a64ec59dc25c074cca03`.
+- Commit README: `a692ce0c98d5673fd38e650d64d21161b067ad47`.
+- Commit STATUS: `1a46361e1b64468648910540a394d3ef031a1f43`.
+- Le commit de la présente fiche sera le HEAD de reprise à relire avant la prochaine intervention.
+- Aucun workflow CI, aucun déploiement, aucune APK, aucune migration Supabase distante, aucun secret fournisseur et aucun appel IA payant n'ont été exécutés.
+
+### Prochaine étape recommandée
+Prompt 1.3 — compléter le moteur de soldes multi-réseaux et stocks (floats par réseau, stock de crédit par opérateur, stock SIM, avoirs propres aux services), avec opérations/effets équilibrés et tests locaux des mouvements. Avant de poster MTN, Wave ou services utilitaires, modéliser les comptes correspondants et les contreparties.
+
+**Statut global: JAUNE; aucune couverture multi-services complète n'est revendiquée.**
