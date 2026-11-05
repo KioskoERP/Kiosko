@@ -27,9 +27,10 @@ class Prompt06ArtifactContractTests(unittest.TestCase):
         self.assertIn("MIGRATION_2_3", source)
         self.assertIn("local_notifications", source)
         self.assertIn("alert_threshold_state", source)
+        migration_registration = source.split(".addMigrations(", 1)[1].split(".build()", 1)[0]
         for migration in ("MIGRATION_1_2", "MIGRATION_2_3", "MIGRATION_3_4", "MIGRATION_4_5", "MIGRATION_5_6", "MIGRATION_6_7"):
             with self.subTest(migration=migration):
-                self.assertIn(migration, source)
+                self.assertIn(migration, migration_registration)
 
     def test_android_channels_cover_all_five_prompt_categories(self):
         source = (ROOT / "core/shared/src/main/java/com/naxa/core/notifications/LocalNotificationPublisher.kt").read_text()
