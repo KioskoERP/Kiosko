@@ -157,7 +157,7 @@ interface SyncClockDao {
         KioskoSmsOutletSettingsEntity::class, KioskoAccountingOpeningEntity::class,
         KioskoSmsTransactionEntity::class, KioskoLedgerEntryEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = false,
 )
 abstract class KioskoOfflineDatabase : RoomDatabase() {
@@ -220,6 +220,11 @@ abstract class KioskoOfflineDatabase : RoomDatabase() {
         val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE kiosko_sms_outlet_settings ADD COLUMN history_import_completed_at_epoch_ms INTEGER")
+            }
+        }
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE kiosko_sms_transactions ADD COLUMN balance_after_xaf TEXT")
             }
         }
     }
@@ -333,6 +338,7 @@ object KioskoOfflineDatabaseFactory {
                 KioskoOfflineDatabase.MIGRATION_4_5,
                 KioskoOfflineDatabase.MIGRATION_5_6,
                 KioskoOfflineDatabase.MIGRATION_6_7,
+                KioskoOfflineDatabase.MIGRATION_7_8,
             )
             .build()
             .also { database ->

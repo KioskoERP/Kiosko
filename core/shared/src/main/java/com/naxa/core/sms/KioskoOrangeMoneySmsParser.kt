@@ -1,5 +1,6 @@
 package com.naxa.core.sms
 
+import java.math.BigDecimal
 import java.text.Normalizer
 import java.util.Locale
 
@@ -16,6 +17,11 @@ enum class KioskoOrangeMoneyTransactionStatus {
     PENDING,
 }
 
+enum class KioskoOrangeMoneyIgnoreReason {
+    UNOFFICIAL_SENDER,
+    OTP_OR_PIN_CONTENT,
+}
+
 enum class KioskoOrangeMoneyParseIssue {
     UNSUPPORTED_MESSAGE_FORMAT,
     MISSING_TRANSACTION_ID,
@@ -23,10 +29,14 @@ enum class KioskoOrangeMoneyParseIssue {
     INVALID_AMOUNT,
     INVALID_COMMISSION,
     INVALID_CLIENT_FEE,
+    INVALID_BALANCE_AFTER,
 }
 
 sealed interface KioskoOrangeMoneyParseResult {
-    data class Ignored(val senderAddress: String) : KioskoOrangeMoneyParseResult
+    data class Ignored(
+        val senderAddress: String,
+        val reason: KioskoOrangeMoneyIgnoreReason = KioskoOrangeMoneyIgnoreReason.UNOFFICIAL_SENDER,
+    ) : KioskoOrangeMoneyParseResult
 
     data class NeedsReview(
         val issue: KioskoOrangeMoneyParseIssue,
@@ -43,6 +53,8 @@ sealed interface KioskoOrangeMoneyParseResult {
         val clientFeeXaf: Long?,
         /** Null means no commission was explicitly supplied by this SMS. */
         val commissionXaf: Long?,
+        /** Post-transaction balance retained as display data, never used to post ledger entries. */
+        val balanceAfterXaf: String? = null,
     ) : KioskoOrangeMoneyParseResult
 }
 
@@ -59,6 +71,14 @@ object KioskoOrangeMoneySmsParser {
         """^\s*(D[eé]p[oô]t|Retrait|Transfert)\s+effectu[eé]\s+par\s+([+]?[0-9]{8,15})\s+(.+?)\s+to\s+([+]?[0-9]{8,15})\s+(.+?)\.\s*""",
         setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
     )
+    private val OTP_OR_PIN_MARKER = Regex(
+        """\b(?:otp|pin|code secret|code confidentiel|code de verification|code de validation|code de confirmation|mot de passe a usage unique)\b""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val PERSONAL_ACCESS_CODE = Regex(
+        """\b(?:votre|ton|your)\s+code\b.{0,48}\b[0-9]{4,8}\b""",
+        RegexOption.IGNORE_CASE,
+    )
     private val TRANSACTION_ID = Regex(
         """\bID\s+transaction\s*:\s*((?:CI|CO|PP|MP)[A-Z0-9.-]+)\b""",
         RegexOption.IGNORE_CASE,
@@ -66,7 +86,19 @@ object KioskoOrangeMoneySmsParser {
 
     fun parse(senderAddress: String, body: String): KioskoOrangeMoneyParseResult {
         if (senderAddress != OFFICIAL_SENDER) {
-            return KioskoOrangeMoneyParseResult.Ignored(senderAddress)
+            return KioskoOrangeMoneyParseResult.Ignored(
+                senderAddress,
+                KioskoOrangeMoneyIgnoreReason.UNOFFICIAL_SENDER,
+            )
+        }
+        val normalizedBody = normalizeText(body)
+        if (OTP_OR_PIN_MARKER.containsMatchIn(normalizedBody) ||
+            PERSONAL_ACCESS_CODE.containsMatchIn(normalizedBody)
+        ) {
+            return KioskoOrangeMoneyParseResult.Ignored(
+                senderAddress,
+                KioskoOrangeMoneyIgnoreReason.OTP_OR_PIN_CONTENT,
+            )
         }
 
         val header = HEADER.find(body)
@@ -109,6 +141,13 @@ object KioskoOrangeMoneySmsParser {
             } else {
                 null
             }
+        val balanceFieldPresent = BALANCE_FIELD_LABEL.containsMatchIn(body)
+        val balanceAfter = readBalanceAfterField(body)
+        if (balanceFieldPresent && balanceAfter == null) {
+            return KioskoOrangeMoneyParseResult.NeedsReview(
+                KioskoOrangeMoneyParseIssue.INVALID_BALANCE_AFTER,
+            )
+        }
 
         val normalizedBody = normalizeText(body)
         val status = when {
@@ -142,6 +181,7 @@ object KioskoOrangeMoneySmsParser {
             amountXaf = amount,
             clientFeeXaf = clientFee,
             commissionXaf = commission,
+            balanceAfterXaf = balanceAfter,
         )
     }
 
@@ -160,6 +200,14 @@ object KioskoOrangeMoneySmsParser {
             ?.takeIf { it >= 0L }
     }
 
+    private fun readBalanceAfterField(body: String): String? {
+        val raw = BALANCE_FIELD_VALUE.find(body)?.groupValues?.get(1) ?: return null
+        val canonical = raw.filterNot(Char::isWhitespace).replace(',', '.')
+        val decimal = runCatching { BigDecimal(canonical) }.getOrNull() ?: return null
+        if (decimal.signum() < 0 || decimal.scale() > 2) return null
+        return decimal.stripTrailingZeros().toPlainString()
+    }
+
     private fun hasFieldLabel(body: String, label: String): Boolean =
         Regex("""${Regex.escape(label)}\s*:""", RegexOption.IGNORE_CASE).containsMatchIn(body)
 
@@ -171,5 +219,13 @@ object KioskoOrangeMoneySmsParser {
     private fun containsAny(value: String, vararg needles: String): Boolean =
         needles.any { needle -> value.contains(needle) }
 
+    private val BALANCE_FIELD_LABEL = Regex(
+        """(?:Nouveau\s+Solde|Solde\s+apr[eè]s\s+op[eé]ration)\s*:""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val BALANCE_FIELD_VALUE = Regex(
+        """(?:Nouveau\s+Solde|Solde\s+apr[eè]s\s+op[eé]ration)\s*:\s*([0-9][0-9\s]*(?:[.,][0-9]{1,2})?)\s*FCFA\b""",
+        RegexOption.IGNORE_CASE,
+    )
     private val ACCENT_MARKS = Regex("\\p{Mn}+")
 }

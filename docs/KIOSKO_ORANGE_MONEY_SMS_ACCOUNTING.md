@@ -106,3 +106,13 @@ Les statuts échoué, annulé et en attente sont préservés dans l'opération c
 - Le moteur comptable rejette en plus une commission positive explicitement fournie sur un transfert ; aucun mouvement n'est inscrit.
 - Les dépôts et retraits clients conservent la règle de commission uniquement lorsque la commission est explicitement présente dans le SMS.
 - Cette règle est volontairement prudente jusqu'à l'intégration d'un annuaire vérifiable des autres points de vente.
+
+## Prompt 1.1 — correction de sécurité et extraction du solde après opération (5 novembre 2026)
+
+- Le parseur ignore désormais immédiatement les SMS OrangeMoney qui contiennent des marqueurs OTP/PIN ou un code personnel de vérification. Ils sortent du flux avant création d'une ligne « à vérifier », avant ledger, outbox, affichage ou reçu. Les messages de transaction gardent le filtrage strict sur l'expéditeur exact OrangeMoney.
+- Le modèle confirmé conserve le champ Nouveau Solde sous forme décimale canonique en texte (balance_after_xaf), afin de préserver les centimes sans arrondi binaire. Ce champ est informatif : il n'alimente ni le solde OM, ni le cash, ni les commissions.
+- Room passe de la version 7 à 8 avec migration additive MIGRATION_7_8 ; le payload structuré synchronisé inclut le solde après opération. Version du parseur portée à 2.
+- Les règles déjà validées restent inchangées : identité du point de vente par numéro ET nom, dépôt/émetteur, retrait/bénéficiaire, transferts selon le rôle, frais client hors comptabilité, commission séparée, transferts génériques sans commission automatique, ambiguïtés et contradictions sans post.
+- Limites restantes : un seul gabarit de transaction OrangeMoney est couvert par fixture confirmée ; les autres variantes restent en revue. L'horodatage métier reste celui fourni par Android (réception/import), et non une date extraite du corps. Aucune clôture journalière, hiérarchie parent/enfant, ledger serveur ou signature cryptographique de reçu n'est ajoutée dans ce correctif.
+- Vérification locale du parseur Kotlin avec kotlinc : fixture validée, solde exact 1105.75, OTP ignoré, PIN ignoré, solde mal formé mis en revue et expéditeur non exact ignoré. Ce contrôle ciblé ne remplace pas Gradle/JUnit. Les trois nouveaux tests JUnit sont ajoutés mais non exécutés ; aucun build Android, workflow CI, migration Room sur appareil, mutation Supabase ou déploiement n'a été exécuté.
+- Statut de Prompt 1.1 : JAUNE / correction de code intégrée, couverture et validation appareil encore incomplètes.

@@ -441,6 +441,7 @@ private fun shareKioskoTransactionReceipt(
         add("Émetteur : ${transaction.emitterPhone.orEmpty()} ${transaction.emitterName.orEmpty()}")
         add("Récepteur : ${transaction.beneficiaryPhone.orEmpty()} ${transaction.beneficiaryName.orEmpty()}")
         add("Montant : ${transaction.amountXaf ?: 0L} XAF")
+        transaction.balanceAfterXaf?.let { add("Nouveau solde après opération : $it XAF") }
         add("Identifiant : ${transaction.transactionId.orEmpty()}")
         add("Statut : ${transaction.recordStatus}")
         transaction.clientFeeXaf?.let { add("Frais client (information seulement, hors comptabilité) : $it XAF") }

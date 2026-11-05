@@ -32,6 +32,7 @@ class KioskoOrangeMoneySmsParserTest {
         assertEquals(1_100L, result.amountXaf)
         assertEquals(0L, result.clientFeeXaf)
         assertEquals(0L, result.commissionXaf)
+        assertEquals("1105.75", result.balanceAfterXaf)
     }
 
     @Test
@@ -144,4 +145,49 @@ class KioskoOrangeMoneySmsParserTest {
         assertNull(result.clientFeeXaf)
         assertNull(result.commissionXaf)
     }
+
+    @Test
+    fun otpAndPinMessagesAreIgnoredBeforeAnyTransactionParsing() {
+        val otp = KioskoOrangeMoneySmsParser.parse(
+            KioskoOrangeMoneySmsParser.OFFICIAL_SENDER,
+            "Votre code OTP est 123456. Ne le communiquez à personne.",
+        )
+        val pin = KioskoOrangeMoneySmsParser.parse(
+            KioskoOrangeMoneySmsParser.OFFICIAL_SENDER,
+            "Votre PIN Orange Money est confidentiel.",
+        )
+
+        assertEquals(
+            KioskoOrangeMoneyIgnoreReason.OTP_OR_PIN_CONTENT,
+            (otp as KioskoOrangeMoneyParseResult.Ignored).reason,
+        )
+        assertEquals(
+            KioskoOrangeMoneyIgnoreReason.OTP_OR_PIN_CONTENT,
+            (pin as KioskoOrangeMoneyParseResult.Ignored).reason,
+        )
+    }
+
+    @Test
+    fun balanceAfterOperationIsPreservedAsAnExactDecimalString() {
+        val result = KioskoOrangeMoneySmsParser.parse(
+            KioskoOrangeMoneySmsParser.OFFICIAL_SENDER,
+            sample,
+        ) as KioskoOrangeMoneyParseResult.Parsed
+
+        assertEquals("1105.75", result.balanceAfterXaf)
+    }
+
+    @Test
+    fun malformedBalanceAfterOperationIsHeldForReview() {
+        val result = KioskoOrangeMoneySmsParser.parse(
+            KioskoOrangeMoneySmsParser.OFFICIAL_SENDER,
+            sample.replace("1105.75 FCFA", "solde inconnu FCFA"),
+        )
+
+        assertEquals(
+            KioskoOrangeMoneyParseResult.NeedsReview(KioskoOrangeMoneyParseIssue.INVALID_BALANCE_AFTER),
+            result,
+        )
+    }
+
 }

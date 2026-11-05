@@ -71,6 +71,7 @@ data class KioskoSmsTransactionEntity(
     @ColumnInfo(name = "parser_version") val parserVersion: Int,
     @ColumnInfo(name = "created_at_epoch_ms") val createdAtEpochMs: Long,
     @ColumnInfo(name = "sync_enqueued", defaultValue = "0") val syncEnqueued: Boolean = false,
+    @ColumnInfo(name = "balance_after_xaf") val balanceAfterXaf: String? = null,
 )
 
 @Entity(

@@ -227,3 +227,16 @@ HEAD de code avant cette mise à jour documentaire : `588a342864988b04b35ee488e1
 - Le moteur refuse toute commission strictement positive sur un transfert et renvoie `INVALID_COMMISSION` sans mouvement comptable.
 - Les tests source couvrent le transfert entrant/sortant sans commission, la suppression d'une commission issue du SMS et le rejet d'un montant positif directement injecté au moteur.
 - **Validation non exécutée à ce stade** : le nombre de tests source passe de 40 à 42 ; aucun nouveau résultat Gradle/JUnit n'est encore disponible. Le statut reste JAUNE.
+
+## Prompt 1.1 — correctif parseur OrangeMoney — 5 novembre 2026
+
+Code livré sur main :
+- Le parseur filtre OTP/PIN et messages de code personnel avant de produire un résultat susceptible d'être stocké ; ces messages sont ignorés par le repository.
+- Le champ Nouveau Solde est extrait au format décimal canonique texte, stocké dans Room, inclus au payload structuré et imprimé sur le reçu ; il n'entre jamais dans les calculs du ledger.
+- Room version 8 ; migration locale additive 7→8 ; parseur version 2 ; trois nouveaux tests JUnit source.
+
+Preuve réalisée : un harnais Kotlin local compilé avec kotlinc a passé la fixture OrangeMoney confirmée, l'extraction de 1105.75, les filtres OTP/PIN, le cas de solde invalide et le rejet d'un sender non exact.
+
+Non exécuté : Gradle/JUnit, build Android, migration Room sur appareil, workflows CI. Aucun workflow ni déploiement n'a été lancé. Aucun changement Supabase distant n'a été appliqué.
+
+État : JAUNE. Un seul gabarit de transaction est confirmé ; les variantes de SMS restent à vérifier. La date métier reste dérivée du timestamp Android. Les clôtures, hiérarchie, ledger serveur et signature cryptographique du reçu sont hors de ce correctif.

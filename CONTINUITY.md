@@ -253,3 +253,29 @@ HEAD de code avant l'écriture du présent document : `588a342864988b04b35ee488e
 - Justification : le code ne possède pas encore de référentiel vérifiable des comptes commerciaux des autres points de vente. En attendant, ne pas créditer de commission sur un transfert évite une comptabilisation spéculative.
 - Auto-déploiement Vercel désactivé temporairement par `vercel.json` (`git.deploymentEnabled=false`) ; aucune pause du site et aucun nouveau déploiement demandés.
 - Les validations Android, PostgreSQL 17 et Deno doivent être déclenchées depuis le même HEAD final après intégration de la correction.
+
+## Prompt 1.1 — correction OTP/PIN et nouveau solde — 5 novembre 2026
+
+### Base et portée
+- Branche : main. HEAD de départ : ac0d9c6805a4b16e6b57479d240986033fae3b13.
+- Aucun changement au classificateur directionnel déjà validé : numéro + nom du point de vente concordants ; dépôt si point de vente émetteur ; retrait s'il est bénéficiaire ; transfert générique suivant le rôle.
+
+### Modifications poussées
+- KioskoOrangeMoneySmsParser.kt : ignore explicitement OTP/PIN et code personnel de vérification avant toute extraction transactionnelle ; ajoute le parsing exact du champ Nouveau Solde en texte décimal.
+- KioskoAccountingEntities.kt : nouveau champ nullable balance_after_xaf.
+- SyncDatabase.kt : Room 7→8, migration additive MIGRATION_7_8 enregistrée.
+- KioskoSmsAccountingRepository.kt : persistance structurée, reconstruction du parseur et payload sync du nouveau solde ; version de parseur 2.
+- KioskoSmsAccountingSetupSection.kt : affichage du nouveau solde sur le reçu.
+- KioskoOrangeMoneySmsParserTest.kt : trois tests source supplémentaires.
+- Kiosko Orange Money docs, README, STATUS, CONTINUITY, matrice et fiche de passation Prompt 1.1 mis à jour.
+
+### Contrôle effectué
+- Compilation et exécution d'un harnais Kotlin local avec kotlinc : PASS pour le modèle réel confirmé, solde 1105.75, détection OTP/PIN, solde mal formé et sender non exact.
+- Tests JUnit/Gradle : non exécutés. Build Android et migration Room sur appareil : non exécutés.
+- Aucune CI/GitHub Actions, aucun appel de mutation Supabase, aucun déploiement, aucune APK et aucune PR/branche.
+
+### Écarts encore ouverts
+- Les variantes non couvertes par la fixture restent à vérifier ; ne pas prétendre que CI/CO/PP/MP sont toutes validées par des exemples réels distincts.
+- L'horodatage métier est encore le timestamp Android de réception/import.
+- Clôtures/ajustements tardifs, hiérarchie parent/enfant, ledger serveur et synchronisation descendante, signature cryptographique des reçus restent à construire.
+- Statut : JAUNE, pas vert.

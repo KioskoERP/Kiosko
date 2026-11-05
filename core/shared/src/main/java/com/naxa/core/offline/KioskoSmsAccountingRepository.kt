@@ -525,6 +525,7 @@ class KioskoSmsAccountingRepository(
                     amountXaf = parsed.amountXaf,
                     clientFeeXaf = parsed.clientFeeXaf,
                     commissionXaf = parsed.commissionXaf,
+                    balanceAfterXaf = parsed.balanceAfterXaf,
                     isDuplicate = false,
                     isImported = captured.imported,
                     isHistorical = beforeCutoff,
@@ -640,6 +641,7 @@ class KioskoSmsAccountingRepository(
             amountXaf = requireNotNull(transaction.amountXaf),
             clientFeeXaf = transaction.clientFeeXaf,
             commissionXaf = transaction.commissionXaf,
+            balanceAfterXaf = transaction.balanceAfterXaf,
         )
 
     private suspend fun enqueueStructuredTransaction(
@@ -665,6 +667,7 @@ class KioskoSmsAccountingRepository(
             put("amount_xaf", transaction.amountXaf ?: JSONObject.NULL)
             put("client_fee_xaf", transaction.clientFeeXaf ?: JSONObject.NULL)
             put("commission_xaf", transaction.commissionXaf ?: JSONObject.NULL)
+            put("balance_after_xaf", transaction.balanceAfterXaf ?: JSONObject.NULL)
             put("is_duplicate", transaction.isDuplicate)
             put("is_imported", transaction.isImported)
             put("is_historical", transaction.isHistorical)
@@ -764,7 +767,7 @@ class KioskoSmsAccountingRepository(
 
     companion object {
         const val PROVIDER_CODE = "orangemoney"
-        const val PARSER_VERSION = 1
+        const val PARSER_VERSION = 2
         const val STATUS_PENDING_ACTIVATION = "PENDING_ACTIVATION"
         const val STATUS_PENDING_CLASSIFICATION = "PENDING_CLASSIFICATION"
         const val STATUS_POSTED = "POSTED"

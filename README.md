@@ -90,3 +90,11 @@ Le shell vérifie ce marqueur chaque seconde et le calcul de l'avertissement uti
 - Interface Kiosko : soldes, recherche par numéro client, détail et partage/impression du reçu PDF.
 
 **Validation actuelle : JAUNE.** 40 tests JUnit sont présents dans le dépôt mais aucun n'a été exécuté ; build Android, migrations Room sur appareil et workflows CI non exécutés. Le parser ne couvre qu'un seul modèle de SMS fourni. Les clôtures journalières, ajustements tardifs avec justificatifs, rapports mensuels, hiérarchie parent/enfant, ledger typé et agrégats serveur, synchronisation descendante multi-appareils, et signature cryptographique des reçus restent ouverts. Les anciens succès CI sur des commits parents ne certifient pas ce HEAD.
+
+## Prompt 1.1 — correctif parseur OrangeMoney (5 novembre 2026)
+
+- Protection : les SMS OrangeMoney contenant OTP/PIN ou un code personnel de vérification sont ignorés avant persistance ; ils ne peuvent créer ni transaction à vérifier, ni mouvement, ni outbox, ni reçu.
+- Extraction : le Nouveau Solde du modèle confirmé est conservé exactement en XAF décimal (balance_after_xaf) et restitué sur le reçu. Il reste informatif, sans effet sur les trois soldes comptables.
+- Room passe en version 8 via migration additive 7→8 ; le parseur passe en version 2 ; trois tests JUnit source sont ajoutés (45 sources au total selon l'inventaire précédent).
+- Vérification ciblée locale kotlinc : PASS sur la fixture fournie, l'extraction du solde, les filtres OTP/PIN, le rejet du solde mal formé et l'expéditeur exact. Les tests JUnit/Gradle et le build Android ne sont pas exécutés. Aucune CI, migration Supabase, publication APK ou déploiement n'a eu lieu.
+- Le format confirmé reste le seul gabarit automatiquement analysé ; autres variantes et date métier restent ouvertes. Statut global Kiosko : JAUNE.
