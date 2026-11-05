@@ -63,7 +63,7 @@ Le garde-fou anti-doublon serveur est complété par une première tranche Andro
 - Les clôtures journalières, ajustements post-clôture avec justificatifs, rapports mensuels, hiérarchie parent/enfant, formats SMS additionnels et signature cryptographique des reçus restent à implémenter.
 - Le reçu actuel est un PDF partageable avec les métadonnées de provenance du writer commun, pas une signature cryptographique vérifiable.
 
-40 tests JUnit sont écrits mais non exécutés. Aucun build Gradle/Android, test Room sur appareil ou workflow CI n'a été lancé sur le HEAD courant ; ne pas déclarer le flux vert avant ces validations.
+42 tests JUnit sont présents dans les sources mais non exécutés. Aucun build Gradle/Android, test Room sur appareil ou workflow CI n'a été lancé sur le HEAD courant ; ne pas déclarer le flux vert avant ces validations.
 
 ## Extension du périmètre par l'additif n° 1
 
