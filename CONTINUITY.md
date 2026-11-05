@@ -316,3 +316,11 @@ Les expéditeurs stricts confirmés restent uniquement `OrangeMoney` et `MobileM
 Prompt 1.3 — compléter le moteur de soldes multi-réseaux et stocks (floats par réseau, stock de crédit par opérateur, stock SIM, avoirs propres aux services), avec opérations/effets équilibrés et tests locaux des mouvements. Avant de poster MTN, Wave ou services utilitaires, modéliser les comptes correspondants et les contreparties.
 
 **Statut global: JAUNE; aucune couverture multi-services complète n'est revendiquée.**
+
+
+### Complément — candidats de règles IA partagés — 5 novembre 2026
+- `supabase/functions/sms-intelligence/index.ts` vérifie maintenant l'accès actif à l'application Kiosko avant les appels modèle et la proposition de règles.
+- Une proposition structurée avec confiance ≥ 0,90 et au moins deux marqueurs est enregistrée sans SMS brut dans `public.parser_rules` en `enabled=false`, avec empreinte de déduplication. Le candidat est visible dans le back-office/base mais pas distribué comme règle active.
+- `KioskoSmsIntelligenceApiClient.kt` expose les états de candidat et la lecture des règles actives par PostgREST.
+- Test ciblé local du parseur MTN AXX avec kotlinc : **PASS** (ID, montant, nom légal, numéro, date, solde portefeuille payeur distinct et rapprochement AXX). Les JUnit, build Android, Deno et tests PostgreSQL restent non exécutés.
+- HEAD code avant mises à jour documentaires de ce complément : `87d8a9fdbf1049bf64230d9ff714b7497374caca`. HEAD de reprise courant à relire après les deux commits documentaires suivants.
