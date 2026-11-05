@@ -9,7 +9,7 @@ import android.provider.Telephony
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.naxa.core.security.KioskoAuthSessionVault
-import com.naxa.core.sms.KioskoOrangeMoneySmsParser
+import com.naxa.core.sms.KioskoSmsServiceCatalog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 
 /**
- * Receives only the Android SMS broadcast. No SMS content is logged or persisted in raw form.
+ * Receives Android SMS broadcasts and forwards only service candidates. No SMS content is logged or persisted in raw form.
  * The event is processed only after explicit consent, permissions, and an authenticated Kiosko
  * point-of-sale session have been configured.
  */
@@ -30,10 +30,10 @@ class KioskoSmsBroadcastReceiver : BroadcastReceiver() {
         if (messages.isEmpty()) return
 
         val sender = messages.firstOrNull()?.originatingAddress.orEmpty()
-        if (sender != KioskoOrangeMoneySmsParser.OFFICIAL_SENDER) return
+        
 
         val body = messages.joinToString(separator = "") { it.messageBody.orEmpty() }
-        if (body.isBlank()) return
+        if (body.isBlank() || !KioskoSmsServiceCatalog.isServiceCandidate(sender, body)) return
         val messageTimestamp = messages.minOfOrNull { it.timestampMillis }
             ?.takeIf { it > 0L }
             ?: System.currentTimeMillis()
@@ -69,7 +69,7 @@ class KioskoSmsBroadcastReceiver : BroadcastReceiver() {
                 )
             } catch (failure: Exception) {
                 // Deliberately exclude sender payload/body, phone numbers, and tokens from logs.
-                Log.w(TAG, "OrangeMoney SMS intake failed (${failure.javaClass.simpleName})")
+                Log.w(TAG, "Service SMS intake failed (${failure.javaClass.simpleName})")
             } finally {
                 pendingResult.finish()
             }
