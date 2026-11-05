@@ -49,3 +49,6 @@ verify_jwt = true
 
 [functions.app-version-check]
 verify_jwt = false
+
+[functions.sms-intelligence]
+verify_jwt = true
