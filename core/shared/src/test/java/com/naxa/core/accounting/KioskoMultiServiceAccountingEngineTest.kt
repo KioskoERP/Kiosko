@@ -1,0 +1,93 @@
+package com.naxa.core.accounting
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class KioskoMultiServiceAccountingEngineTest {
+    @Test fun networkFloatsRemainSeparateAndSameNetworkPhonesShareOneAccountKey() {
+        assertEquals("OM_FLOAT", KioskoMultiServiceAccountingEngine.floatAccount("orange_money"))
+        assertEquals("FLOAT_MTN_MOBILE_MONEY", KioskoMultiServiceAccountingEngine.floatAccount("mtn_mobile_money"))
+        assertEquals(
+            KioskoMultiServiceAccountingEngine.floatAccount("mtn_mobile_money"),
+            KioskoMultiServiceAccountingEngine.floatAccount("mtn_mobile_money"),
+        )
+        val opening = KioskoMultiServiceBalances(mapOf(
+            "OM_FLOAT" to 50_000L,
+            "FLOAT_MTN_MOBILE_MONEY" to 30_000L,
+            "CASH_STOCK" to 100_000L,
+        ))
+        val result = KioskoMultiServiceAccountingEngine.post(
+            KioskoMultiServiceOperation("mtn-deposit-1", KioskoMultiServiceOperationType.CUSTOMER_DEPOSIT,
+                KioskoMultiServiceStatus.CONFIRMED, 5_000L, networkCode = "mtn_mobile_money"),
+            opening, emptySet(),
+        ) as KioskoMultiServicePostingResult.Posted
+        assertEquals(25_000L, result.balances.balance("FLOAT_MTN_MOBILE_MONEY"))
+        assertEquals(50_000L, result.balances.balance("OM_FLOAT"))
+        assertEquals(105_000L, result.balances.balance("CASH_STOCK"))
+    }
+
+    @Test fun creditPurchaseAndSaleTrackStockCostAndMarginSeparately() {
+        val opening = KioskoMultiServiceBalances(mapOf(
+            "OM_FLOAT" to 20_000L, "CASH_STOCK" to 10_000L,
+        ))
+        val purchase = KioskoMultiServiceAccountingEngine.post(
+            KioskoMultiServiceOperation("credit-buy", KioskoMultiServiceOperationType.CREDIT_STOCK_PURCHASE,
+                KioskoMultiServiceStatus.CONFIRMED, 5_000L, networkCode = "orange_money"),
+            opening, emptySet(),
+        ) as KioskoMultiServicePostingResult.Posted
+        assertEquals(15_000L, purchase.balances.balance("OM_FLOAT"))
+        assertEquals(5_000L, purchase.balances.balance("CREDIT_STOCK_ORANGE_MONEY"))
+        val sale = KioskoMultiServiceAccountingEngine.post(
+            KioskoMultiServiceOperation("credit-sell", KioskoMultiServiceOperationType.CREDIT_STOCK_SALE,
+                KioskoMultiServiceStatus.CONFIRMED, 5_500L, networkCode = "orange_money", costPriceXaf = 5_000L),
+            purchase.balances, setOf("credit-buy"),
+        ) as KioskoMultiServicePostingResult.Posted
+        assertEquals(0L, sale.balances.balance("CREDIT_STOCK_ORANGE_MONEY"))
+        assertEquals(15_500L, sale.balances.balance("CASH_STOCK"))
+        assertEquals(500L, sale.balances.balance("COMMISSION"))
+    }
+
+    @Test fun utilityAndTvServiceBalancesAreIndependent() {
+        val opening = KioskoMultiServiceBalances(mapOf(
+            "SERVICE_BALANCE_ENEO" to 20_000L,
+            "SERVICE_BALANCE_CANAL_PLUS" to 12_000L,
+            "CASH_STOCK" to 0L,
+        ))
+        val result = KioskoMultiServiceAccountingEngine.post(
+            KioskoMultiServiceOperation("eneo-payment", KioskoMultiServiceOperationType.SERVICE_PAYMENT,
+                KioskoMultiServiceStatus.CONFIRMED, 3_000L, serviceCode = "eneo", commissionXaf = 100L),
+            opening, emptySet(),
+        ) as KioskoMultiServicePostingResult.Posted
+        assertEquals(17_000L, result.balances.balance("SERVICE_BALANCE_ENEO"))
+        assertEquals(12_000L, result.balances.balance("SERVICE_BALANCE_CANAL_PLUS"))
+        assertEquals(3_000L, result.balances.balance("CASH_STOCK"))
+        assertEquals(100L, result.balances.balance("COMMISSION"))
+    }
+
+    @Test fun ambiguousFailedOrDuplicatedOperationsNeverPost() {
+        val opening = KioskoMultiServiceBalances(mapOf("FLOAT_MTN_MOBILE_MONEY" to 10_000L))
+        val operation = KioskoMultiServiceOperation("failed-1", KioskoMultiServiceOperationType.CUSTOMER_DEPOSIT,
+            KioskoMultiServiceStatus.FAILED, 1_000L, networkCode = "mtn_mobile_money")
+        val failed = KioskoMultiServiceAccountingEngine.post(operation, opening, emptySet())
+        assertTrue(failed is KioskoMultiServicePostingResult.Rejected)
+        val duplicate = KioskoMultiServiceAccountingEngine.post(operation.copy(status = KioskoMultiServiceStatus.CONFIRMED), opening, setOf("failed-1"))
+        assertEquals(KioskoMultiServiceRejection.ALREADY_POSTED,
+            (duplicate as KioskoMultiServicePostingResult.Rejected).reason)
+    }
+
+    @Test fun crossNetworkTransferMovesFloatWithoutCommission() {
+        val opening = KioskoMultiServiceBalances(mapOf(
+            "OM_FLOAT" to 8_000L, "FLOAT_MTN_MOBILE_MONEY" to 2_000L,
+        ))
+        val result = KioskoMultiServiceAccountingEngine.post(
+            KioskoMultiServiceOperation("om-to-mtn", KioskoMultiServiceOperationType.CROSS_NETWORK_TRANSFER,
+                KioskoMultiServiceStatus.CONFIRMED, 1_500L,
+                fromNetworkCode = "orange_money", toNetworkCode = "mtn_mobile_money"),
+            opening, emptySet(),
+        ) as KioskoMultiServicePostingResult.Posted
+        assertEquals(6_500L, result.balances.balance("OM_FLOAT"))
+        assertEquals(3_500L, result.balances.balance("FLOAT_MTN_MOBILE_MONEY"))
+        assertEquals(0L, result.balances.balance("COMMISSION"))
+    }
+}
