@@ -10,6 +10,7 @@ class KioskoOrangeMoneyClassificationResolverTest {
     private fun parsed(
         label: KioskoOrangeMoneyOperationLabel,
         status: KioskoOrangeMoneyTransactionStatus = KioskoOrangeMoneyTransactionStatus.CONFIRMED,
+        commissionXaf: Long? = 0L,
     ) = KioskoOrangeMoneyParseResult.Parsed(
         transactionId = "CI240405.1603.B97002",
         operationLabel = label,
@@ -18,7 +19,7 @@ class KioskoOrangeMoneyClassificationResolverTest {
         beneficiary = KioskoSmsParty("658174722", "NUMKOU"),
         amountXaf = 1_100L,
         clientFeeXaf = 50L,
-        commissionXaf = 0L,
+        commissionXaf = commissionXaf,
     )
 
     @Test
@@ -70,6 +71,31 @@ class KioskoOrangeMoneyClassificationResolverTest {
         assertEquals(
             KioskoTransactionKind.TRANSFER_RECEIVED,
             (received as KioskoOrangeMoneyClassificationResult.Classified).accountingOperation.kind,
+        )
+        assertEquals(null, sent.accountingOperation.commissionXaf)
+        assertEquals(null, received.accountingOperation.commissionXaf)
+    }
+
+    @Test
+    fun transferCommissionFromSmsIsSuppressed() {
+        val sent = KioskoOrangeMoneyClassificationResolver.resolve(
+            parsed(KioskoOrangeMoneyOperationLabel.TRANSFER, commissionXaf = 125L),
+            KioskoOutletSmsIdentityOutcome.MATCHED_EMITTER,
+            insideAccountingPeriod = true,
+        )
+        val received = KioskoOrangeMoneyClassificationResolver.resolve(
+            parsed(KioskoOrangeMoneyOperationLabel.TRANSFER, commissionXaf = 125L),
+            KioskoOutletSmsIdentityOutcome.MATCHED_BENEFICIARY,
+            insideAccountingPeriod = true,
+        )
+
+        assertEquals(
+            null,
+            (sent as KioskoOrangeMoneyClassificationResult.Classified).accountingOperation.commissionXaf,
+        )
+        assertEquals(
+            null,
+            (received as KioskoOrangeMoneyClassificationResult.Classified).accountingOperation.commissionXaf,
         )
     }
 
