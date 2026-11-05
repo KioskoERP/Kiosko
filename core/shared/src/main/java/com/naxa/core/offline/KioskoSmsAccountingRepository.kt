@@ -26,6 +26,13 @@ import com.naxa.core.sms.KioskoOutletSmsIdentity
 import com.naxa.core.sms.KioskoOutletSmsIdentityMatcher
 import com.naxa.core.sms.KioskoOutletSmsIdentityOutcome
 import com.naxa.core.sms.KioskoSmsParty
+import com.naxa.core.sms.KioskoSmsServiceCatalog
+import com.naxa.core.sms.KioskoSmsService
+import com.naxa.core.sms.KioskoSmsAiRoutingPolicy
+import com.naxa.core.sms.KioskoSmsAiRoute
+import com.naxa.core.sms.KioskoSmsOperationCode
+import com.naxa.core.sms.KioskoMtnMobileMoneySmsParser
+import java.time.ZoneId
 import com.naxa.core.security.KioskoAuthSession
 import org.json.JSONArray
 import org.json.JSONObject
@@ -176,7 +183,7 @@ class KioskoSmsAccountingRepository(
                 val sender = cursor.getString(addressIndex).orEmpty()
                 val body = cursor.getString(bodyIndex).orEmpty()
                 val date = cursor.getLong(dateIndex)
-                if (sender != KioskoOrangeMoneySmsParser.OFFICIAL_SENDER || body.isBlank() || date <= 0L) {
+                if (!KioskoSmsServiceCatalog.isServiceCandidate(sender, body) || body.isBlank() || date <= 0L) {
                     ignored++
                     continue
                 }
@@ -300,8 +307,8 @@ class KioskoSmsAccountingRepository(
         sourceMessageId: String? = null,
     ): KioskoSmsIntakeOutcome {
         requireKioskoSession(session)
-        require(senderAddress == KioskoOrangeMoneySmsParser.OFFICIAL_SENDER) {
-            "Only messages from the exact OrangeMoney sender are processed"
+        require(KioskoSmsServiceCatalog.isServiceCandidate(senderAddress, body)) {
+            "Only operational-service SMS candidates are processed"
         }
         if (!hasSmsPermissions()) return KioskoSmsIntakeOutcome.CONSENT_REVOKED
         var shouldScheduleSync = false
@@ -434,7 +441,8 @@ class KioskoSmsAccountingRepository(
         captured: KioskoCapturedSms,
         opening: KioskoAccountingOpeningEntity?,
     ): KioskoSmsTransactionEntity? {
-        if (captured.senderAddress != KioskoOrangeMoneySmsParser.OFFICIAL_SENDER) return null
+        if (!KioskoSmsServiceCatalog.isServiceCandidate(captured.senderAddress, captured.body)) return null
+        val serviceMatch = KioskoSmsServiceCatalog.resolve(captured.senderAddress, captured.body)
         val id = KioskoSmsEventIdentity.create(
             organizationId = session.organizationId,
             outletId = session.outletId,
