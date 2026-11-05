@@ -4,7 +4,7 @@ import java.util.Locale
 
 enum class KioskoMultiServiceOperationType {
     CUSTOMER_DEPOSIT, CUSTOMER_WITHDRAWAL, FLOAT_SUPPLY, FLOAT_DESTOCK,
-    C2C_SENT, C2C_RECEIVED, CROSS_NETWORK_TRANSFER, COMMISSION_SWEEP_TO_FLOAT,
+    C2C_SENT, C2C_RECEIVED, MERCHANT_PAYMENT_RECEIVED, CROSS_NETWORK_TRANSFER, COMMISSION_SWEEP_TO_FLOAT,
     CREDIT_STOCK_PURCHASE, CREDIT_STOCK_SALE, GOOD_DEAL_STOCK_PURCHASE, GOOD_DEAL_STOCK_SALE,
     SIM_STOCK_PURCHASE, SIM_STOCK_SALE, SERVICE_PAYMENT, SERVICE_FLOAT_SUPPLY,
     SERVICE_FLOAT_DESTOCK, SERVICE_REVENUE,
@@ -110,18 +110,22 @@ object KioskoMultiServiceAccountingEngine {
             when (operation.type) {
                 KioskoMultiServiceOperationType.CUSTOMER_DEPOSIT -> {
                     val n = network() ?: return reject(KioskoMultiServiceRejection.INVALID_NETWORK)
+                    if (commission > amount) return reject(KioskoMultiServiceRejection.INVALID_COMMISSION)
                     add(floatAccount(n), -amount); add(CASH_ACCOUNT, amount); add(COMMISSION_ACCOUNT, commission)
                 }
                 KioskoMultiServiceOperationType.CUSTOMER_WITHDRAWAL -> {
                     val n = network() ?: return reject(KioskoMultiServiceRejection.INVALID_NETWORK)
+                    if (commission > amount) return reject(KioskoMultiServiceRejection.INVALID_COMMISSION)
                     add(floatAccount(n), amount); add(CASH_ACCOUNT, -amount); add(COMMISSION_ACCOUNT, commission)
                 }
                 KioskoMultiServiceOperationType.FLOAT_SUPPLY -> {
                     val n = network() ?: return reject(KioskoMultiServiceRejection.INVALID_NETWORK)
+                    if (commission != 0L) return reject(KioskoMultiServiceRejection.INVALID_COMMISSION)
                     add(floatAccount(n), amount); add(CASH_ACCOUNT, -amount)
                 }
                 KioskoMultiServiceOperationType.FLOAT_DESTOCK -> {
                     val n = network() ?: return reject(KioskoMultiServiceRejection.INVALID_NETWORK)
+                    if (commission != 0L) return reject(KioskoMultiServiceRejection.INVALID_COMMISSION)
                     add(floatAccount(n), -amount); add(CASH_ACCOUNT, amount)
                 }
                 KioskoMultiServiceOperationType.C2C_SENT -> {
@@ -129,7 +133,8 @@ object KioskoMultiServiceAccountingEngine {
                     if (commission != 0L) return reject(KioskoMultiServiceRejection.INVALID_COMMISSION)
                     add(floatAccount(n), -amount)
                 }
-                KioskoMultiServiceOperationType.C2C_RECEIVED -> {
+                KioskoMultiServiceOperationType.C2C_RECEIVED,
+                KioskoMultiServiceOperationType.MERCHANT_PAYMENT_RECEIVED -> {
                     val n = network() ?: return reject(KioskoMultiServiceRejection.INVALID_NETWORK)
                     if (commission != 0L) return reject(KioskoMultiServiceRejection.INVALID_COMMISSION)
                     add(floatAccount(n), amount)
@@ -139,7 +144,8 @@ object KioskoMultiServiceAccountingEngine {
                         ?: return reject(KioskoMultiServiceRejection.INVALID_NETWORK)
                     val to = operation.toNetworkCode?.let(::normalizeCode)?.takeIf { it.matches(Regex("^[a-z0-9][a-z0-9_-]{1,63}$")) }
                         ?: return reject(KioskoMultiServiceRejection.INVALID_NETWORK)
-                    if (from == to || commission != 0L) return reject(KioskoMultiServiceRejection.INVALID_NETWORK)
+                    if (from == to) return reject(KioskoMultiServiceRejection.INVALID_NETWORK)
+                    if (commission != 0L) return reject(KioskoMultiServiceRejection.INVALID_COMMISSION)
                     add(floatAccount(from), -amount); add(floatAccount(to), amount)
                 }
                 KioskoMultiServiceOperationType.COMMISSION_SWEEP_TO_FLOAT -> {
@@ -151,8 +157,8 @@ object KioskoMultiServiceAccountingEngine {
                 KioskoMultiServiceOperationType.GOOD_DEAL_STOCK_PURCHASE -> {
                     val n = network() ?: return reject(KioskoMultiServiceRejection.INVALID_NETWORK)
                     val stock = if (operation.type == KioskoMultiServiceOperationType.CREDIT_STOCK_PURCHASE) creditStockAccount(n) else goodDealStockAccount(n)
-                    add(floatAccount(n), -amount); add(stock, amount)
                     if (commission != 0L) return reject(KioskoMultiServiceRejection.INVALID_COMMISSION)
+                    add(floatAccount(n), -amount); add(stock, amount)
                 }
                 KioskoMultiServiceOperationType.CREDIT_STOCK_SALE,
                 KioskoMultiServiceOperationType.GOOD_DEAL_STOCK_SALE,
@@ -171,23 +177,27 @@ object KioskoMultiServiceAccountingEngine {
                 }
                 KioskoMultiServiceOperationType.SIM_STOCK_PURCHASE -> {
                     val n = network() ?: return reject(KioskoMultiServiceRejection.INVALID_NETWORK)
-                    add(CASH_ACCOUNT, -amount); add(simStockCostAccount(n), amount)
                     if (commission != 0L) return reject(KioskoMultiServiceRejection.INVALID_COMMISSION)
+                    add(CASH_ACCOUNT, -amount); add(simStockCostAccount(n), amount)
                 }
                 KioskoMultiServiceOperationType.SERVICE_PAYMENT -> {
                     val svc = service() ?: return reject(KioskoMultiServiceRejection.INVALID_SERVICE)
+                    if (commission > amount) return reject(KioskoMultiServiceRejection.INVALID_COMMISSION)
                     add(serviceBalanceAccount(svc), -amount); add(CASH_ACCOUNT, amount); add(COMMISSION_ACCOUNT, commission)
                 }
                 KioskoMultiServiceOperationType.SERVICE_FLOAT_SUPPLY -> {
                     val svc = service() ?: return reject(KioskoMultiServiceRejection.INVALID_SERVICE)
+                    if (commission != 0L) return reject(KioskoMultiServiceRejection.INVALID_COMMISSION)
                     add(serviceBalanceAccount(svc), amount); add(CASH_ACCOUNT, -amount)
                 }
                 KioskoMultiServiceOperationType.SERVICE_FLOAT_DESTOCK -> {
                     val svc = service() ?: return reject(KioskoMultiServiceRejection.INVALID_SERVICE)
+                    if (commission != 0L) return reject(KioskoMultiServiceRejection.INVALID_COMMISSION)
                     add(serviceBalanceAccount(svc), -amount); add(CASH_ACCOUNT, amount)
                 }
                 KioskoMultiServiceOperationType.SERVICE_REVENUE -> {
                     val svc = service() ?: return reject(KioskoMultiServiceRejection.INVALID_SERVICE)
+                    if (commission > amount) return reject(KioskoMultiServiceRejection.INVALID_COMMISSION)
                     add(serviceBalanceAccount(svc), amount); add(COMMISSION_ACCOUNT, commission)
                 }
             }
