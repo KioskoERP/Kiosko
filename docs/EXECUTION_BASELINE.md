@@ -128,3 +128,7 @@ Le contrôle local par harnais Kotlin ciblé est **PASS**. Les tests JUnit/Gradl
 
 ### Position du canevas Kiosko — 5 novembre 2026
 La passation source `docs/PASSATION_KIOSKO_PROMPT_1.1.md` fixe **Prompt 1.2** comme étape suivante : soldes d'ouverture OM/cash/commission, idempotence et file de revue. L'utilisateur a confirmé la reprise le 5 novembre. Les exigences multi-services et IA local-first sont des extensions à incorporer pendant cette progression. Voir `docs/PASSATION_KIOSKO_PROMPT_1.2_2026-11-05.md`. Le chantier reste JAUNE.
+
+### Progression du Prompt 1.2 — premier correctif — 5 novembre 2026
+
+Le Prompt 1.2 est maintenant engagé. Le premier correctif traite les SMS candidats sans identifiant fournisseur : ils sont inclus dans la file d'activation et classés par rapport à la date de coupure avant tout contrôle de champs obligatoires. L'historique sans ID reste historique; le courant sans ID est en revue et hors comptabilité. Le consentement SMS dans l'interface précise qu'il n'autorise pas d'appel IA. Les tests Kotlin isolés de cette règle passent; le runtime Room/Android n'a pas encore été exécuté.
