@@ -92,7 +92,17 @@ object KioskoSmsServiceCatalog {
             val service = if (isAirtimeMessage(body)) KioskoSmsService.AIRTIME_CREDIT else KioskoSmsService.MTN_MOBILE_MONEY
             return KioskoSmsServiceMatch(service, "mtn_mobile_money", true, operationHint(body))
         }
+        val senderHint = normalize(senderAddress)
         val normalized = normalize(body)
+        if (senderHint.contains("eneo")) {
+            return KioskoSmsServiceMatch(KioskoSmsService.ENEO, "eneo", false, operationHint(body))
+        }
+        if (senderHint.contains("camwater")) {
+            return KioskoSmsServiceMatch(KioskoSmsService.CAMWATER, "camwater", false, operationHint(body))
+        }
+        if (senderHint.contains("canal")) {
+            return KioskoSmsServiceMatch(KioskoSmsService.CANAL_PLUS, "canal_plus", false, operationHint(body))
+        }
         val service = when {
             listOf("eneo", "electricite", "electricity", "recharge compteur").any(normalized::contains) -> KioskoSmsService.ENEO
             listOf("camwater", "cam water", "facture eau", "abonnement eau").any(normalized::contains) -> KioskoSmsService.CAMWATER
