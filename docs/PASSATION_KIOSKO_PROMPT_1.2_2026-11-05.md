@@ -49,3 +49,12 @@
 - Pas de Vercel, pas de publication APK, pas de release/production, pas de migration Supabase production et pas d'appel API payant sans autorisation spécifique.
 - Ne pas inscrire de clé fournisseur dans le dépôt.
 - Le statut demeure **JAUNE** jusqu'à l'intégration Room/runtime et aux preuves de tests complètes.
+
+## Addendum — première exécution du Prompt 1.2 — 5 novembre 2026
+
+- La requête Room `pendingActivationTransactions` n'exclut plus `transaction_id IS NULL`.
+- `KioskoSmsActivationPolicy` tranche avant la complétude du message : les événements pré-coupure deviennent historiques, y compris sans ID; les événements sans ID à partir de la coupure restent en revue.
+- Les événements sans ID ne reçoivent pas d'ID artificiel et restent hors synchronisation structurée.
+- L'interface de consentement distingue maintenant les candidats multi-services du paramétrage d'identité OrangeMoney et exclut explicitement l'envoi à une IA.
+- Le harnais Kotlin dédié à cette politique : **PASS**. Le test Room/Android complet reste à exécuter.
+- Révision de code de cette première tranche : `b19b5e45aa1f9834e1e8e61796865e729a0ced86`.
