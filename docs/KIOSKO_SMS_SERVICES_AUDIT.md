@@ -123,3 +123,7 @@ Révision contrôlée sur `main` : `f03b1b55bdcae222090653a923a473728911cdda`.
 - Les candidats IA de règles restent désactivés; pas d'activation automatique, pas d'interpréteur de règles partagées ni de synchronisation garantie pour les messages sans identifiant.
 
 **Statut : JAUNE.** Les familles ENEO, Camwater, Canal+, StarTimes, DStv, Express Union, Western Union, MoneyGram, vente de crédit/eRecharge/forfaits, assurances et paiements scolaires/administratifs existent au catalogue, mais ne sont pas toutes parseurs ni comptabilisables de bout en bout.
+
+### Routage local-first testé — 5 novembre 2026
+- Tests sources ajoutés pour vérifier qu'un gabarit OrangeMoney connu ne demande pas l'IA, qu'un format inconnu devient seulement un candidat `CallAi`, qu'une empreinte en cache rétablit le chemin local et qu'un message sans signal opérationnel est ignoré.
+- Ces tests couvrent la politique de routage, pas l'exécution d'une requête réseau. Le repository ne déclenche pas encore `KioskoSmsIntelligenceApiClient`; aucune lecture IA de tous les SMS n'a lieu.
