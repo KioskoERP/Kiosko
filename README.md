@@ -17,6 +17,7 @@ Famille de sept applications Android partageant un noyau commun et un backend Su
 - La clé de déduplication est normalisée et limitée à l'organisation, au point de vente et à l'opérateur ; une répétition technique du même envoi conserve son UUID de synchronisation.
 - Les règles métier de float OM, stock cash, commission et remontée commission sont consignées dans `docs/KIOSKO_ORANGE_MONEY_SMS_ACCOUNTING.md`.
 - Le flux Kiosko local est raccordé : parseur conservateur, identification numéro + nom, classification directionnelle, stockage Room chiffré, import historique, réception SMS, ledger OM/cash/commission, outbox idempotente, recherche client et partage de reçu PDF. Le périmètre de parsing reste limité au gabarit OrangeMoney fourni.
+- Garde-fou comptable ajouté : les transferts génériques n'alimentent jamais la commission ; le classificateur supprime la commission et le moteur rejette tout montant de commission positif sur un transfert. Tant qu'un annuaire fiable des points de vente n'est pas branché, ce traitement reste volontairement conservateur.
 
 ## Architecture et versions de référence
 
