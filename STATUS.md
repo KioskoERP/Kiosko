@@ -298,3 +298,9 @@ Révision de code contrôlée : `f03b1b55bdcae222090653a923a473728911cdda` (bran
 5. Exécuter les validations Android/JUnit, Deno et PostgreSQL dans un environnement de test autorisé.
 
 **Statut global : JAUNE, non vert.** La présence du catalogue n'est pas assimilée à une prise en charge de parsing ou de comptabilité effective.
+
+### Passation du canevas Kiosko — 5 novembre 2026
+- Le Prompt 1.1 est la tranche OrangeMoney précédente; sa fiche identifie **Prompt 1.2** comme la prochaine étape : cohérence des ouvertures OM/cash/commission, idempotence et file de revue. L'utilisateur a confirmé la poursuite.
+- Tests sources supplémentaires : gabarit OrangeMoney confirmé → chemin local; empreinte mise en cache → chemin local; format inconnu → candidat à l'IA seulement; SMS sans signal métier → ignoré.
+- Aucun appel fournisseur n'est réalisé; l'IA demeure désactivée du pipeline Android jusqu'au consentement explicite distinct et à la configuration des secrets côté backend.
+- Détail de la passation : `docs/PASSATION_KIOSKO_PROMPT_1.2_2026-11-05.md`.
