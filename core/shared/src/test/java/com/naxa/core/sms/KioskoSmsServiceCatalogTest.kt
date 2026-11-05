@@ -9,7 +9,7 @@ class KioskoSmsServiceCatalogTest {
     @Test fun exactConfirmedSenderNamesAreCaseSensitive() {
         assertEquals("orangemoney", KioskoSmsServiceCatalog.resolve("OrangeMoney", "transaction")?.providerCode)
         assertEquals("mtn_mobile_money", KioskoSmsServiceCatalog.resolve("MobileMoney", "transaction")?.providerCode)
-        assertFalse(KioskoSmsServiceCatalog.isServiceCandidate("mobilemoney", "transaction 1000 XAF"))
+        assertEquals(null, KioskoSmsServiceCatalog.resolve("mobilemoney", "transaction 1000 XAF"))
     }
 
     @Test fun utilityTvAndRemittanceServicesAreRecognizedByHints() {
