@@ -304,3 +304,15 @@ Révision de code contrôlée : `f03b1b55bdcae222090653a923a473728911cdda` (bran
 - Tests sources supplémentaires : gabarit OrangeMoney confirmé → chemin local; empreinte mise en cache → chemin local; format inconnu → candidat à l'IA seulement; SMS sans signal métier → ignoré.
 - Aucun appel fournisseur n'est réalisé; l'IA demeure désactivée du pipeline Android jusqu'au consentement explicite distinct et à la configuration des secrets côté backend.
 - Détail de la passation : `docs/PASSATION_KIOSKO_PROMPT_1.2_2026-11-05.md`.
+
+### Prompt 1.2 — contrôle initial de la file d'activation — 5 novembre 2026
+
+Révision de code contrôlée : `b19b5e45aa1f9834e1e8e61796865e729a0ced86`.
+
+- Défaut corrigé : `pendingActivationTransactions` excluait les transactions sans ID; elles ne pouvaient donc jamais être classées après l'import historique.
+- La file inclut désormais tous les événements `PENDING_ACTIVATION`. `KioskoSmsActivationPolicy` classe d'abord la date : antérieure à l'ouverture → `HISTORICAL`; à/au-delà de l'ouverture sans champs requis → `NEEDS_REVIEW`; champs complets → poursuite du classificateur local.
+- Aucun identifiant fournisseur n'est inventé. Les lignes sans ID restent hors ledger et hors synchronisation structurée tant que le contrat serveur n'accepte pas les événements sans transaction ID.
+- Le formulaire indique que les candidats multi-services sont détectés, que l'identité saisie est OrangeMoney, et que le consentement SMS n'autorise aucun transfert vers une IA.
+- Harnais Kotlin ciblé pour `KioskoSmsActivationPolicy` : **PASS**. JUnit/Gradle et Room sur Android restent non exécutés.
+
+**Prompt 1.2 reste en cours et JAUNE** : la cohérence complète des trois soldes, la vérification runtime de l'idempotence, la synchronisation des entrées de revue et le ledger multi-services Room ne sont pas encore validés.
