@@ -24,6 +24,7 @@ data class KioskoAuthSession(
     val outletCode: String,
     val outletName: String,
     val roleCode: String,
+    val smsImportSinceEpochMs: Long = 0L,
 )
 
 /**
@@ -51,6 +52,7 @@ class KioskoAuthSessionVault(context: Context) {
             put("outlet_code", session.outletCode)
             put("outlet_name", session.outletName)
             put("role_code", session.roleCode)
+            put("sms_import_since_epoch_ms", session.smsImportSinceEpochMs)
         }.toString().toByteArray(Charsets.UTF_8)
 
         try {
@@ -98,6 +100,7 @@ class KioskoAuthSessionVault(context: Context) {
                 outletCode = json.optString("outlet_code"),
                 outletName = json.optString("outlet_name"),
                 roleCode = json.optString("role_code"),
+                smsImportSinceEpochMs = json.optLong("sms_import_since_epoch_ms", 0L).coerceAtLeast(0L),
             )
         } catch (_: Exception) {
             null
