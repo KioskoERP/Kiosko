@@ -1,16 +1,20 @@
 package com.naxa.core.offline
 
 import java.security.MessageDigest
+import java.text.Normalizer
+import java.util.Locale
 
 /**
- * Stable local identity for one Android SMS event.
+ * Device-independent identity for one Android SMS event.
  *
- * The Android provider row ID lets the history importer and the live receiver converge on
- * the same event on one device. Device/org/outlet scope prevents local collisions across
- * independent installations or accounts. The source body contributes only to the digest and
- * is never returned, logged, or stored.
+ * The Android inbox row ID and hardware ID are local to one installation, so neither
+ * participates in this fingerprint. The sender, provider timestamp, organization/outlet
+ * scope and message content produce the same ID when the same SIM history is imported
+ * on another authorized device or after reinstall. The body contributes only to SHA-256;
+ * it is never returned, logged, persisted, or sent to the server.
  */
 object KioskoSmsEventIdentity {
+    @Suppress("UNUSED_PARAMETER")
     fun create(
         organizationId: String,
         outletId: String,
@@ -27,11 +31,12 @@ object KioskoSmsEventIdentity {
         require(timestampEpochMs > 0L)
         require(body.isNotBlank())
 
-        val material = if (!sourceMessageId.isNullOrBlank()) {
-            "$organizationId|$outletId|$deviceId|$sender|android-sms:$sourceMessageId|$body"
-        } else {
-            "$organizationId|$outletId|$deviceId|$sender|$timestampEpochMs|$body"
-        }
+        val normalizedSender = sender.trim().lowercase(Locale.ROOT)
+        val normalizedBody = Normalizer.normalize(
+            body.replace(Regex("\\s+"), " ").trim(),
+            Normalizer.Form.NFC,
+        )
+        val material = "$organizationId|$outletId|$normalizedSender|$timestampEpochMs|$normalizedBody"
         val bytes = MessageDigest.getInstance("SHA-256")
             .digest(material.toByteArray(Charsets.UTF_8))
             .copyOf(16)
