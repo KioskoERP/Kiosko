@@ -35,4 +35,16 @@ class KioskoSmsAiRoutingPolicyTest {
         val route = KioskoSmsAiRoutingPolicy.route(sender = "UnknownSender", body = "Bonjour, comment allez-vous ?")
         assertTrue(route is KioskoSmsAiRoute.Ignore)
     }
+
+    @Test fun secretBearingTransactionRequiresManualReviewAndCannotReachAiRoute() {
+        val body = "Votre paiement Orange Money. transaction en attente. Code PIN 1234."
+        val route = KioskoSmsAiRoutingPolicy.route(
+            sender = KioskoSmsServiceCatalog.ORANGE_MONEY_SENDER,
+            body = body,
+        )
+        assertTrue(route is KioskoSmsAiRoute.RequiresManualReview)
+        route as KioskoSmsAiRoute.RequiresManualReview
+        assertTrue(route.issueCode == "AI_BLOCKED_SENSITIVE_CONTENT")
+    }
+
 }
