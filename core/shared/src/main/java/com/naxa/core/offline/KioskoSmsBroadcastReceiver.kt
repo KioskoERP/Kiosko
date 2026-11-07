@@ -53,7 +53,7 @@ class KioskoSmsBroadcastReceiver : BroadcastReceiver() {
                 // Wait briefly for the platform SMS provider to persist the message, then
                 // reuse its row ID so a later history import does not flag the same SMS as fraud.
                 delay(500L)
-                val sourceMessageId = findInboxMessageId(
+                val inboxReference = findInboxMessageReference(
                     context = appContext,
                     sender = sender,
                     body = body,
@@ -64,8 +64,10 @@ class KioskoSmsBroadcastReceiver : BroadcastReceiver() {
                     session = session,
                     senderAddress = sender,
                     body = body,
-                    receivedAtEpochMs = messageTimestamp,
-                    sourceMessageId = sourceMessageId,
+                    // Historical import uses Telephony.Sms.DATE. Reuse that exact provider
+                    // timestamp so live reception and later import converge on one stable ID.
+                    receivedAtEpochMs = inboxReference?.receivedAtEpochMs ?: messageTimestamp,
+                    sourceMessageId = inboxReference?.rowId,
                 )
             } catch (failure: Exception) {
                 // Deliberately exclude sender payload/body, phone numbers, and tokens from logs.
@@ -76,12 +78,17 @@ class KioskoSmsBroadcastReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun findInboxMessageId(
+    private data class InboxMessageReference(
+        val rowId: String,
+        val receivedAtEpochMs: Long,
+    )
+
+    private fun findInboxMessageReference(
         context: Context,
         sender: String,
         body: String,
         eventTimestamp: Long,
-    ): String? {
+    ): InboxMessageReference? {
         val toleranceMs = 10 * 60 * 1000L
         val start = (eventTimestamp - toleranceMs).coerceAtLeast(0L).toString()
         val end = (eventTimestamp + toleranceMs).toString()
@@ -96,16 +103,20 @@ class KioskoSmsBroadcastReceiver : BroadcastReceiver() {
             )?.use { cursor ->
                 val idColumn = cursor.getColumnIndexOrThrow(Telephony.Sms._ID)
                 val dateColumn = cursor.getColumnIndexOrThrow(Telephony.Sms.DATE)
-                var nearestId: String? = null
+                var nearest: InboxMessageReference? = null
                 var nearestDistance = Long.MAX_VALUE
                 while (cursor.moveToNext()) {
-                    val distance = kotlin.math.abs(cursor.getLong(dateColumn) - eventTimestamp)
+                    val rowTimestamp = cursor.getLong(dateColumn)
+                    val distance = kotlin.math.abs(rowTimestamp - eventTimestamp)
                     if (distance < nearestDistance) {
                         nearestDistance = distance
-                        nearestId = cursor.getLong(idColumn).toString()
+                        nearest = InboxMessageReference(
+                            rowId = cursor.getLong(idColumn).toString(),
+                            receivedAtEpochMs = rowTimestamp,
+                        )
                     }
                 }
-                nearestId
+                nearest
             }
         }.getOrNull()
     }
