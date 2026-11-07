@@ -10,6 +10,11 @@ sealed interface KioskoSmsAiRoute {
         val fingerprint: String,
         val redactedMessage: String,
     ) : KioskoSmsAiRoute
+    data class RequiresManualReview(
+        val service: KioskoSmsServiceMatch,
+        val fingerprint: String,
+        val issueCode: String,
+    ) : KioskoSmsAiRoute
     data object Ignore : KioskoSmsAiRoute
 }
 
@@ -27,6 +32,9 @@ object KioskoSmsAiRoutingPolicy {
             ?: KioskoSmsServiceMatch(KioskoSmsService.UNKNOWN, "unknown", false, KioskoSmsOperationCode.UNKNOWN)
         val redacted = KioskoSmsMessageRedactor.redact(body, outletName, outletPhone)
         val fingerprint = KioskoSmsServiceCatalog.fingerprint(service.providerCode, redacted)
+        if (!KioskoSmsMessageRedactor.isSafeToTransmit(redacted)) {
+            return KioskoSmsAiRoute.RequiresManualReview(service, fingerprint, "AI_BLOCKED_SENSITIVE_CONTENT")
+        }
         return if (KioskoSmsServiceCatalog.isKnownLocalTemplate(service, body) || fingerprint in cachedRuleFingerprints) {
             KioskoSmsAiRoute.UseLocalRule(service, fingerprint)
         } else {
@@ -37,6 +45,7 @@ object KioskoSmsAiRoutingPolicy {
 
 /** PII minimization before a potential remote-model call. Never treat redaction as proof of consent. */
 object KioskoSmsMessageRedactor {
+    private val secretContent = Regex("(?i)\\b(?:otp|pin|code secret|mot de passe|one[- ]time password|verification code|code de verification|code de validation)\\b")
     private val longNumber = Regex("(?<![A-Za-z0-9])[+]?[0-9][0-9 .()-]{7,}[0-9](?![A-Za-z0-9])")
     private val isoDate = Regex("\\b[0-9]{4}-[0-9]{2}-[0-9]{2}(?:\\s+[0-9]{2}:[0-9]{2}:[0-9]{2})?\\b")
     private val capitalizedEntity = Regex("\\b[A-ZÀ-Ý][a-zà-ÿ]{2,}(?:\\s+[A-ZÀ-Ý][a-zà-ÿ]{2,}){1,6}\\b")
@@ -48,6 +57,7 @@ object KioskoSmsMessageRedactor {
 
     fun redact(body: String, outletName: String? = null, outletPhone: String? = null): String {
         var value = body.take(4_000)
+        value = secretContent.replace(value, "[SECRET_DATA]")
         value = emailAddress.replace(value, "[EMAIL]")
         value = isoDate.replace(value, "[DATE]")
         if (!outletPhone.isNullOrBlank()) value = value.replace(outletPhone, "[OUTLET_PHONE]", ignoreCase = true)
@@ -68,7 +78,8 @@ object KioskoSmsMessageRedactor {
     fun isSafeToTransmit(redactedMessage: String): Boolean =
         redactedMessage.length in 1..4_000 &&
             !Regex("(?<![0-9])[0-9]{8,}(?![0-9])").containsMatchIn(redactedMessage) &&
-            !Regex("(?i)\\b(?:otp|pin|code secret|mot de passe)\\b").containsMatchIn(redactedMessage) &&
+            !redactedMessage.contains("[SECRET_DATA]") &&
+            !secretContent.containsMatchIn(redactedMessage) &&
             !transactionReference.containsMatchIn(redactedMessage) &&
             !genericReference.containsMatchIn(redactedMessage) &&
             !emailAddress.containsMatchIn(redactedMessage)
