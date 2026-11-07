@@ -603,6 +603,62 @@ class KioskoSmsAccountingRepository(
                             ),
                         )
                     }
+
+                    "sms_event_review" -> {
+                        val receivedAt = payload.optLong("received_at_epoch_ms").takeIf { it > 0L }
+                            ?: Instant.parse(serverCreatedAt).toEpochMilli()
+                        val providerCode = payload.optString("provider_code").ifBlank { "unknown" }
+                        val review = KioskoSmsTransactionEntity(
+                            id = documentId,
+                            organizationId = session.organizationId,
+                            outletId = session.outletId,
+                            providerCode = providerCode,
+                            senderAddress = when (providerCode) {
+                                "orange_money" -> KioskoOrangeMoneySmsParser.OFFICIAL_SENDER
+                                "mtn_mobile_money" -> "MobileMoney"
+                                else -> providerCode
+                            },
+                            transactionId = null,
+                            transactionAtEpochMs = payload.optLong("transaction_at_epoch_ms", receivedAt),
+                            receivedAtEpochMs = receivedAt,
+                            operationLabel = payload.optNullableString("operation_label"),
+                            sourceStatus = payload.optNullableString("source_status"),
+                            recordStatus = payload.optString("record_status").ifBlank { STATUS_NEEDS_REVIEW },
+                            issueCode = payload.optNullableString("issue_code"),
+                            identityOutcome = payload.optNullableString("identity_outcome"),
+                            accountingKind = payload.optNullableString("accounting_kind"),
+                            emitterPhone = payload.optNullableString("emitter_phone"),
+                            emitterName = payload.optNullableString("emitter_name"),
+                            beneficiaryPhone = payload.optNullableString("beneficiary_phone"),
+                            beneficiaryName = payload.optNullableString("beneficiary_name"),
+                            amountXaf = payload.optNullableLong("amount_xaf"),
+                            clientFeeXaf = payload.optNullableLong("client_fee_xaf"),
+                            commissionXaf = payload.optNullableLong("commission_xaf"),
+                            isDuplicate = payload.optBoolean("is_duplicate"),
+                            isImported = payload.optBoolean("is_imported"),
+                            isHistorical = payload.optBoolean("is_historical"),
+                            countForBalances = false,
+                            parserVersion = payload.optInt("parser_version", 1),
+                            createdAtEpochMs = receivedAt,
+                            syncEnqueued = true,
+                            balanceAfterXaf = payload.optNullableString("balance_after_xaf"),
+                        )
+                        dao.insertSmsTransaction(review)
+                        database.localRecordsDao().putKiosko(
+                            KioskoRecordEntity(
+                                id = documentId,
+                                organizationId = session.organizationId,
+                                outletId = session.outletId,
+                                entityType = entityType,
+                                payloadJson = payload.toString(),
+                                serverVersion = serverVersion,
+                                serverCreatedAt = serverCreatedAt,
+                                updatedAt = updatedAt,
+                                immutableSource = true,
+                            ),
+                        )
+                        restored++
+                    }
                 }
             }
         }
