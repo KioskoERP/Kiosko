@@ -344,6 +344,7 @@ object KioskoOfflineDatabaseFactory {
                 KioskoOfflineDatabase.MIGRATION_5_6,
                 KioskoOfflineDatabase.MIGRATION_6_7,
                 KioskoOfflineDatabase.MIGRATION_7_8,
+                KioskoOfflineDatabase.MIGRATION_8_9,
             )
             .build()
             .also { database ->
