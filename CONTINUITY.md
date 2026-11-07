@@ -337,3 +337,14 @@ Prompt 1.3 — compléter le moteur de soldes multi-réseaux et stocks (floats p
 - Test Python de contrat ajouté : `local-schema/tests/test_kiosko_prompt12_accounting_review.py`.
 
 **Limites pour clôturer Prompt 1.2 :** la suite JUnit/Gradle et la compilation Android ne sont pas exécutées (pas de `gradlew`, pas de Gradle disponible); tests Python/Deno/PostgreSQL et recette appareil non exécutés. Le moteur multi-services n'est pas branché au repository Room; les SMS sans ID restent locaux et non synchronisés. Statut JAUNE.
+
+### Correctif critique MTN AXX — 7 novembre 2026
+
+- HEAD contrôlé : `e8bdca7759adbf08852536b71dcaa1886e6710f3`.
+- Le finaliseur de messages différencie maintenant `mtn_mobile_money` avant d'exécuter `parsedFrom()` OrangeMoney. Cela évite de passer `MERCHANT_PAYMENT` dans un enum OrangeMoney limité à Dépôt/Retrait/Transfert.
+- `KioskoMtnFinalizationPolicy` maintient le paiement marchand confirmé en revue tant que le float MTN n'est pas raccordé; l'identité inconnue/ambiguë est aussi en revue; les statuts non confirmés restent FAILED/PENDING/CANCELLED et ne créent pas d'écriture.
+- Tests JUnit ajoutés dans `KioskoMtnFinalizationPolicyTest`; le contrat statique `test_kiosko_prompt12_accounting_review.py` vérifie la branche MTN.
+- Harnais Kotlin/JVM ciblé : **15 assertions PASS**; vérification des sources du dépôt : **12/12 PASS**.
+- Cette correction sécurise la file et l'activation, mais le crédit du float MTN n'est pas encore comptabilisé dans Room. Le moteur multi-services existe mais reste non intégré à ce repository.
+
+**Prompt 1.2 demeure JAUNE** tant que JUnit/Gradle, build Android/Room, tests de base jetable et recette appareil ne sont pas exécutés.
