@@ -87,6 +87,22 @@ interface KioskoAccountingDao {
     @Query(
         """SELECT * FROM kiosko_sms_transactions
            WHERE organization_id=:organizationId AND outlet_id=:outletId
+             AND record_status IN (
+               'PENDING_ACTIVATION','PENDING_CLASSIFICATION','NEEDS_REVIEW',
+               'FAILED','CANCELLED','PENDING','DUPLICATE_FRAUD'
+             )
+           ORDER BY transaction_at_epoch_ms DESC, received_at_epoch_ms DESC, id DESC
+           LIMIT :limit""",
+    )
+    fun reviewQueue(
+        organizationId: String,
+        outletId: String,
+        limit: Int = 100,
+    ): List<KioskoSmsTransactionEntity>
+
+    @Query(
+        """SELECT * FROM kiosko_sms_transactions
+           WHERE organization_id=:organizationId AND outlet_id=:outletId
              AND (
                REPLACE(REPLACE(REPLACE(COALESCE(emitter_phone, ''), '+', ''), ' ', ''), '-', '') LIKE '%' || :phone
                OR REPLACE(REPLACE(REPLACE(COALESCE(beneficiary_phone, ''), '+', ''), ' ', ''), '-', '') LIKE '%' || :phone
