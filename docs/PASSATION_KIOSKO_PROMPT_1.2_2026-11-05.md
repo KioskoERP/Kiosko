@@ -58,3 +58,21 @@
 - L'interface de consentement distingue maintenant les candidats multi-services du paramétrage d'identité OrangeMoney et exclut explicitement l'envoi à une IA.
 - Le harnais Kotlin dédié à cette politique : **PASS**. Le test Room/Android complet reste à exécuter.
 - Révision de code de cette première tranche : `b19b5e45aa1f9834e1e8e61796865e729a0ced86`.
+
+## Addendum — deuxième tranche Prompt 1.2 — 7 novembre 2026
+
+- Les événements sans ID fournisseur restent dans la file d'activation; la coupure temporelle est évaluée avant la complétude des champs. Les dates invalides sont en revue.
+- La file des opérations non comptabilisées est visible dans l'interface et peut être actualisée même lorsqu'elle est vide.
+- Le moteur OM refuse les commissions supérieures au montant; les trois soldes restent inchangés en cas de rejet.
+- Les SMS comportant OTP/PIN/code secret sont marqués `[SECRET_DATA]` et passent en revue manuelle, hors route IA.
+- Contrat de régression ajouté : `local-schema/tests/test_kiosko_prompt12_accounting_review.py`.
+- Harnais Kotlin/JVM ciblé : **12 assertions PASS**; contrôle source GitHub : **11 invariants PASS**.
+- Révision contrôlée : `6f5b3d5220a21614173f8b50bfa6710ef7840a1d`.
+
+### Conditions de clôture qui restent non remplies
+- JUnit/Gradle et build Android/Room non exécutés; le dépôt n'a pas de `gradlew` et Gradle n'est pas disponible dans l'environnement.
+- Test Python de contrat, Deno, PostgreSQL temporaire et appareil Android non exécutés.
+- Ledger multi-services encore non raccordé à Room; pas d'appel Gemini/Groq/OpenRouter ni consentement IA distinct.
+- Aucun déploiement, migration Supabase distante, APK ou CI déclenché.
+
+**Prompt 1.2 demeure en cours — JAUNE.**
