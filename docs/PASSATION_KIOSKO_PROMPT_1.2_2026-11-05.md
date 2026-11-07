@@ -76,3 +76,15 @@
 - Aucun déploiement, migration Supabase distante, APK ou CI déclenché.
 
 **Prompt 1.2 demeure en cours — JAUNE.**
+
+## Addendum — garde-fou finalisation MTN AXX — 7 novembre 2026
+
+- Défaut découvert à l'audit : `finalizePendingTransaction` appelait le modèle OrangeMoney pour un SMS MTN AXX dont l'opération vaut `MERCHANT_PAYMENT`, ce qui pouvait lever une exception.
+- Le dispatch MTN est maintenant distinct et précède `parsedFrom()`; le paiement marchand confirmé et correctement identifié reste en revue avec `MTN_FLOAT_LEDGER_NOT_YET_IMPLEMENTED`. Il ne touche pas au ledger tant que l'ouverture du float MTN n'existe pas.
+- Les statuts non confirmés sont conservés; l'identité ambigüe/non reconnue reste en revue.
+- Tests `KioskoMtnFinalizationPolicyTest` ajoutés et contrat Python mis à jour.
+- Harnais Kotlin/JVM ciblé : **15 assertions PASS**; vérification source : **12/12 PASS**.
+- Révision contrôlée : `e8bdca7759adbf08852536b71dcaa1886e6710f3`.
+
+### Prochain travail technique
+Raccorder le moteur multi-services au repository/Room avec comptes d'ouverture distincts (`FLOAT_MTN_MOBILE_MONEY`, Orange Money, comptes de services) et tests Room. Ne pas faire passer AXX dans le moteur OM. Le statut reste JAUNE.
