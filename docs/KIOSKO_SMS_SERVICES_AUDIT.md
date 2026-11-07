@@ -145,3 +145,12 @@ Révision contrôlée sur `main` : `f03b1b55bdcae222090653a923a473728911cdda`.
 - Contrat source ajouté dans `local-schema/tests/test_kiosko_prompt12_accounting_review.py`. Harnais Kotlin/JVM ciblé : 12 assertions PASS; contrôle source GitHub : 11 assertions PASS.
 
 Le statut reste **JAUNE** : pas d'exécution JUnit/Gradle, build Android/Room, Deno, PostgreSQL ou appareil; ledger multi-services non intégré à Room et aucun fournisseur IA effectivement appelé.
+
+## Correctif de sécurité d'activation MTN AXX — 7 novembre 2026
+
+- Le finaliseur initial réutilisait `parsedFrom()` OrangeMoney pour toute transaction avec des champs structurés. Sur un SMS MTN AXX `MERCHANT_PAYMENT`, cela pouvait lever une exception car l'enum OrangeMoney ne contient que Dépôt, Retrait et Transfert.
+- Le repository effectue maintenant un dispatch fournisseur : `mtn_mobile_money` appelle `finalizeMtnPendingTransaction` avant toute conversion OrangeMoney.
+- Les paiements AXX confirmés dont l'identité correspond au point de vente restent en revue (`MTN_FLOAT_LEDGER_NOT_YET_IMPLEMENTED`) jusqu'à la mise en place du compte float MTN et de ses soldes d'ouverture. L'identité non concordante reste en revue; les statuts FAILED/PENDING/CANCELLED sont conservés hors ledger.
+- Le test `KioskoMtnFinalizationPolicyTest` et le contrat Python couvrent la règle. Harnais Kotlin/JVM ciblé : 15 assertions PASS; audit des sources GitHub : 12 assertions PASS.
+
+Ce correctif évite un crash et tout mauvais classement comptable; il **n'active pas encore** les écritures MTN.
