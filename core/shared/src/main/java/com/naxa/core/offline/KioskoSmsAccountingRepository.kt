@@ -383,6 +383,11 @@ class KioskoSmsAccountingRepository(
         return dao.recentTransactions(session.organizationId, session.outletId, limit.coerceIn(1, 500))
     }
 
+    suspend fun reviewQueue(session: KioskoAuthSession, limit: Int = 100): List<KioskoSmsTransactionEntity> {
+        requireKioskoSession(session)
+        return dao.reviewQueue(session.organizationId, session.outletId, limit.coerceIn(1, 200))
+    }
+
     suspend fun searchByClientPhone(
         session: KioskoAuthSession,
         phone: String,
