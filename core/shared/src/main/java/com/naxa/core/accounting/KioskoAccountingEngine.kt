@@ -115,7 +115,9 @@ object KioskoAccountingEngine {
         if (operation.amountXaf <= 0L) {
             return reject(KioskoPostingRejection.INVALID_AMOUNT)
         }
-        if (operation.commissionXaf != null && operation.commissionXaf < 0L) {
+        if (operation.commissionXaf != null &&
+            (operation.commissionXaf < 0L || operation.commissionXaf > operation.amountXaf)
+        ) {
             return reject(KioskoPostingRejection.INVALID_COMMISSION)
         }
         if (
