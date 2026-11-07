@@ -63,7 +63,7 @@
     <string name="local_unlock_pin_hint">Choose a four-digit code. It stays only on this device.</string>
     <string name="local_unlock_use_pin">Use PIN</string>
     <string name="device_new_title">New device connected</string>
-    <string name="device.new.registered.body">A new device has signed in to your Kiosko outlet.</string>
+    <string name="device_new_registered_body">A new device has signed in to your Kiosko outlet.</string>
     <string name="device_oldest_closed_body">The two-device limit was reached. The oldest device was signed out.</string>
     <string name="password_min_length">The password must contain at least six characters.</string>
     <string name="payment_acknowledgement_action">I have paid</string>
