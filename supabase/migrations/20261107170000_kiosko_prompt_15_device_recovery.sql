@@ -47,8 +47,8 @@ BEGIN
     ur.user_id,
     NEW.app,
     'device.new.registered.' || md5(NEW.device_id) || '.' || NEW.id::text,
-    'device.new.title',
-    'device.new.registered.body',
+    'device_new_title',
+    'device_new_registered_body',
     jsonb_build_object(
       'outlet_id', NEW.outlet_id,
       'new_device_id', md5(NEW.device_id)
