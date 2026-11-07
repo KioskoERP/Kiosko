@@ -78,14 +78,14 @@ class KioskoPrompt15DeviceRecoveryTests(unittest.TestCase):
     def test_owner_is_notified_for_each_new_device_and_replacement_is_not_duplicated(self):
         migration = read("supabase/migrations/20261107170000_kiosko_prompt_15_device_recovery.sql")
         self.assertIn("kiosko_new_device_owner_notice", migration)
-        self.assertIn("device.new.registered.body", migration)
+        self.assertIn("device_new_registered_body", migration)
         self.assertIn("'owner','mother_account','org_admin'", migration)
         self.assertIn("DEVICE_LIMIT_OLDEST_REVOKED", migration)
         self.assertIn("d.revoked_at=NEW.created_at", migration)
         french = read("core/shared/src/main/res/values/strings.xml")
         english = read("core/shared/src/main/res/values-en/strings.xml")
-        self.assertIn('name="device.new.registered.body"', french)
-        self.assertIn('name="device.new.registered.body"', english)
+        self.assertIn('name="device_new_registered_body"', french)
+        self.assertIn('name="device_new_registered_body"', english)
 
     def test_import_missing_sms_action_is_visible_in_kiosko_setup(self):
         screen = read("core/shared/src/main/java/com/naxa/core/sms/KioskoSmsAccountingSetupSection.kt")
