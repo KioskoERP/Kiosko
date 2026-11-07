@@ -18,6 +18,7 @@ data class KioskoSmsOutletSettingsEntity(
     @ColumnInfo(name = "updated_at_epoch_ms") val updatedAtEpochMs: Long,
     @ColumnInfo(name = "history_import_completed_at_epoch_ms") val historyImportCompletedAtEpochMs: Long? = null,
     @ColumnInfo(name = "history_imported_through_epoch_ms") val historyImportedThroughEpochMs: Long? = null,
+    @ColumnInfo(name = "server_recovery_cursor") val serverRecoveryCursor: String? = null,
 )
 
 @Entity(
