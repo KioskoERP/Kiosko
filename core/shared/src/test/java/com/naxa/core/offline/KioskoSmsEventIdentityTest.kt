@@ -29,8 +29,13 @@ class KioskoSmsEventIdentityTest {
     }
 
     @Test
-    fun sameAndroidRowOnDifferentDevicesHasDistinctLocalEventIds() {
-        assertNotEquals(create(deviceId = "device-1"), create(deviceId = "device-2"))
+    fun sameMessageOnDifferentDevicesHasSameStableEventId() {
+        assertEquals(create(deviceId = "device-1"), create(deviceId = "device-2"))
+    }
+
+    @Test
+    fun differentAndroidInboxRowIdsDoNotChangeCrossDeviceIdentity() {
+        assertEquals(create(sourceMessageId = "145"), create(deviceId = "device-2", sourceMessageId = "991"))
     }
 
     @Test
