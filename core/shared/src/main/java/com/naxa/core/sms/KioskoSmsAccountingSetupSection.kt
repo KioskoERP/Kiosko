@@ -418,12 +418,16 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
                 }
             }
 
+            Text("File de revue — opérations non comptabilisées", style = MaterialTheme.typography.titleSmall)
+            Text(
+                if (reviewQueue.isEmpty()) {
+                    "Aucune opération en attente de vérification."
+                } else {
+                    "${reviewQueue.size} élément(s) dans les 100 derniers éléments à vérifier. Aucun de ces éléments ne modifie les soldes tant qu'il n'est pas confirmé et classifié."
+                },
+                style = MaterialTheme.typography.bodySmall,
+            )
             if (reviewQueue.isNotEmpty()) {
-                Text("File de revue — opérations non comptabilisées", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    "${reviewQueue.size} élément(s) dans les 100 derniers éléments à vérifier. Aucun de ces éléments ne modifie les soldes tant qu'il n'est pas confirmé et classifié.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
                 val reviewDateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.FRANCE)
                     .withZone(ZoneId.of("Africa/Douala"))
                 reviewQueue.forEach { transaction ->
@@ -460,26 +464,26 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
                         }
                     }
                 }
-                Button(
-                    onClick = {
-                        scope.launch {
-                            busy = true
-                            runCatching {
-                                reviewQueue = withContext(Dispatchers.IO) {
-                                    repository?.reviewQueue(session).orEmpty()
-                                }
-                                status = "File de revue actualisée."
-                            }.onFailure {
-                                status = it.message ?: "Impossible d'actualiser la file de revue."
+            }
+            Button(
+                onClick = {
+                    scope.launch {
+                        busy = true
+                        runCatching {
+                            reviewQueue = withContext(Dispatchers.IO) {
+                                repository?.reviewQueue(session).orEmpty()
                             }
-                            busy = false
+                            status = "File de revue actualisée."
+                        }.onFailure {
+                            status = it.message ?: "Impossible d'actualiser la file de revue."
                         }
-                    },
-                    enabled = !busy && repository != null,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("Actualiser la file de revue")
-                }
+                        busy = false
+                    }
+                },
+                enabled = !busy && repository != null,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Actualiser la file de revue")
             }
 
             if (busy) {
