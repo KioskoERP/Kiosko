@@ -68,7 +68,7 @@ class KioskoPrompt15DeviceRecoveryTests(unittest.TestCase):
         self.assertIn("last_sms_sync_at timestamptz", migration)
         self.assertIn("AFTER INSERT ON public.sync_receipts", migration)
         self.assertIn("NEW.outcome NOT IN ('accepted','conflict')", migration)
-        self.assertIn("NEW.payload", migration)  # payload is fetched from the persisted server document below
+        self.assertIn("v_received_at_epoch_ms", migration)
         self.assertIn("public.sync_documents_kiosko", migration)
         self.assertIn("kiosko_sms_import_watermark", migration)
         self.assertIn("private.current_user_record_id()", migration)
