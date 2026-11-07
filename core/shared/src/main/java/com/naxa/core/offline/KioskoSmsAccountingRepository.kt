@@ -416,6 +416,22 @@ class KioskoSmsAccountingRepository(
         return balancesFor(opening)
     }
 
+    suspend fun serverRecoveryCursor(session: KioskoAuthSession): String? {
+        requireKioskoSession(session)
+        return dao.getOutletSettings(session.organizationId, session.outletId)?.serverRecoveryCursor
+    }
+
+    suspend fun saveServerRecoveryCursor(session: KioskoAuthSession, cursor: String?) {
+        requireKioskoSession(session)
+        val settings = dao.getOutletSettings(session.organizationId, session.outletId) ?: return
+        dao.updateOutletSettings(
+            settings.copy(
+                serverRecoveryCursor = cursor,
+                updatedAtEpochMs = System.currentTimeMillis(),
+            ),
+        )
+    }
+
     /**
      * Merge authoritative Kiosko records synchronized by another registered device.
      * Source transactions and opening rows remain immutable; existing local rows always win
