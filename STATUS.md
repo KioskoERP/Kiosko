@@ -316,3 +316,29 @@ Révision de code contrôlée : `b19b5e45aa1f9834e1e8e61796865e729a0ced86`.
 - Harnais Kotlin ciblé pour `KioskoSmsActivationPolicy` : **PASS**. JUnit/Gradle et Room sur Android restent non exécutés.
 
 **Prompt 1.2 reste en cours et JAUNE** : la cohérence complète des trois soldes, la vérification runtime de l'idempotence, la synchronisation des entrées de revue et le ledger multi-services Room ne sont pas encore validés.
+
+## Avancement Prompt 1.2 — soldes, idempotence et revue — 7 novembre 2026
+
+Révision de code vérifiée : `6f5b3d5220a21614173f8b50bfa6710ef7840a1d`.
+
+### Corrections appliquées
+- Les événements `PENDING_ACTIVATION` sans `transaction_id` sont inclus dans la file d'activation. `KioskoSmsActivationPolicy` applique la coupure avant la complétude du SMS : événement antérieur → `HISTORICAL`; événement courant incomplet/sans ID → `NEEDS_REVIEW`; horodatage invalide → `NEEDS_REVIEW`.
+- Le ledger OM refuse une commission négative ou supérieure au montant de la transaction; les rejets conservent les trois soldes inchangés. Les frais client restent absents de l'API comptable.
+- La file Room `reviewQueue` couvre `PENDING_ACTIVATION`, `PENDING_CLASSIFICATION`, `NEEDS_REVIEW`, `FAILED`, `CANCELLED`, `PENDING` et `DUPLICATE_FRAUD`. Le repository expose la file et l'écran l'affiche avec actualisation même si elle est vide.
+- Les événements sans ID ne reçoivent aucun faux identifiant fournisseur et restent hors synchronisation structurée tant que le contrat serveur ne les accepte pas.
+- Le redactor conserve un marqueur `[SECRET_DATA]`; la politique renvoie `RequiresManualReview` pour OTP/PIN/code secret et le repository classe ce cas hors route IA. Le consentement SMS n'autorise pas l'envoi à un fournisseur.
+- Le code d'intake générique ne nomme plus les SMS inconnus comme « non OrangeMoney »; le résultat est maintenant `IGNORED_NON_SERVICE`.
+
+### Preuves de validation disponibles
+- Harnais Kotlin/JVM ciblé (comptabilité, activation, redaction) : **12/12 assertions PASS**. Ce harnais ne remplace pas les tests JUnit/Gradle du dépôt.
+- Contrôle de cohérence des sources sur GitHub : **11/11 invariants PASS** (query d'activation sans filtre d'ID, ordre de coupure, validation des trois soldes, commission plafonnée, revue visible, consentement non-IA, blocage secret).
+- Test de contrat ajouté : `local-schema/tests/test_kiosko_prompt12_accounting_review.py`. Il n'a pas été exécuté via `unittest discover` dans cette session.
+
+### Restant avant le vert
+1. Exécuter JUnit/Gradle, Room/KAPT et compilation Android. Le dépôt ne contient pas `gradlew` et aucun Gradle système n'est disponible dans l'environnement.
+2. Exécuter le test Python de contrat, les tests Deno et les contrats PostgreSQL sur une base jetable autorisée.
+3. Tester sur appareil : import historique, activation, événements sans ID, doublons, file de revue et non-régression SMS.
+4. Brancher le ledger multi-services à Room et aux soldes d'ouverture par réseau/service; aujourd'hui le moteur multi-services reste pur Kotlin non appelé par le repository.
+5. Connecter réellement le fournisseur IA seulement après consentement IA distinct, opt-in fournisseur et validation complète de la minimisation; aucun appel distant n'a été effectué.
+
+**Statut global : JAUNE, non vert.** Aucun CI, build APK, déploiement, migration Supabase distante, accès production ou appel fournisseur n'a été déclenché.
