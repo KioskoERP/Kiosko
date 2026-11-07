@@ -38,6 +38,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 
+private fun JSONObject.optNullableString(name: String): String? =
+    if (!has(name) || isNull(name)) null else optString(name).takeIf { it.isNotBlank() && it != "null" }
+
+private fun JSONObject.optNullableLong(name: String): Long? =
+    if (!has(name) || isNull(name)) null else optLong(name)
+
 data class KioskoCapturedSms(
     val senderAddress: String,
     val body: String,
@@ -408,6 +414,175 @@ class KioskoSmsAccountingRepository(
         } ?: return null
         if (shouldScheduleSync) SyncScheduler.schedule(appContext)
         return balancesFor(opening)
+    }
+
+    /**
+     * Merge authoritative Kiosko records synchronized by another registered device.
+     * Source transactions and opening rows remain immutable; existing local rows always win
+     * unless absent, and server versions are retained in the shared offline-record index.
+     */
+    suspend fun restoreSynchronizedDocuments(
+        session: KioskoAuthSession,
+        documents: List<JSONObject>,
+    ): Int {
+        requireKioskoSession(session)
+        var restored = 0
+        database.withTransaction {
+            documents.forEach { document ->
+                val documentId = document.optString("id").takeIf { it.isNotBlank() } ?: return@forEach
+                val entityType = document.optString("entity_type")
+                val payload = document.optJSONObject("payload") ?: return@forEach
+                val serverVersion = document.optLong("server_version", 1L).coerceAtLeast(1L)
+                val serverCreatedAt = document.optString("server_created_at")
+                    .takeIf { it.isNotBlank() && it != "null" }
+                    ?: Instant.now().toString()
+                val updatedAt = serverCreatedAt
+
+                when (entityType) {
+                    "accounting_opening" -> {
+                        val opening = KioskoAccountingOpeningEntity(
+                            organizationId = session.organizationId,
+                            outletId = session.outletId,
+                            accountingStartedAtEpochMs = payload.optLong("accounting_started_at_epoch_ms"),
+                            openingOmXaf = payload.optLong("opening_om_xaf"),
+                            openingCashXaf = payload.optLong("opening_cash_xaf"),
+                            openingCommissionXaf = payload.optLong("opening_commission_xaf"),
+                            createdByUserId = payload.optString("created_by_user_id"),
+                            createdAtEpochMs = payload.optLong("created_at_epoch_ms"),
+                        )
+                        require(opening.accountingStartedAtEpochMs > 0L && opening.createdByUserId.isNotBlank()) {
+                            "Server accounting opening is malformed"
+                        }
+                        val existingOpening = dao.getOpening(session.organizationId, session.outletId)
+                        if (existingOpening == null) {
+                            dao.createOpening(opening)
+                        } else {
+                            require(
+                                existingOpening.accountingStartedAtEpochMs == opening.accountingStartedAtEpochMs &&
+                                    existingOpening.openingOmXaf == opening.openingOmXaf &&
+                                    existingOpening.openingCashXaf == opening.openingCashXaf &&
+                                    existingOpening.openingCommissionXaf == opening.openingCommissionXaf
+                            ) { "Local and server accounting openings differ; manual reconciliation is required" }
+                        }
+
+                        val commercialPhone = payload.optString("commercial_phone").takeIf { it.isNotBlank() && it != "null" }
+                        val commercialName = payload.optString("commercial_account_name").takeIf { it.isNotBlank() && it != "null" }
+                        if (dao.getOutletSettings(session.organizationId, session.outletId) == null &&
+                            commercialPhone != null && commercialName != null
+                        ) {
+                            dao.saveOutletSettings(
+                                KioskoSmsOutletSettingsEntity(
+                                    organizationId = session.organizationId,
+                                    outletId = session.outletId,
+                                    commercialPhone = commercialPhone,
+                                    commercialAccountName = commercialName,
+                                    // Each physical device must receive fresh, explicit SMS consent.
+                                    smsConsentAtEpochMs = 0L,
+                                    updatedAtEpochMs = System.currentTimeMillis(),
+                                    historyImportCompletedAtEpochMs = null,
+                                    historyImportedThroughEpochMs = session.smsImportSinceEpochMs.takeIf { it > 0L },
+                                ),
+                            )
+                        }
+                        database.localRecordsDao().putKiosko(
+                            KioskoRecordEntity(
+                                id = documentId,
+                                organizationId = session.organizationId,
+                                outletId = session.outletId,
+                                entityType = entityType,
+                                payloadJson = payload.toString(),
+                                serverVersion = serverVersion,
+                                serverCreatedAt = serverCreatedAt,
+                                updatedAt = updatedAt,
+                                immutableSource = true,
+                            ),
+                        )
+                        restored++
+                    }
+
+                    "sms_transaction" -> {
+                        val transactionId = payload.optString("transaction_id").takeIf { it.isNotBlank() && it != "null" }
+                            ?: return@forEach
+                        val receivedAt = payload.optLong("received_at_epoch_ms").takeIf { it > 0L }
+                            ?: Instant.parse(serverCreatedAt).toEpochMilli()
+                        val providerCode = payload.optString("provider_code").ifBlank { "unknown" }
+                        val transaction = KioskoSmsTransactionEntity(
+                            id = documentId,
+                            organizationId = session.organizationId,
+                            outletId = session.outletId,
+                            providerCode = providerCode,
+                            senderAddress = when (providerCode) {
+                                "orange_money" -> KioskoOrangeMoneySmsParser.OFFICIAL_SENDER
+                                "mtn_mobile_money" -> "MobileMoney"
+                                else -> providerCode
+                            },
+                            transactionId = transactionId,
+                            transactionAtEpochMs = payload.optLong("transaction_at_epoch_ms", receivedAt),
+                            receivedAtEpochMs = receivedAt,
+                            operationLabel = payload.optNullableString("operation_label"),
+                            sourceStatus = payload.optNullableString("source_status"),
+                            recordStatus = payload.optString("record_status").ifBlank { STATUS_NEEDS_REVIEW },
+                            issueCode = payload.optNullableString("issue_code"),
+                            identityOutcome = payload.optNullableString("identity_outcome"),
+                            accountingKind = payload.optNullableString("accounting_kind"),
+                            emitterPhone = payload.optNullableString("emitter_phone"),
+                            emitterName = payload.optNullableString("emitter_name"),
+                            beneficiaryPhone = payload.optNullableString("beneficiary_phone"),
+                            beneficiaryName = payload.optNullableString("beneficiary_name"),
+                            amountXaf = payload.optNullableLong("amount_xaf"),
+                            clientFeeXaf = payload.optNullableLong("client_fee_xaf"),
+                            commissionXaf = payload.optNullableLong("commission_xaf"),
+                            isDuplicate = payload.optBoolean("is_duplicate"),
+                            isImported = payload.optBoolean("is_imported"),
+                            isHistorical = payload.optBoolean("is_historical"),
+                            countForBalances = payload.optBoolean("count_for_balances"),
+                            parserVersion = payload.optInt("parser_version", 1),
+                            createdAtEpochMs = receivedAt,
+                            syncEnqueued = true,
+                            balanceAfterXaf = payload.optNullableString("balance_after_xaf"),
+                        )
+                        val inserted = dao.insertSmsTransaction(transaction)
+                        if (inserted != -1L) {
+                            val remoteLedger = payload.optJSONArray("ledger_entries") ?: JSONArray()
+                            val entries = buildList {
+                                for (index in 0 until remoteLedger.length()) {
+                                    val entry = remoteLedger.optJSONObject(index) ?: continue
+                                    val account = entry.optString("account").takeIf { it.isNotBlank() } ?: continue
+                                    add(
+                                        KioskoLedgerEntryEntity(
+                                            entryId = stableId("$documentId:$account"),
+                                            organizationId = session.organizationId,
+                                            outletId = session.outletId,
+                                            sourceTransactionId = documentId,
+                                            transactionId = transactionId,
+                                            account = account,
+                                            deltaXaf = entry.optLong("delta_xaf"),
+                                            createdAtEpochMs = receivedAt,
+                                        ),
+                                    )
+                                }
+                            }
+                            if (entries.isNotEmpty()) dao.insertLedgerEntries(entries)
+                            restored++
+                        }
+                        database.localRecordsDao().putKiosko(
+                            KioskoRecordEntity(
+                                id = documentId,
+                                organizationId = session.organizationId,
+                                outletId = session.outletId,
+                                entityType = entityType,
+                                payloadJson = payload.toString(),
+                                serverVersion = serverVersion,
+                                serverCreatedAt = serverCreatedAt,
+                                updatedAt = updatedAt,
+                                immutableSource = true,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+        return restored
     }
 
     suspend fun recentTransactions(session: KioskoAuthSession, limit: Int = 200): List<KioskoSmsTransactionEntity> {
@@ -881,6 +1056,7 @@ class KioskoSmsAccountingRepository(
         if ((localState?.serverVersion ?: 0L) > 0L) return false
         if (database.syncQueueDao().getByIds(listOf(openingId)).isNotEmpty()) return false
 
+        val settings = dao.getOutletSettings(session.organizationId, session.outletId) ?: return false
         val payload = JSONObject().apply {
             put("accounting_started_at_epoch_ms", opening.accountingStartedAtEpochMs)
             put("opening_om_xaf", opening.openingOmXaf)
@@ -888,6 +1064,8 @@ class KioskoSmsAccountingRepository(
             put("opening_commission_xaf", opening.openingCommissionXaf)
             put("created_by_user_id", opening.createdByUserId)
             put("created_at_epoch_ms", opening.createdAtEpochMs)
+            put("commercial_phone", settings.commercialPhone)
+            put("commercial_account_name", settings.commercialAccountName)
         }.toString()
         SyncPayloadSafety.requireSafe(payload)
         val now = Instant.ofEpochMilli(opening.createdAtEpochMs).toString()
