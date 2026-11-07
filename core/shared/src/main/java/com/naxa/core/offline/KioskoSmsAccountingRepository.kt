@@ -48,7 +48,7 @@ data class KioskoCapturedSms(
 )
 
 enum class KioskoSmsIntakeOutcome {
-    IGNORED_NON_ORANGEMONEY,
+    IGNORED_NON_SERVICE,
     STORED_FOR_REVIEW,
     STORED_PENDING_ACTIVATION,
     STORED_HISTORICAL,
@@ -208,7 +208,7 @@ class KioskoSmsAccountingRepository(
                 when (captureOutcome) {
                     KioskoSmsIntakeOutcome.DUPLICATE_FRAUD -> { stored++; duplicates++ }
                     KioskoSmsIntakeOutcome.STORED_FOR_REVIEW -> { stored++; needsReview++ }
-                    KioskoSmsIntakeOutcome.IGNORED_NON_ORANGEMONEY -> ignored++
+                    KioskoSmsIntakeOutcome.IGNORED_NON_SERVICE -> ignored++
                     KioskoSmsIntakeOutcome.ALREADY_IMPORTED -> Unit
                     else -> stored++
                 }
@@ -332,7 +332,7 @@ class KioskoSmsAccountingRepository(
                     sourceMessageId = sourceMessageId,
                 ),
                 opening = opening,
-            ) ?: return@withTransaction KioskoSmsIntakeOutcome.IGNORED_NON_ORANGEMONEY
+            ) ?: return@withTransaction KioskoSmsIntakeOutcome.IGNORED_NON_SERVICE
 
             val inserted = dao.insertSmsTransaction(transaction)
             if (inserted == -1L) return@withTransaction KioskoSmsIntakeOutcome.ALREADY_IMPORTED
@@ -413,7 +413,7 @@ class KioskoSmsAccountingRepository(
         }
         val opening = dao.getOpening(session.organizationId, session.outletId)
         val transaction = parseToEntity(session, settings, captured, opening)
-            ?: return@withTransaction KioskoSmsIntakeOutcome.IGNORED_NON_ORANGEMONEY
+            ?: return@withTransaction KioskoSmsIntakeOutcome.IGNORED_NON_SERVICE
         val inserted = dao.insertSmsTransaction(transaction)
         if (inserted == -1L) return@withTransaction KioskoSmsIntakeOutcome.ALREADY_IMPORTED
 
