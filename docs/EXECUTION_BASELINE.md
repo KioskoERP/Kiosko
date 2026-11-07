@@ -132,3 +132,11 @@ La passation source `docs/PASSATION_KIOSKO_PROMPT_1.1.md` fixe **Prompt 1.2** co
 ### Progression du Prompt 1.2 — premier correctif — 5 novembre 2026
 
 Le Prompt 1.2 est maintenant engagé. Le premier correctif traite les SMS candidats sans identifiant fournisseur : ils sont inclus dans la file d'activation et classés par rapport à la date de coupure avant tout contrôle de champs obligatoires. L'historique sans ID reste historique; le courant sans ID est en revue et hors comptabilité. Le consentement SMS dans l'interface précise qu'il n'autorise pas d'appel IA. Les tests Kotlin isolés de cette règle passent; le runtime Room/Android n'a pas encore été exécuté.
+
+### Exécution complémentaire Prompt 1.2 — 7 novembre 2026
+
+HEAD contrôlé : `6f5b3d5220a21614173f8b50bfa6710ef7840a1d`. La requête Room d'activation inclut les événements sans ID; la coupure est appliquée avant la complétude des champs. Les événements courants sans ID ou horodatage valide restent en revue et ne sont pas comptabilisés. La file de revue est consultable depuis l'interface et les commissions supérieures au montant sont refusées par le moteur OM. Les messages OTP/PIN/code secret sont exclus de la route IA.
+
+Preuves ciblées : harnais Kotlin/JVM isolé **12 assertions PASS** et vérification des invariants sources GitHub **11/11 PASS**. Le harnais ne remplace pas JUnit. Le test Python de régression est ajouté mais non exécuté.
+
+Limites : aucun Gradle système ou `gradlew` disponible; JUnit/Gradle, compilation Android/Room/KAPT, unittest complet, Deno, PostgreSQL et recette appareil non exécutés. Pas de CI, déploiement, migration Supabase distante ou fournisseur IA appelé. Le moteur multi-services reste non branché à Room. Prompt 1.2 **JAUNE**.
