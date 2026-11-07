@@ -66,6 +66,7 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
     var importSummary by remember(session.outletId) { mutableStateOf<String?>(null) }
     var clientPhoneSearch by remember(session.outletId) { mutableStateOf("") }
     var searchResults by remember(session.outletId) { mutableStateOf<List<KioskoSmsTransactionEntity>>(emptyList()) }
+    var reviewQueue by remember(session.outletId) { mutableStateOf<List<KioskoSmsTransactionEntity>>(emptyList()) }
     var status by remember(session.outletId) { mutableStateOf<String?>(null) }
     var busy by remember(session.outletId) { mutableStateOf(false) }
 
@@ -85,6 +86,7 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
             consentAccepted = settings?.smsConsentAtEpochMs != null && settings.smsConsentAtEpochMs > 0L
             historyImported = settings?.historyImportCompletedAtEpochMs != null
             balances = withContext(Dispatchers.IO) { store.currentBalances(session) }
+            reviewQueue = withContext(Dispatchers.IO) { store.reviewQueue(session) }
         }.onFailure {
             status = "La base locale sécurisée n'est pas accessible. Aucun stockage en clair n'est utilisé."
         }
@@ -107,6 +109,7 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
                     store.importExistingMessages(session)
                 }
                 val updatedSettings = withContext(Dispatchers.IO) { store.outletSettings(session) }
+                reviewQueue = withContext(Dispatchers.IO) { store.reviewQueue(session) }
                 importSummary = "Messages lus : ${summary.scanned} ; Candidats de services : ${summary.acceptedCandidates} ; doublons : ${summary.duplicates} ; à vérifier : ${summary.needsReview}."
                 historyImported = updatedSettings?.historyImportCompletedAtEpochMs != null
                 consentAccepted = true
@@ -135,6 +138,9 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
                                     "owner", "mother_account", "org_admin", "manager",
                                 )
                             ) store.importExistingMessages(session) else null
+                        }
+                        reviewQueue = withContext(Dispatchers.IO) {
+                            repository?.reviewQueue(session).orEmpty()
                         }
                         consentAccepted = true
                         importSummary = summary?.let {
@@ -315,6 +321,9 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
                                     balances = withContext(Dispatchers.IO) {
                                         repository?.currentBalances(session)
                                     }
+                                    reviewQueue = withContext(Dispatchers.IO) {
+                                        repository?.reviewQueue(session).orEmpty()
+                                    }
                                     status = "Comptabilité activée. Les nouveaux messages confirmés peuvent maintenant produire des écritures."
                                 }.onFailure {
                                     status = it.message ?: "L'ouverture comptable a échoué."
@@ -406,6 +415,70 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
                             }
                         }
                     }
+                }
+            }
+
+            if (reviewQueue.isNotEmpty()) {
+                Text("File de revue — opérations non comptabilisées", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "${reviewQueue.size} élément(s) dans les 100 derniers éléments à vérifier. Aucun de ces éléments ne modifie les soldes tant qu'il n'est pas confirmé et classifié.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                val reviewDateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.FRANCE)
+                    .withZone(ZoneId.of("Africa/Douala"))
+                reviewQueue.forEach { transaction ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = androidx.compose.material3.CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                        ),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                "${transaction.operationLabel ?: "Opération à identifier"} — ${transaction.amountXaf?.let { "$it XAF" } ?: "montant à vérifier"}",
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                "Date : ${reviewDateFormatter.format(Instant.ofEpochMilli(transaction.transactionAtEpochMs))} · Service : ${transaction.providerCode}",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            Text(
+                                "Émetteur : ${transaction.emitterPhone.orEmpty()} · Bénéficiaire : ${transaction.beneficiaryPhone.orEmpty()}",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            Text(
+                                "ID transaction : ${transaction.transactionId ?: "absent"} · Statut : ${transaction.recordStatus}",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            transaction.issueCode?.let { Text("Motif : $it", style = MaterialTheme.typography.bodySmall) }
+                            if (transaction.isDuplicate) {
+                                Text("DOUBLON — fraude potentielle, exclu des soldes", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+                Button(
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            runCatching {
+                                reviewQueue = withContext(Dispatchers.IO) {
+                                    repository?.reviewQueue(session).orEmpty()
+                                }
+                                status = "File de revue actualisée."
+                            }.onFailure {
+                                status = it.message ?: "Impossible d'actualiser la file de revue."
+                            }
+                            busy = false
+                        }
+                    },
+                    enabled = !busy && repository != null,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Actualiser la file de revue")
                 }
             }
 
