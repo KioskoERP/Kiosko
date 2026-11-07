@@ -137,3 +137,16 @@ Révision de code : `b19b5e45aa1f9834e1e8e61796865e729a0ced86`.
 - Tests source ajoutés pour la coupure exacte, l'historique sans ID et l'absence de comptabilisation par défaut.
 - Le formulaire SMS distingue maintenant les candidats multi-services de l'identité OrangeMoney. Le consentement SMS précise explicitement qu'il ne donne pas l'autorisation d'envoyer le contenu à une IA.
 - Les entrées sans ID restent locales et ne sont pas encore synchronisées; l'envoi structuré exige toujours un ID transactionnel.
+
+### Prompt 1.2 — cohérence comptable et file de revue — 7 novembre 2026
+
+Révision de code contrôlée : `6f5b3d5220a21614173f8b50bfa6710ef7840a1d`.
+
+- La file d'activation Room n'exclut plus les événements sans ID fournisseur. La date de coupure est vérifiée avant la complétude des champs : SMS antérieur → historique, SMS courant sans données suffisantes → revue, sans ID fabriqué.
+- Les dates événement/ouverture nulles ou invalides restent en revue. Les soldes d'ouverture OM/cash/commission restent validés comme non négatifs et immuables après création.
+- Le moteur OM rejette maintenant une commission négative ou supérieure au montant de la transaction; aucun solde n'est modifié sur rejet.
+- La file des opérations non comptabilisées est exposée dans DAO/repository et affichée dans l'écran Kiosko, avec actualisation même lorsqu'elle est vide. Elle couvre les événements en attente, à vérifier, échoués, annulés et doublons.
+- Les SMS marqués OTP/PIN/code secret sont redirigés vers une revue manuelle, pas vers la route IA. Le consentement de lecture SMS ne vaut pas consentement de transfert vers un fournisseur.
+- Un test de contrat Python couvre ces invariants. Un harnais Kotlin/JVM ciblé a compilé et passé 12 assertions; une vérification automatisée de 11 invariants dans les fichiers GitHub a également passé.
+
+**Statut : JAUNE.** JUnit/Gradle, compilation Android/Room/KAPT, PostgreSQL/Deno et recette sur téléphone restent non exécutés. Le ledger multi-services demeure non branché au repository Room et l'appel Gemini/Groq/OpenRouter n'est pas connecté au récepteur SMS.
