@@ -150,3 +150,15 @@ Révision de code contrôlée : `6f5b3d5220a21614173f8b50bfa6710ef7840a1d`.
 - Un test de contrat Python couvre ces invariants. Un harnais Kotlin/JVM ciblé a compilé et passé 12 assertions; une vérification automatisée de 11 invariants dans les fichiers GitHub a également passé.
 
 **Statut : JAUNE.** JUnit/Gradle, compilation Android/Room/KAPT, PostgreSQL/Deno et recette sur téléphone restent non exécutés. Le ledger multi-services demeure non branché au repository Room et l'appel Gemini/Groq/OpenRouter n'est pas connecté au récepteur SMS.
+
+### Correctif de finalisation MTN AXX — 7 novembre 2026
+
+Révision contrôlée : `e8bdca7759adbf08852536b71dcaa1886e6710f3`.
+
+- Un défaut de dispatch a été corrigé : les SMS MTN AXX n'entrent plus dans le finaliseur OrangeMoney (leurs types d'opération sont incompatibles).
+- Le finaliseur MTN utilise une politique séparée. Un paiement marchand confirmé avec identité exacte reste en revue sous `MTN_FLOAT_LEDGER_NOT_YET_IMPLEMENTED`; une identité ambiguë/non concordante reste en revue; un statut échoué/en attente/annulé est conservé sans mouvement comptable.
+- Aucun paiement MTN n'est assimilé à un dépôt ou retrait OM. Le mouvement vers le float MTN n'est pas encore activé dans Room, en attente d'ouverture de compte MTN/service.
+- Test JUnit source ajouté pour les décisions du finaliseur MTN; contrat Python statique enrichi.
+- Harnais Kotlin/JVM ciblé : **15 assertions PASS**; vérification source GitHub : **12/12 invariants PASS**. Ces résultats ne remplacent pas Gradle/JUnit/Android.
+
+**Statut global : JAUNE.** Le ledger multi-services reste non raccordé à Room; aucune API IA distante n'est appelée.
