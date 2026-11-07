@@ -324,3 +324,16 @@ Prompt 1.3 — compléter le moteur de soldes multi-réseaux et stocks (floats p
 - `KioskoSmsIntelligenceApiClient.kt` expose les états de candidat et la lecture des règles actives par PostgREST.
 - Test ciblé local du parseur MTN AXX avec kotlinc : **PASS** (ID, montant, nom légal, numéro, date, solde portefeuille payeur distinct et rapprochement AXX). Les JUnit, build Android, Deno et tests PostgreSQL restent non exécutés.
 - HEAD code avant mises à jour documentaires de ce complément : `87d8a9fdbf1049bf64230d9ff714b7497374caca`. HEAD de reprise courant à relire après les deux commits documentaires suivants.
+
+### Reprise — Prompt 1.2 / contrôles comptables et file de revue — 7 novembre 2026
+
+- HEAD vérifié : `6f5b3d5220a21614173f8b50bfa6710ef7840a1d`.
+- La requête Room d'activation inclut les SMS sans ID fournisseur. La politique de coupure classe l'historique sans ID comme historique et les messages courants incomplets comme `NEEDS_REVIEW`; les dates invalides restent en revue.
+- Le ledger OM rejette une commission qui dépasse le montant de transaction. L'API du moteur reste dépourvue de frais client, qui sont seulement informatifs.
+- File de revue ajoutée au DAO/repository et à l'interface. Statuts suivis : attente activation/classification, revue, échec, annulation et doublon. Un bouton d'actualisation est toujours visible, même quand la file est vide.
+- Redaction IA renforcée : marqueur explicite de données secrètes; la route devient `RequiresManualReview` pour OTP/PIN/code secret. Pas d'appel IA ni de transfert fournisseur.
+- Le résultat d'intake `IGNORED_NON_ORANGEMONEY` a été remplacé par `IGNORED_NON_SERVICE` pour refléter les familles multi-services.
+- Harnais Kotlin/JVM ciblé : 12 assertions PASS. Vérification des contrats sources par lecture GitHub : 11 invariants PASS. Cela n'équivaut pas à Gradle/JUnit ou à une exécution Room.
+- Test Python de contrat ajouté : `local-schema/tests/test_kiosko_prompt12_accounting_review.py`.
+
+**Limites pour clôturer Prompt 1.2 :** la suite JUnit/Gradle et la compilation Android ne sont pas exécutées (pas de `gradlew`, pas de Gradle disponible); tests Python/Deno/PostgreSQL et recette appareil non exécutés. Le moteur multi-services n'est pas branché au repository Room; les SMS sans ID restent locaux et non synchronisés. Statut JAUNE.
