@@ -20,6 +20,7 @@ data class KioskoOutletOption(
     val subscriptionStatus: String,
     val expiresAt: String?,
     val graceDays: Int,
+    val smsImportSinceEpochMs: Long = 0L,
 )
 
 data class KioskoManagedLoginResult(
@@ -106,12 +107,13 @@ class KioskoManagedAuthClient(
         context: Context,
         accessToken: String,
         outlet: KioskoOutletOption,
-    ) {
+    ): Long {
         val attestation = AndroidBuildAttestation.from(context)
+        val deviceId = DeviceIdentity.get(context)
         post(
             "/rest/v1/rpc/register_current_device",
             JSONObject()
-                .put("p_device_id", DeviceIdentity.get(context))
+                .put("p_device_id", deviceId)
                 .put("p_app_code", appCode)
                 .put("p_organization_id", outlet.organizationId)
                 .put("p_outlet_id", outlet.outletId)
@@ -119,6 +121,15 @@ class KioskoManagedAuthClient(
                 .put("p_apk_signature_sha256", attestation.certificateSha256),
             bearer = accessToken,
         )
+        val checkpoint = post(
+            "/rest/v1/rpc/kiosko_sms_import_watermark",
+            JSONObject()
+                .put("p_device_id", deviceId)
+                .put("p_organization_id", outlet.organizationId)
+                .put("p_outlet_id", outlet.outletId),
+            bearer = accessToken,
+        )
+        return checkpoint.optLong("resume_sms_since_epoch_ms", 0L).coerceAtLeast(0L)
     }
 
     fun refresh(refreshToken: String): KioskoRefreshedTokens {
