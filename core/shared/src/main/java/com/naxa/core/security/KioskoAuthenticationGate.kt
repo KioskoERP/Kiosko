@@ -130,7 +130,23 @@ fun KioskoAuthenticationGate(
             busy = true
             errorId = null
             try {
-                sessionVault.save(session)
+                // A device may return after another phone has synchronized more SMS.
+                // Refresh this outlet-level cursor on each foreground unlock; network
+                // failures are non-fatal so the offline-first session remains available.
+                val resumedSession = withContext(Dispatchers.IO) {
+                    val currentWatermark = runCatching {
+                        client.refreshSmsImportWatermark(
+                            context = context,
+                            accessToken = session.accessToken,
+                            organizationId = session.organizationId,
+                            outletId = session.outletId,
+                        )
+                    }.getOrNull()
+                    if (currentWatermark == null) session else session.copy(
+                        smsImportSinceEpochMs = maxOf(session.smsImportSinceEpochMs, currentWatermark),
+                    )
+                }
+                sessionVault.save(resumedSession)
                 withContext(Dispatchers.IO) {
                     KioskoOfflineBootstrap.install(
                         context = context,
@@ -139,8 +155,8 @@ fun KioskoAuthenticationGate(
                         tokenProvider = KioskoRefreshingAccessTokenProvider(context, client),
                     )
                 }
-                savedSession = session
-                activeSession = session
+                savedSession = resumedSession
+                activeSession = resumedSession
                 lockPolicy.recordUserActivity()
                 step = KioskoAuthStep.READY
             } catch (_: Exception) {
