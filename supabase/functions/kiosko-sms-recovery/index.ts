@@ -132,7 +132,7 @@ Deno.serve(async (request) => {
     .select("id,entity_type,entity_key,payload,server_version,server_created_at")
     .eq("organization_id", device.organization_id)
     .eq("outlet_id", device.outlet_id)
-    .in("entity_type", ["sms_transaction", "accounting_opening"])
+    .in("entity_type", ["sms_transaction", "sms_event_review", "accounting_opening"])
     .is("deleted_at", null)
     .order("server_created_at", { ascending: true })
     .order("id", { ascending: true })
