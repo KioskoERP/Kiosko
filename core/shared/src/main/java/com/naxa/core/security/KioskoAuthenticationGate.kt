@@ -147,13 +147,31 @@ fun KioskoAuthenticationGate(
                     )
                 }
                 sessionVault.save(resumedSession)
-                withContext(Dispatchers.IO) {
+                val tokenProvider = KioskoRefreshingAccessTokenProvider(context, client)
+                val database = withContext(Dispatchers.IO) {
                     KioskoOfflineBootstrap.install(
                         context = context,
                         supabaseUrl = supabaseUrl,
                         publishableKey = publishableKey,
-                        tokenProvider = KioskoRefreshingAccessTokenProvider(context, client),
+                        tokenProvider = tokenProvider,
                     )
+                }
+                if (resumedSession.appCode == "kiosko") {
+                    // Pull immutable outlet records already synchronized by the other phone.
+                    // Failure is non-fatal: the user can still work offline and retry on the
+                    // next foreground session.
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            val repository = com.naxa.core.offline.KioskoSmsAccountingRepository(context, database)
+                            val recovery = com.naxa.core.offline.KioskoSmsRecoveryClient(
+                                supabaseUrl = supabaseUrl,
+                                publishableKey = publishableKey,
+                                deviceId = com.naxa.core.offline.DeviceIdentity.get(context),
+                                tokenProvider = tokenProvider,
+                            )
+                            recovery.recoverAll(resumedSession, repository)
+                        }
+                    }
                 }
                 savedSession = resumedSession
                 activeSession = resumedSession
