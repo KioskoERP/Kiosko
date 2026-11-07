@@ -350,6 +350,7 @@ object KioskoOfflineDatabaseFactory {
                 KioskoOfflineDatabase.MIGRATION_6_7,
                 KioskoOfflineDatabase.MIGRATION_7_8,
                 KioskoOfflineDatabase.MIGRATION_8_9,
+                KioskoOfflineDatabase.MIGRATION_9_10,
             )
             .build()
             .also { database ->
