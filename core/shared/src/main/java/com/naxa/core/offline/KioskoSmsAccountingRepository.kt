@@ -300,6 +300,11 @@ class KioskoSmsAccountingRepository(
                     createdAtEpochMs = System.currentTimeMillis(),
                 ),
             )
+            queueAccountingOpening(
+                session,
+                requireNotNull(dao.getOpening(session.organizationId, session.outletId)),
+            )
+            shouldScheduleSync = true
 
             dao.pendingActivationTransactions(session.organizationId, session.outletId).forEach { pending ->
                 val finalized = finalizePendingTransaction(
@@ -395,7 +400,13 @@ class KioskoSmsAccountingRepository(
 
     suspend fun currentBalances(session: KioskoAuthSession): KioskoBalances? {
         requireKioskoSession(session)
-        val opening = dao.getOpening(session.organizationId, session.outletId) ?: return null
+        var shouldScheduleSync = false
+        val opening = database.withTransaction {
+            val current = dao.getOpening(session.organizationId, session.outletId) ?: return@withTransaction null
+            shouldScheduleSync = queueAccountingOpening(session, current)
+            current
+        } ?: return null
+        if (shouldScheduleSync) SyncScheduler.schedule(appContext)
         return balancesFor(opening)
     }
 
@@ -860,6 +871,58 @@ class KioskoSmsAccountingRepository(
             commissionXaf = transaction.commissionXaf,
             balanceAfterXaf = transaction.balanceAfterXaf,
         )
+
+    private fun queueAccountingOpening(
+        session: KioskoAuthSession,
+        opening: KioskoAccountingOpeningEntity,
+    ): Boolean {
+        val openingId = stableId("kiosko-accounting-opening:${session.organizationId}:${session.outletId}")
+        val localState = database.localRecordsDao().getKioskoState(openingId)
+        if ((localState?.serverVersion ?: 0L) > 0L) return false
+        if (database.syncQueueDao().getByIds(listOf(openingId)).isNotEmpty()) return false
+
+        val payload = JSONObject().apply {
+            put("accounting_started_at_epoch_ms", opening.accountingStartedAtEpochMs)
+            put("opening_om_xaf", opening.openingOmXaf)
+            put("opening_cash_xaf", opening.openingCashXaf)
+            put("opening_commission_xaf", opening.openingCommissionXaf)
+            put("created_by_user_id", opening.createdByUserId)
+            put("created_at_epoch_ms", opening.createdAtEpochMs)
+        }.toString()
+        SyncPayloadSafety.requireSafe(payload)
+        val now = Instant.ofEpochMilli(opening.createdAtEpochMs).toString()
+        database.localRecordsDao().putKiosko(
+            KioskoRecordEntity(
+                id = openingId,
+                organizationId = session.organizationId,
+                outletId = session.outletId,
+                entityType = "accounting_opening",
+                payloadJson = payload,
+                updatedAt = now,
+                immutableSource = true,
+            ),
+        )
+        database.syncQueueDao().enqueue(
+            SyncQueueEntity(
+                operationId = openingId,
+                organizationId = session.organizationId,
+                outletId = session.outletId,
+                deviceId = DeviceIdentity.get(appContext),
+                appKey = "kiosko",
+                entityType = "accounting_opening",
+                entityLocalId = openingId,
+                entityKey = "accounting-opening",
+                operationType = "insert",
+                payloadJson = payload,
+                baseServerVersion = null,
+                createdAtDevice = now,
+                correctionOf = null,
+                correctionReason = null,
+                immutableSource = true,
+            ),
+        )
+        return true
+    }
 
     private suspend fun enqueueStructuredTransaction(
         session: KioskoAuthSession,
