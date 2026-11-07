@@ -39,7 +39,7 @@ class KioskoPrompt12AccountingReviewTests(unittest.TestCase):
         policy = read("core/shared/src/main/java/com/naxa/core/offline/KioskoMtnFinalizationPolicy.kt")
         tests = read("core/shared/src/test/java/com/naxa/core/offline/KioskoMtnFinalizationPolicyTest.kt")
         start = repository.index("private suspend fun finalizePendingTransaction(")
-        end = repository.index("private suspend fun finalizeMtnPendingTransaction(", start)
+        end = repository.index("private fun finalizeMtnPendingTransaction(", start)
         dispatch = repository[start:end]
         self.assertIn('transaction.providerCode == "mtn_mobile_money"', dispatch)
         self.assertIn("finalizeMtnPendingTransaction(opening, transaction)", dispatch)
@@ -72,7 +72,8 @@ class KioskoPrompt12AccountingReviewTests(unittest.TestCase):
         self.assertIn('[SECRET_DATA]', router)
         self.assertIn("RequiresManualReview", router)
         self.assertIn("AI_BLOCKED_SENSITIVE_CONTENT", router)
-        self.assertIn("AI_BLOCKED_SENSITIVE_CONTENT", repository)
+        self.assertIn("is KioskoSmsAiRoute.RequiresManualReview", repository)
+        self.assertIn("route.issueCode", repository)
         self.assertIn("secretBearingTransactionRequiresManualReview", tests)
 
 
