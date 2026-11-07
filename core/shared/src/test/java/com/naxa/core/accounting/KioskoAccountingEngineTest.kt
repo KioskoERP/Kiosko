@@ -262,4 +262,24 @@ class KioskoAccountingEngineTest {
             assertEquals(balances, result.unchangedBalances)
         }
     }
+
+    @Test
+    fun commissionCannotExceedTransactionAmount() {
+        val balances = KioskoBalances(20_000L, 20_000L, 500L)
+        val result = post(
+            KioskoAccountingOperation(
+                sourceTransactionId = "invalid-high-commission",
+                kind = KioskoTransactionKind.CUSTOMER_DEPOSIT,
+                amountXaf = 1_000L,
+                status = KioskoAccountingStatus.CONFIRMED,
+                commissionXaf = 1_001L,
+            ),
+            balances,
+        )
+        assertTrue(result is KioskoPostingResult.Rejected)
+        result as KioskoPostingResult.Rejected
+        assertEquals(KioskoPostingRejection.INVALID_COMMISSION, result.reason)
+        assertEquals(balances, result.unchangedBalances)
+    }
+
 }
