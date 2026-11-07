@@ -674,6 +674,10 @@ class KioskoSmsAccountingRepository(
         opening: KioskoAccountingOpeningEntity,
         transaction: KioskoSmsTransactionEntity,
     ): KioskoSmsTransactionEntity {
+        if (transaction.providerCode == "mtn_mobile_money") {
+            return finalizeMtnPendingTransaction(opening, transaction)
+        }
+
         when (
             KioskoSmsActivationPolicy.decide(
                 transactionAtEpochMs = transaction.transactionAtEpochMs,
@@ -754,6 +758,57 @@ class KioskoSmsAccountingRepository(
                     countForBalances = true,
                 )
             }
+        }
+    }
+
+    private fun finalizeMtnPendingTransaction(
+        opening: KioskoAccountingOpeningEntity,
+        transaction: KioskoSmsTransactionEntity,
+    ): KioskoSmsTransactionEntity {
+        when (
+            KioskoSmsActivationPolicy.decide(
+                transactionAtEpochMs = transaction.transactionAtEpochMs,
+                accountingStartedAtEpochMs = opening.accountingStartedAtEpochMs,
+                hasRequiredTransactionFields = transaction.transactionId != null &&
+                    transaction.amountXaf != null &&
+                    transaction.operationLabel != null &&
+                    transaction.sourceStatus != null,
+            )
+        ) {
+            KioskoSmsActivationDecision.HISTORICAL -> return transaction.copy(
+                recordStatus = STATUS_HISTORICAL,
+                isHistorical = true,
+                countForBalances = false,
+                issueCode = null,
+            )
+            KioskoSmsActivationDecision.NEEDS_REVIEW -> return transaction.copy(
+                recordStatus = STATUS_NEEDS_REVIEW,
+                isHistorical = false,
+                countForBalances = false,
+            )
+            KioskoSmsActivationDecision.CONTINUE_CLASSIFICATION -> Unit
+        }
+
+        return when (
+            KioskoMtnFinalizationPolicy.decide(
+                sourceStatus = transaction.sourceStatus,
+                identityOutcome = transaction.identityOutcome,
+            )
+        ) {
+            KioskoMtnFinalizationDecision.NOT_CONFIRMED -> transaction.copy(
+                recordStatus = transaction.sourceStatus ?: STATUS_NEEDS_REVIEW,
+                countForBalances = false,
+            )
+            KioskoMtnFinalizationDecision.MERCHANT_LEDGER_NOT_READY -> transaction.copy(
+                recordStatus = STATUS_NEEDS_REVIEW,
+                issueCode = "MTN_FLOAT_LEDGER_NOT_YET_IMPLEMENTED",
+                countForBalances = false,
+            )
+            KioskoMtnFinalizationDecision.MERCHANT_IDENTITY_UNCONFIRMED -> transaction.copy(
+                recordStatus = STATUS_NEEDS_REVIEW,
+                issueCode = "MTN_MERCHANT_IDENTITY_NOT_CONFIRMED",
+                countForBalances = false,
+            )
         }
     }
 
