@@ -134,3 +134,14 @@ Révision contrôlée sur `main` : `f03b1b55bdcae222090653a923a473728911cdda`.
 - Import antérieur à l'ouverture, même sans ID → `HISTORICAL`; événement à partir de l'ouverture sans ID/champs suffisants → `NEEDS_REVIEW`; aucune écriture de ledger automatique.
 - Les événements sans ID restent non synchronisés à ce stade. Ils ne reçoivent pas de faux numéro fournisseur.
 - L'écran explique maintenant que l'import accepte les candidats détectés par le catalogue, que les identités autres qu'OrangeMoney restent à configurer et que le consentement SMS n'est pas un consentement IA.
+
+## Addendum — file de revue et contrôles Prompt 1.2 — 7 novembre 2026
+
+- Les SMS sans ID fournisseur sont désormais inclus dans la file d'activation et classés selon la date de coupure avant vérification des champs. Un horodatage nul/invalide, ou un SMS courant incomplet, reste en revue; l'historique antérieur à la coupure est conservé comme historique.
+- Le DAO expose une file de revue comprenant attentes d'activation/classification, `NEEDS_REVIEW`, `FAILED`, `CANCELLED`, `PENDING` et `DUPLICATE_FRAUD`. L'écran Kiosko permet de consulter et rafraîchir cette file, y compris quand elle est vide.
+- Le moteur comptable historique OM rejette une commission supérieure au montant de l'opération. Frais client hors API comptable et transferts sans commission restent inchangés.
+- Le redactor marque explicitement les messages OTP/PIN/code secret et le routeur retourne `RequiresManualReview`; ce cas ne passe pas par `CallAi`.
+- Le résultat générique `IGNORED_NON_SERVICE` remplace l'ancien libellé spécifique OrangeMoney.
+- Contrat source ajouté dans `local-schema/tests/test_kiosko_prompt12_accounting_review.py`. Harnais Kotlin/JVM ciblé : 12 assertions PASS; contrôle source GitHub : 11 assertions PASS.
+
+Le statut reste **JAUNE** : pas d'exécution JUnit/Gradle, build Android/Room, Deno, PostgreSQL ou appareil; ledger multi-services non intégré à Room et aucun fournisseur IA effectivement appelé.
