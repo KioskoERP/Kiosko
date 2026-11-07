@@ -122,6 +122,7 @@ fun KioskoAuthenticationGate(
             outletCode = outlet.outletCode,
             outletName = outlet.outletName,
             roleCode = outlet.roleCode,
+            smsImportSinceEpochMs = outlet.smsImportSinceEpochMs,
         )
 
     fun openAuthorizedSession(session: KioskoAuthSession) {
@@ -377,11 +378,15 @@ fun KioskoAuthenticationGate(
                                     busy = true
                                     errorId = null
                                     try {
-                                        withContext(Dispatchers.IO) {
+                                        val resumeSmsSinceEpochMs = withContext(Dispatchers.IO) {
                                             client.registerCurrentDevice(context, login.accessToken, chosen)
                                         }
+                                        val registeredOutlet = chosen.copy(
+                                            smsImportSinceEpochMs = resumeSmsSinceEpochMs,
+                                        )
+                                        selectedOutlet = registeredOutlet
                                         if (LocalUnlockPinVault(context, login.userId).hasPin()) {
-                                            openAuthorizedSession(makeSession(login, chosen))
+                                            openAuthorizedSession(makeSession(login, registeredOutlet))
                                         } else {
                                             step = KioskoAuthStep.SET_LOCAL_PIN
                                         }
