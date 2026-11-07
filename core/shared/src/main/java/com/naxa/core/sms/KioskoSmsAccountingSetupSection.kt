@@ -259,9 +259,11 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
             ) {
                 Text(
                     when {
-                        balances != null && consentAccepted -> "Vérifier / autoriser la réception SMS"
-                        balances != null -> "Réactiver la réception des SMS de services"
-                        historyImported -> "Réimporter / compléter l'historique"
+                        balances != null && consentAccepted -> "Importer les SMS manquants"
+                        balances != null -> "Réactiver les SMS et importer les messages manquants"
+                        session.smsImportSinceEpochMs > 0L && consentAccepted -> "Importer les SMS manquants depuis la dernière synchronisation"
+                        session.smsImportSinceEpochMs > 0L -> "Autoriser et importer les SMS manquants"
+                        historyImported -> "Importer les SMS manquants / compléter l'historique"
                         else -> "Autoriser et importer l'historique"
                     },
                 )
