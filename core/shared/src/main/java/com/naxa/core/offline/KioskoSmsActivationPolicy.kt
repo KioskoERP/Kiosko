@@ -17,6 +17,8 @@ object KioskoSmsActivationPolicy {
         accountingStartedAtEpochMs: Long,
         hasRequiredTransactionFields: Boolean,
     ): KioskoSmsActivationDecision = when {
+        transactionAtEpochMs <= 0L || accountingStartedAtEpochMs <= 0L ->
+            KioskoSmsActivationDecision.NEEDS_REVIEW
         transactionAtEpochMs < accountingStartedAtEpochMs -> KioskoSmsActivationDecision.HISTORICAL
         !hasRequiredTransactionFields -> KioskoSmsActivationDecision.NEEDS_REVIEW
         else -> KioskoSmsActivationDecision.CONTINUE_CLASSIFICATION
