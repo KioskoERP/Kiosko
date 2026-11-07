@@ -140,3 +140,9 @@ HEAD contrôlé : `6f5b3d5220a21614173f8b50bfa6710ef7840a1d`. La requête Room d
 Preuves ciblées : harnais Kotlin/JVM isolé **12 assertions PASS** et vérification des invariants sources GitHub **11/11 PASS**. Le harnais ne remplace pas JUnit. Le test Python de régression est ajouté mais non exécuté.
 
 Limites : aucun Gradle système ou `gradlew` disponible; JUnit/Gradle, compilation Android/Room/KAPT, unittest complet, Deno, PostgreSQL et recette appareil non exécutés. Pas de CI, déploiement, migration Supabase distante ou fournisseur IA appelé. Le moteur multi-services reste non branché à Room. Prompt 1.2 **JAUNE**.
+
+### Correctif MTN AXX après audit runtime — 7 novembre 2026
+
+Révision contrôlée : `e8bdca7759adbf08852536b71dcaa1886e6710f3`. Le chemin d'activation envoie désormais les transactions `mtn_mobile_money` vers un finaliseur spécifique avant le parseur OrangeMoney. Les paiements marchand MTN confirmés restent non comptabilisés et en revue jusqu'au raccordement du float MTN; les statuts non confirmés sont préservés. Cela empêche l'exception due à `MERCHANT_PAYMENT` dans l'enum OrangeMoney et évite une écriture dans le mauvais portefeuille.
+
+Validation ciblée : harnais Kotlin/JVM 15 assertions PASS; vérification source 12/12 PASS. Tests JUnit/Gradle et build Android non exécutés; aucun workflow CI, migration Supabase distante, déploiement, APK ou appel API fournisseur.
