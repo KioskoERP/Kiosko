@@ -34,6 +34,19 @@ class KioskoPrompt12AccountingReviewTests(unittest.TestCase):
         self.assertIn("KioskoSmsActivationDecision.HISTORICAL", policy)
         self.assertIn("KioskoSmsActivationDecision.NEEDS_REVIEW", policy)
 
+    def test_mtn_merchant_payment_never_enters_orangemoney_finalizer(self):
+        repository = read("core/shared/src/main/java/com/naxa/core/offline/KioskoSmsAccountingRepository.kt")
+        policy = read("core/shared/src/main/java/com/naxa/core/offline/KioskoMtnFinalizationPolicy.kt")
+        tests = read("core/shared/src/test/java/com/naxa/core/offline/KioskoMtnFinalizationPolicyTest.kt")
+        start = repository.index("private suspend fun finalizePendingTransaction(")
+        end = repository.index("private suspend fun finalizeMtnPendingTransaction(", start)
+        dispatch = repository[start:end]
+        self.assertIn('transaction.providerCode == "mtn_mobile_money"', dispatch)
+        self.assertIn("finalizeMtnPendingTransaction(opening, transaction)", dispatch)
+        self.assertIn("MERCHANT_LEDGER_NOT_READY", policy)
+        self.assertIn("confirmedMerchantPaymentStaysReviewOnlyUntilMtnFloatLedgerExists", tests)
+        self.assertIn("MERCHANT_IDENTITY_UNCONFIRMED", policy)
+
     def test_non_posted_sms_are_queryable_and_shown_in_the_app(self):
         dao = read("core/shared/src/main/java/com/naxa/core/accounting/KioskoAccountingDao.kt")
         repository = read("core/shared/src/main/java/com/naxa/core/offline/KioskoSmsAccountingRepository.kt")
