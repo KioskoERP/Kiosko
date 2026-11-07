@@ -13,8 +13,9 @@ def read(path: str) -> str:
 class KioskoPrompt12AccountingReviewTests(unittest.TestCase):
     def test_activation_queue_keeps_events_without_provider_transaction_id(self):
         dao = read("core/shared/src/main/java/com/naxa/core/accounting/KioskoAccountingDao.kt")
-        start = dao.index("fun pendingActivationTransactions(")
-        end = dao.index("fun pendingSyncTransactions(", start)
+        method = dao.index("fun pendingActivationTransactions(")
+        start = dao.rfind("@Query(", 0, method)
+        end = dao.index("@Query(", method)
         query = dao[start:end]
         self.assertIn("record_status='PENDING_ACTIVATION'", query)
         self.assertNotIn("transaction_id IS NOT NULL", query)
