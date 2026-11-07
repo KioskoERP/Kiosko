@@ -89,4 +89,48 @@ GRANT EXECUTE ON FUNCTION private.flag_duplicate_kiosko_sms_transaction() TO ser
 COMMENT ON FUNCTION private.flag_duplicate_kiosko_sms_transaction() IS
   'Same stable SMS event replayed by another registered device is accepted idempotently; a different immutable event reusing the provider transaction ID is rejected as fraud.';
 
+
+-- No-ID service SMS stay outside the financial ledger, but their sanitized review records
+-- must also replay idempotently between devices (their operation/document UUID is stable).
+CREATE OR REPLACE FUNCTION private.accept_same_kiosko_sms_review_replay()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+BEGIN
+  IF NEW.app_key IS DISTINCT FROM 'kiosko'
+     OR NEW.entity_type IS DISTINCT FROM 'sms_event_review'
+     OR NEW.operation_type IS DISTINCT FROM 'insert'
+     OR NEW.outcome IS DISTINCT FROM 'conflict'
+     OR NEW.error_code IS DISTINCT FROM 'SERVER_RECORD_WINS' THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.entity_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+
+     AND NEW.client_mutation_id=NEW.entity_id::uuid THEN
+    NEW.outcome := 'accepted';
+    NEW.error_code := NULL;
+    NEW.server_payload := COALESCE(NEW.server_payload, '{}'::jsonb) || jsonb_build_object(
+      'outcome', 'accepted',
+      'error_code', NULL,
+      'duplicate_event_replay', true,
+      'fraud_flag', false,
+      'count_for_balances', false
+    );
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+REVOKE ALL ON FUNCTION private.accept_same_kiosko_sms_review_replay() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.accept_same_kiosko_sms_review_replay() TO service_role;
+
+DROP TRIGGER IF EXISTS sync_receipts_same_kiosko_sms_review_replay ON public.sync_receipts;
+CREATE TRIGGER sync_receipts_same_kiosko_sms_review_replay
+  BEFORE INSERT ON public.sync_receipts
+  FOR EACH ROW
+  EXECUTE FUNCTION private.accept_same_kiosko_sms_review_replay();
+
 COMMIT;
