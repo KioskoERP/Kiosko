@@ -462,10 +462,12 @@ class KioskoSmsAccountingRepository(
                         outletName = settings.commercialAccountName,
                         outletPhone = settings.commercialPhone,
                     )
-                    val issue = if (
+                    val issue = when {
+                        route is KioskoSmsAiRoute.RequiresManualReview -> route.issueCode
                         parsed.issue == KioskoMtnMobileMoneySmsParser.Issue.UNSUPPORTED_FORMAT &&
-                        route is KioskoSmsAiRoute.CallAi
-                    ) "AI_CLASSIFICATION_REQUIRED" else parsed.issue.name
+                            route is KioskoSmsAiRoute.CallAi -> "AI_CLASSIFICATION_REQUIRED"
+                        else -> parsed.issue.name
+                    }
                     genericServiceReviewEntity(session, captured, id, serviceMatch.providerCode, issue)
                 }
                 is KioskoMtnMobileMoneySmsParser.Result.Success -> {
@@ -525,6 +527,7 @@ class KioskoSmsAccountingRepository(
             )
             val issue = when (route) {
                 is KioskoSmsAiRoute.CallAi -> "AI_CLASSIFICATION_REQUIRED"
+                is KioskoSmsAiRoute.RequiresManualReview -> route.issueCode
                 is KioskoSmsAiRoute.UseLocalRule -> "LOCAL_RULE_NOT_CONNECTED_TO_ACCOUNTING"
                 KioskoSmsAiRoute.Ignore -> "SERVICE_NOT_IDENTIFIED"
             }
