@@ -112,6 +112,7 @@ Deno.serve(async (request) => {
   // trigger rewrites a duplicate into a fraud rejection. Read the persisted receipt
   // status so the client response follows the database's canonical decision.
   const duplicateFraudOperationIds = new Set<string>();
+  const acceptedSmsEventReplays = new Set<string>();
   if (smsOperationIds.size > 0) {
     const { data: receiptStatuses, error: receiptStatusError } = await admin.rpc("kiosko_sms_duplicate_receipt_status", {
       p_organization_id: organizationId,
@@ -126,6 +127,10 @@ Deno.serve(async (request) => {
         : "";
       if (receipt.outcome === "rejected" && receipt.error_code === "DUPLICATE_TRANSACTION_ID_FRAUD") {
         duplicateFraudOperationIds.add(operationId);
+      } else if (receipt.outcome === "accepted") {
+        // A device-independent event UUID already exists on the server. The same SMS
+        // imported from another phone is an idempotent replay, not transaction-ID fraud.
+        acceptedSmsEventReplays.add(operationId);
       }
     }
   }
@@ -134,15 +139,26 @@ Deno.serve(async (request) => {
     const enrichedResults = result.results.map((rawResult) => {
       if (!isRecord(rawResult)) return rawResult;
       const operationId = typeof rawResult.operation_id === "string" ? rawResult.operation_id.toLowerCase() : "";
-      if (!duplicateFraudOperationIds.has(operationId)) return rawResult;
-      return {
-        ...rawResult,
-        outcome: "rejected",
-        error_code: "DUPLICATE_TRANSACTION_ID_FRAUD",
-        fraud_flag: true,
-        fraud_code: "DUPLICATE_TRANSACTION_ID",
-        count_for_balances: false,
-      };
+      if (duplicateFraudOperationIds.has(operationId)) {
+        return {
+          ...rawResult,
+          outcome: "rejected",
+          error_code: "DUPLICATE_TRANSACTION_ID_FRAUD",
+          fraud_flag: true,
+          fraud_code: "DUPLICATE_TRANSACTION_ID",
+          count_for_balances: false,
+        };
+      }
+      if (rawResult.outcome === "conflict" && acceptedSmsEventReplays.has(operationId)) {
+        return {
+          ...rawResult,
+          outcome: "accepted",
+          error_code: null,
+          duplicate_event_replay: true,
+          count_for_balances: false,
+        };
+      }
+      return rawResult;
     });
     return respond(200, { ...result, results: enrichedResults });
   }
