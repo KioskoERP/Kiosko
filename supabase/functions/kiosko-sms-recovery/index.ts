@@ -136,7 +136,7 @@ Deno.serve(async (request) => {
     .is("deleted_at", null)
     .order("server_created_at", { ascending: true })
     .order("id", { ascending: true })
-    .limit(limitValue);
+    .limit(limitValue + 1);
 
   if (cursor) {
     query = query.or(
@@ -147,10 +147,13 @@ Deno.serve(async (request) => {
   const { data: documents, error: recoveryError } = await query;
   if (recoveryError) return respond(503, { error: "SMS_RECOVERY_LOOKUP_FAILED" });
 
-  const rows = documents ?? [];
-  const last = rows.length === limitValue ? rows[rows.length - 1] : null;
+  const fetched = documents ?? [];
+  const hasMore = fetched.length > limitValue;
+  const rows = fetched.slice(0, limitValue);
+  const last = rows.length > 0 ? rows[rows.length - 1] : null;
   return respond(200, {
     items: rows,
+    has_more: hasMore,
     next_cursor: last ? encodeCursor({
       server_created_at: new Date(last.server_created_at).toISOString(),
       id: last.id,
