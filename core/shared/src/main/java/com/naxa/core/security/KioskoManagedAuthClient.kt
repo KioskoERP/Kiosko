@@ -121,12 +121,30 @@ class KioskoManagedAuthClient(
                 .put("p_apk_signature_sha256", attestation.certificateSha256),
             bearer = accessToken,
         )
+        return refreshSmsImportWatermark(
+            context = context,
+            accessToken = accessToken,
+            organizationId = outlet.organizationId,
+            outletId = outlet.outletId,
+        )
+    }
+
+    /**
+     * Refresh the outlet-level server cursor on every foreground session open. This matters
+     * when the original device returns from a SIM swap without repeating the password login.
+     */
+    fun refreshSmsImportWatermark(
+        context: Context,
+        accessToken: String,
+        organizationId: String,
+        outletId: String,
+    ): Long {
         val checkpoint = post(
             "/rest/v1/rpc/kiosko_sms_import_watermark",
             JSONObject()
-                .put("p_device_id", deviceId)
-                .put("p_organization_id", outlet.organizationId)
-                .put("p_outlet_id", outlet.outletId),
+                .put("p_device_id", DeviceIdentity.get(context))
+                .put("p_organization_id", organizationId)
+                .put("p_outlet_id", outletId),
             bearer = accessToken,
         )
         return checkpoint.optLong("resume_sms_since_epoch_ms", 0L).coerceAtLeast(0L)
