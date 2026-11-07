@@ -342,3 +342,15 @@ Révision de code vérifiée : `6f5b3d5220a21614173f8b50bfa6710ef7840a1d`.
 5. Connecter réellement le fournisseur IA seulement après consentement IA distinct, opt-in fournisseur et validation complète de la minimisation; aucun appel distant n'a été effectué.
 
 **Statut global : JAUNE, non vert.** Aucun CI, build APK, déploiement, migration Supabase distante, accès production ou appel fournisseur n'a été déclenché.
+
+### Correctif MTN AXX — finalisation par fournisseur — 7 novembre 2026
+
+HEAD contrôlé : `e8bdca7759adbf08852536b71dcaa1886e6710f3`.
+
+- Défaut confirmé : un SMS MTN AXX confirmé passait dans `parsedFrom()` du parseur OrangeMoney; le libellé `MERCHANT_PAYMENT` n'appartient pas à l'enum OrangeMoney et pouvait faire échouer la transaction Room pendant l'activation.
+- Correction : `finalizePendingTransaction` détecte `mtn_mobile_money` avant tout appel au parseur OrangeMoney et délègue à `finalizeMtnPendingTransaction`.
+- Un paiement confirmé avec perspective `MERCHANT_BENEFICIARY` reste `NEEDS_REVIEW` avec `MTN_FLOAT_LEDGER_NOT_YET_IMPLEMENTED`; identité ambiguë/non identifiée reste en revue; statuts non confirmés sont préservés. Aucun faux mouvement OM ou MTN n'est posté.
+- Politique pure `KioskoMtnFinalizationPolicy` et tests JUnit ajoutés; contrat Python couvre désormais la branche de dispatch.
+- Harnais Kotlin/JVM ciblé : **15/15 PASS** (moteur OM, activation, redaction, finalisation MTN). Contrôles sources GitHub : **12/12 PASS**.
+
+Le float MTN n'est toujours pas intégré au ledger Room; ce correctif empêche l'exception et garantit le traitement prudent, il ne comptabilise pas encore AXX. JUnit/Gradle complet, Android, PostgreSQL, Deno et recette appareil restent à exécuter. Statut **JAUNE**.
