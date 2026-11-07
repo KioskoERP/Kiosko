@@ -328,6 +328,10 @@ class KioskoSmsAccountingRepository(
                 enqueueStructuredTransaction(session, pending)
                 shouldScheduleSync = true
             }
+            dao.pendingSyncReviewTransactions(session.organizationId, session.outletId).forEach { pending ->
+                enqueueReviewEvent(session, pending)
+                shouldScheduleSync = true
+            }
         }
         if (shouldScheduleSync) SyncScheduler.schedule(appContext)
     }
@@ -389,8 +393,12 @@ class KioskoSmsAccountingRepository(
             }
             if (finalized != transaction) dao.updateSmsTransaction(finalized)
 
-            if (opening != null && finalized.transactionId != null) {
-                enqueueStructuredTransaction(session, finalized)
+            if (opening != null) {
+                if (finalized.transactionId != null) {
+                    enqueueStructuredTransaction(session, finalized)
+                } else {
+                    enqueueReviewEvent(session, finalized)
+                }
                 shouldScheduleSync = true
             }
             outcomeFor(finalized)
@@ -654,8 +662,12 @@ class KioskoSmsAccountingRepository(
             else -> finalizePendingTransaction(session, settings, opening, transaction)
         }
         if (finalized != transaction) dao.updateSmsTransaction(finalized)
-        if (opening != null && finalized.transactionId != null) {
-            enqueueStructuredTransaction(session, finalized)
+        if (opening != null) {
+            if (finalized.transactionId != null) {
+                enqueueStructuredTransaction(session, finalized)
+            } else {
+                enqueueReviewEvent(session, finalized)
+            }
             shouldScheduleSync = true
         }
         outcomeFor(finalized)
@@ -1118,6 +1130,74 @@ class KioskoSmsAccountingRepository(
         return true
     }
 
+    /**
+     * Uploads a sanitized, immutable review record for SMS events without provider transaction
+     * IDs. It preserves the review queue across phones but never creates ledger entries.
+     */
+    private suspend fun enqueueReviewEvent(
+        session: KioskoAuthSession,
+        transaction: KioskoSmsTransactionEntity,
+    ) {
+        if (transaction.transactionId != null || transaction.syncEnqueued) return
+        val payload = JSONObject().apply {
+            put("provider_code", transaction.providerCode)
+            put("transaction_at_epoch_ms", transaction.transactionAtEpochMs)
+            put("received_at_epoch_ms", transaction.receivedAtEpochMs)
+            put("operation_label", transaction.operationLabel ?: JSONObject.NULL)
+            put("source_status", transaction.sourceStatus ?: JSONObject.NULL)
+            put("record_status", transaction.recordStatus)
+            put("issue_code", transaction.issueCode ?: JSONObject.NULL)
+            put("identity_outcome", transaction.identityOutcome ?: JSONObject.NULL)
+            put("accounting_kind", transaction.accountingKind ?: JSONObject.NULL)
+            put("emitter_phone", transaction.emitterPhone ?: JSONObject.NULL)
+            put("emitter_name", transaction.emitterName ?: JSONObject.NULL)
+            put("beneficiary_phone", transaction.beneficiaryPhone ?: JSONObject.NULL)
+            put("beneficiary_name", transaction.beneficiaryName ?: JSONObject.NULL)
+            put("amount_xaf", transaction.amountXaf ?: JSONObject.NULL)
+            put("client_fee_xaf", transaction.clientFeeXaf ?: JSONObject.NULL)
+            put("commission_xaf", transaction.commissionXaf ?: JSONObject.NULL)
+            put("balance_after_xaf", transaction.balanceAfterXaf ?: JSONObject.NULL)
+            put("is_duplicate", transaction.isDuplicate)
+            put("is_imported", transaction.isImported)
+            put("is_historical", transaction.isHistorical)
+            put("count_for_balances", false)
+            put("parser_version", transaction.parserVersion)
+            put("ledger_entries", JSONArray())
+        }.toString()
+        SyncPayloadSafety.requireSafe(payload)
+        val now = Instant.ofEpochMilli(transaction.receivedAtEpochMs).toString()
+        val queueRow = SyncQueueEntity(
+            operationId = transaction.id,
+            organizationId = session.organizationId,
+            outletId = session.outletId,
+            deviceId = DeviceIdentity.get(appContext),
+            appKey = "kiosko",
+            entityType = ENTITY_TYPE_SMS_EVENT_REVIEW,
+            entityLocalId = transaction.id,
+            entityKey = "sms-event:${transaction.id}",
+            operationType = "insert",
+            payloadJson = payload,
+            baseServerVersion = null,
+            createdAtDevice = now,
+            correctionOf = null,
+            correctionReason = null,
+            immutableSource = true,
+        )
+        database.localRecordsDao().putKiosko(
+            KioskoRecordEntity(
+                id = transaction.id,
+                organizationId = session.organizationId,
+                outletId = session.outletId,
+                entityType = ENTITY_TYPE_SMS_EVENT_REVIEW,
+                payloadJson = payload,
+                updatedAt = now,
+                immutableSource = true,
+            ),
+        )
+        database.syncQueueDao().enqueue(queueRow)
+        dao.updateSmsTransaction(transaction.copy(syncEnqueued = true))
+    }
+
     private suspend fun enqueueStructuredTransaction(
         session: KioskoAuthSession,
         transaction: KioskoSmsTransactionEntity,
@@ -1251,6 +1331,7 @@ class KioskoSmsAccountingRepository(
         const val STATUS_NEEDS_REVIEW = "NEEDS_REVIEW"
         const val STATUS_DUPLICATE_FRAUD = "DUPLICATE_FRAUD"
         const val ENTITY_TYPE_SMS_TRANSACTION = "sms_transaction"
+        const val ENTITY_TYPE_SMS_EVENT_REVIEW = "sms_event_review"
         private const val SMS_IMPORT_OVERLAP_MS = 7L * 24L * 60L * 60L * 1000L
         private val MANAGEMENT_ROLES = setOf("owner", "mother_account", "org_admin", "manager")
     }
