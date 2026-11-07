@@ -42,6 +42,32 @@ Deno.serve(async (request) => {
       continue;
     }
     const entityType = typeof rawOperation.entity_type === "string" ? rawOperation.entity_type.trim().toLowerCase() : "";
+    if (entityType === "sms_event_review") {
+      if (appCode !== "kiosko") return respond(400, { error: "SMS_REVIEW_EVENTS_REQUIRE_KIOSKO_APP" });
+      if (rawOperation.operation_type !== "insert") return respond(400, { error: "SMS_REVIEW_EVENTS_ARE_APPEND_ONLY" });
+      const sourcePayload = isRecord(rawOperation.payload) ? rawOperation.payload : null;
+      const providerCode = typeof sourcePayload?.provider_code === "string" ? sourcePayload.provider_code.trim().toLowerCase() : "";
+      const operationId = typeof rawOperation.operation_id === "string" ? rawOperation.operation_id.toLowerCase() : "";
+      const entityId = typeof rawOperation.entity_id === "string" ? rawOperation.entity_id.toLowerCase() : "";
+      const receivedAt = Number(sourcePayload?.received_at_epoch_ms);
+      if (!/^[a-z0-9][a-z0-9_-]{1,63}$/.test(providerCode) ||
+          !Number.isSafeInteger(receivedAt) || receivedAt <= 0 ||
+          !operationId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(operationId) ||
+          entityId !== operationId || (sourcePayload && "transaction_id" in sourcePayload && sourcePayload.transaction_id != null)) {
+        return respond(400, { error: "INVALID_SMS_REVIEW_EVENT_IDENTITY", operation_id: operationId || null });
+      }
+      if (seenSmsOperationIds.has(operationId)) return respond(400, { error: "DUPLICATE_SMS_OPERATION_ID_IN_BATCH" });
+      seenSmsOperationIds.add(operationId);
+      smsOperationIds.add(operationId);
+      normalizedOperations.push({
+        ...rawOperation,
+        entity_type: "sms_event_review",
+        entity_key: `sms-event:${operationId}`,
+        immutable_source: true,
+        payload: { ...sourcePayload, provider_code: providerCode },
+      });
+      continue;
+    }
     if (entityType !== "sms_transaction") {
       normalizedOperations.push(rawOperation);
       continue;
