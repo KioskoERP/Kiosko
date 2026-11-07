@@ -47,4 +47,24 @@ class KioskoSmsActivationPolicyTest {
             ),
         )
     }
+
+    @Test fun invalidEventOrOpeningTimestampStaysInReview() {
+        assertEquals(
+            KioskoSmsActivationDecision.NEEDS_REVIEW,
+            KioskoSmsActivationPolicy.decide(
+                transactionAtEpochMs = 0L,
+                accountingStartedAtEpochMs = 200L,
+                hasRequiredTransactionFields = true,
+            ),
+        )
+        assertEquals(
+            KioskoSmsActivationDecision.NEEDS_REVIEW,
+            KioskoSmsActivationPolicy.decide(
+                transactionAtEpochMs = 200L,
+                accountingStartedAtEpochMs = 0L,
+                hasRequiredTransactionFields = true,
+            ),
+        )
+    }
+
 }
