@@ -151,9 +151,22 @@ class KioskoSmsAccountingRepository(
         require(ContextCompat.checkSelfPermission(appContext, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED) {
             "READ_SMS permission is required for historical import"
         }
-        requireNotNull(dao.getOutletSettings(session.organizationId, session.outletId)) {
+        val initialSettings = requireNotNull(dao.getOutletSettings(session.organizationId, session.outletId)) {
             "The point-of-sale SMS identity and consent must be saved before import"
         }
+        require(initialSettings.smsConsentAtEpochMs > 0L) {
+            "An active SMS consent is required before importing the inbox"
+        }
+
+        // Re-read a seven-day overlap before the latest known cursor. This catches delayed
+        // inbox rows while deterministic event IDs make the overlap idempotent.
+        val resumeCursor = maxOf(
+            initialSettings.historyImportedThroughEpochMs ?: 0L,
+            session.smsImportSinceEpochMs,
+        ).coerceAtLeast(0L)
+        val importFromEpochMs = if (resumeCursor > 0L) {
+            (resumeCursor - SMS_IMPORT_OVERLAP_MS).coerceAtLeast(0L)
+        } else null
 
         var scanned = 0
         var accepted = 0
@@ -161,6 +174,7 @@ class KioskoSmsAccountingRepository(
         var stored = 0
         var duplicates = 0
         var needsReview = 0
+        var maxCandidateDateEpochMs = initialSettings.historyImportedThroughEpochMs ?: 0L
 
         val projection = arrayOf(
             Telephony.Sms._ID,
@@ -171,8 +185,8 @@ class KioskoSmsAccountingRepository(
         appContext.contentResolver.query(
             Telephony.Sms.CONTENT_URI,
             projection,
-            null,
-            null,
+            importFromEpochMs?.let { "${Telephony.Sms.DATE} >= ?" },
+            importFromEpochMs?.let { arrayOf(it.toString()) },
             "${Telephony.Sms.DATE} ASC",
         )?.use { cursor ->
             val sourceIdIndex = cursor.getColumnIndexOrThrow(Telephony.Sms._ID)
@@ -188,6 +202,7 @@ class KioskoSmsAccountingRepository(
                     ignored++
                     continue
                 }
+                maxCandidateDateEpochMs = maxOf(maxCandidateDateEpochMs, date)
                 accepted++
                 val captureOutcome = capture(
                     session = session,
@@ -227,12 +242,18 @@ class KioskoSmsAccountingRepository(
             dao.updateOutletSettings(
                 latestSettings.copy(
                     historyImportCompletedAtEpochMs = completedAt,
+                    historyImportedThroughEpochMs = maxOf(
+                        latestSettings.historyImportedThroughEpochMs ?: 0L,
+                        maxCandidateDateEpochMs,
+                    ).takeIf { it > 0L },
                     updatedAtEpochMs = completedAt,
                 ),
             )
         }
         onProgress(scanned, stored)
-        return KioskoSmsImportSummary(scanned, accepted, ignored, stored, duplicates, needsReview)
+        return KioskoSmsImportSummary(
+            scanned, accepted, ignored, stored, duplicates, needsReview,
+        )
     }
 
     /**
@@ -973,6 +994,7 @@ class KioskoSmsAccountingRepository(
         const val STATUS_NEEDS_REVIEW = "NEEDS_REVIEW"
         const val STATUS_DUPLICATE_FRAUD = "DUPLICATE_FRAUD"
         const val ENTITY_TYPE_SMS_TRANSACTION = "sms_transaction"
+        private const val SMS_IMPORT_OVERLAP_MS = 7L * 24L * 60L * 60L * 1000L
         private val MANAGEMENT_ROLES = setOf("owner", "mother_account", "org_admin", "manager")
     }
 }
