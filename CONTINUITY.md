@@ -364,3 +364,18 @@ HEAD de reprise : `6898d6c1fb5a58ba471e5d6335188535ecdaa670` sur `main`.
 - Un workflow Playwright séparé exécute désormais le parcours admin. Il ne représente ni une preuve Supabase Auth/MFA réelle ni une recette Android physique.
 
 **Statut global : JAUNE.** Ne pas clôturer la validation sans le résultat final Android et PostgreSQL/pgTAP/lint. Aucun déploiement, APK publié ni migration de production effectué.
+
+
+### Résultats confirmés de la campagne — 8 novembre 2026
+
+- HEAD source de la relance Android : `74fa4754c68f8d5b65374ccc05b236ceb2e0d70f`.
+- [PostgreSQL 17 run 42490187970](https://github.com/KioskoERP/Kiosko/actions/runs/42490187970) : PASS intégral, migrations rejouées à blanc, pgTAP réussi, lint SQL réussi.
+- [Deno run 42489800141](https://github.com/KioskoERP/Kiosko/actions/runs/42489800141) : PASS 19/19.
+- [Admin E2E Playwright run 42489868405](https://github.com/KioskoERP/Kiosko/actions/runs/42489868405) : PASS avec backend simulé.
+- [Android run 42489800194](https://github.com/KioskoERP/Kiosko/actions/runs/42489800194) : 77 tests exécutés, 1 échec sur un test d'identité SMS qui fournissait deux horodatages différents alors que la clé événementielle inclut l'horodatage fournisseur.
+- Test aligné avec le contrat (même horodatage fournisseur, appareil et ID inbox différents) dans `74fa4754c68f8d5b65374ccc05b236ceb2e0d70f`.
+- [Android run 42490651655](https://github.com/KioskoERP/Kiosko/actions/runs/42490651655) : en cours au dernier contrôle. Ne pas déclarer Android vert avant le verdict final et la vérification des 14 signatures.
+- Recette Android sur appareil réel (Prompt 1.8), test 200 SMS, écran éteint, redémarrage, économie d'énergie, double SIM et 72 h : non exécutés sur téléphone physique.
+- Recette réelle Supabase Auth/MFA : non exécutée ; le Playwright admin utilise un backend simulé.
+
+Campagne automatisée **partiellement verte** ; statut global **JAUNE tant qu'Android n'est pas terminé et que la recette physique n'est pas faite**.

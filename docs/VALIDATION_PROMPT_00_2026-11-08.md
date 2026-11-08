@@ -41,3 +41,15 @@ Aucun déploiement Vercel, aucune publication APK, aucune migration Supabase dis
 ## Conclusion
 
 **Prompt 00 : JAUNE / validation partielle.** Les contrats Python, le typage Deno et la recette UI admin simulée sont verts. La clôture du socle reste conditionnée par le résultat final du build Android et par le replay complet PostgreSQL 17 avec pgTAP et lint. Les recettes Supabase Auth/MFA réelles et Android sur appareils physiques restent hors de la preuve actuelle.
+
+
+## Addendum — résultat consolidé au dernier contrôle du 8 novembre 2026
+
+- [PostgreSQL 17 run 42490187970](https://github.com/KioskoERP/Kiosko/actions/runs/42490187970) : **PASS intégral**, y compris replay complet, deuxième `db reset`, pgTAP (`All tests successful`) et `db lint --level error`.
+- [Deno run 42489800141](https://github.com/KioskoERP/Kiosko/actions/runs/42489800141) : **PASS**, les 19 fonctions typées.
+- [Playwright admin run 42489868405](https://github.com/KioskoERP/Kiosko/actions/runs/42489868405) : **PASS**, backend simulé.
+- [Android run 42489800194](https://github.com/KioskoERP/Kiosko/actions/runs/42489800194) : 77 tests exécutés, 1 échec dû à un test qui compare des horodatages fournisseurs différents tout en exigeant la même identité.
+- Correction du scénario JUnit dans `KioskoSmsEventIdentityTest.kt`, même horodatage fournisseur et IDs appareil/inbox distincts ; commit `74fa4754c68f8d5b65374ccc05b236ceb2e0d70f`.
+- [Android run 42490651655](https://github.com/KioskoERP/Kiosko/actions/runs/42490651655) : en cours au dernier contrôle ; aucun PASS de compilation/JUnit/signature n'est revendiqué.
+
+**Conclusion mise à jour : JAUNE.** PostgreSQL, contrats Python, Deno et admin browser E2E sont verts. Android reste à confirmer. La recette Android physique 4–5 téléphones/200 SMS/72 h et l'authentification réelle Supabase ne sont pas couvertes par ces runs.

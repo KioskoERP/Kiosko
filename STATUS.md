@@ -368,3 +368,14 @@ Rapport détaillé : [docs/VALIDATION_PROMPT_00_2026-11-08.md](docs/VALIDATION_P
 - Pas de test Android instrumenté ni de recette sur appareil physique dans le dépôt ; Supabase Auth/MFA réelle non testée.
 
 **Verdict : JAUNE.** Ne pas déclarer le Prompt 00 vert tant que le build Android et le replay PostgreSQL/pgTAP/lint n'ont pas terminé avec succès.
+
+
+### Addendum validation — 8 novembre 2026
+
+- PostgreSQL run 42490187970 : **PASS complet** — démarrage de stack locale, rejeu et reset des migrations, pgTAP (`All tests successful`), lint SQL niveau error.
+- Deno run 42489800141 : **PASS 19/19**.
+- Playwright admin run 42489868405 : **PASS**, backend simulé.
+- Android run 42489800194 : 77 tests, 1 échec sur l'identité SMS (horodatage incohérent dans le test) après compilation des variantes. Test révisé dans le commit `74fa4754c68f8d5b65374ccc05b236ceb2e0d70f`.
+- Android run 42490651655 : **EN COURS** au dernier contrôle ; build, JUnit et apksigner non confirmés.
+
+Statut de campagne : **JAUNE en attente du verdict Android**. Tests physiques sur 4–5 téléphones, batterie/rafale/72 h et vrai Supabase Auth/MFA restent distincts et non exécutés.

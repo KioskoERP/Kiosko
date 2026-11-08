@@ -167,3 +167,13 @@ Révision contrôlée : `e8bdca7759adbf08852536b71dcaa1886e6710f3`.
 ## Campagne Prompt 00 — 8 novembre 2026
 
 Voir le [rapport de validation Prompt 00](docs/VALIDATION_PROMPT_00_2026-11-08.md) : contrats Python **271/271 PASS**, Deno **19/19 PASS**, parcours Playwright admin **PASS**. Le build des sept applications Android et le replay PostgreSQL 17/pgTAP/lint restent en cours de verdict au dernier contrôle. Le parcours web utilise un backend simulé ; aucune recette Android sur appareil ni authentification Supabase réelle n'est revendiquée.
+
+
+### Mise à jour des validations — 8 novembre 2026
+
+- [PostgreSQL 17 — run 42490187970](https://github.com/KioskoERP/Kiosko/actions/runs/42490187970) : **PASS** — stack locale, rejeu complet des migrations, `supabase db reset`, pgTAP (`All tests successful`) et `supabase db lint --level error`.
+- [Deno — run 42489800141](https://github.com/KioskoERP/Kiosko/actions/runs/42489800141) : **PASS**, 19/19 entrypoints.
+- [Admin navigateur — run 42489868405](https://github.com/KioskoERP/Kiosko/actions/runs/42489868405) : **PASS** avec backend simulé.
+- [Android — run 42490651655](https://github.com/KioskoERP/Kiosko/actions/runs/42490651655) : relance en cours après correction du test d'identité SMS ; verdict de compilation/JUnit/signature encore attendu.
+
+Le premier Android run a exécuté 77 tests et échoué sur un scénario qui comparait des horodatages différents. Le test a été corrigé pour vérifier le même horodatage fournisseur avec des appareils et IDs Android différents. Le build Android n'est pas déclaré vert avant que le nouveau job termine.
