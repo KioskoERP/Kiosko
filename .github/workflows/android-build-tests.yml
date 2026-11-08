@@ -97,3 +97,5 @@ jobs:
         if: always()
         run: gradle --stop
 # Prompt 00 validation requested explicitly by the project owner (2026-11-08).
+
+# Prompt 00 acceptance rerun on current main source — 2026-11-08.

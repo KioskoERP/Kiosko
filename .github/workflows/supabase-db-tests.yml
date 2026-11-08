@@ -69,3 +69,5 @@ jobs:
             echo "Supabase CLI was not installed; no local stack was started."
           fi
 # Prompt 00 validation requested explicitly by the project owner (2026-11-08).
+
+# Prompt 00 acceptance rerun on current main source — 2026-11-08.

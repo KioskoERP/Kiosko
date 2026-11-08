@@ -43,3 +43,5 @@ jobs:
           test "${#entrypoints[@]}" -eq 19
           deno check "${entrypoints[@]}"
 # Prompt 00 validation requested explicitly by the project owner (2026-11-08).
+
+# Prompt 00 acceptance rerun on current main source — 2026-11-08.
