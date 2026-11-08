@@ -1,0 +1,45 @@
+name: Prompt 00 admin console browser E2E
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "admin-web/**"
+      - "scripts/test-admin-web-mock.py"
+      - ".github/workflows/prompt00-admin-e2e.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "admin-web/**"
+      - "scripts/test-admin-web-mock.py"
+      - ".github/workflows/prompt00-admin-e2e.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prompt00-admin-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  admin-browser-e2e:
+    name: Admin console browser journey (mock backend)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Playwright and Chromium
+        run: |
+          python -m pip install --disable-pip-version-check playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Run admin console browser journey
+        run: python scripts/test-admin-web-mock.py

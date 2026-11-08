@@ -68,13 +68,12 @@ window.__mockClient={
 '''
 
     browser_args = ["--no-sandbox", "--disable-dev-shm-usage"]
-    executable = os.environ.get("CHROMIUM_PATH") or "/usr/bin/chromium"
+    executable = os.environ.get("CHROMIUM_PATH")
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(
-            headless=True,
-            executable_path=executable,
-            args=browser_args,
-        )
+        launch_options = {"headless": True, "args": browser_args}
+        if executable:
+            launch_options["executable_path"] = executable
+        browser = playwright.chromium.launch(**launch_options)
         page = browser.new_page(viewport={"width": 1280, "height": 900})
         page_errors: list[str] = []
         page.on("pageerror", lambda exc: page_errors.append(str(exc)))
