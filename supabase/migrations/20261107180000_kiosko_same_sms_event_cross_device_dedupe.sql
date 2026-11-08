@@ -97,7 +97,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 BEGIN
   IF NEW.app_key IS DISTINCT FROM 'kiosko'
      OR NEW.entity_type IS DISTINCT FROM 'sms_event_review'
@@ -107,7 +107,7 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  IF NEW.entity_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+  IF NEW.entity_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 
      AND NEW.client_mutation_id=NEW.entity_id::uuid THEN
     NEW.outcome := 'accepted';
@@ -122,7 +122,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION private.accept_same_kiosko_sms_review_replay() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION private.accept_same_kiosko_sms_review_replay() TO service_role;
