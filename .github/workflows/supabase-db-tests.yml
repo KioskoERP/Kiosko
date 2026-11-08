@@ -63,3 +63,4 @@ jobs:
       - name: Stop local Supabase stack
         if: always()
         run: supabase stop
+# Prompt 00 validation requested explicitly by the project owner (2026-11-08).
