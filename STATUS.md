@@ -1,6 +1,6 @@
 # Kiosko — Statut d'exécution
 
-Mise à jour : 5 novembre 2026. Dépôt cible : `KioskoERP/Kiosko`, branche `main`.
+Mise à jour : 8 novembre 2026. Dépôt cible : `KioskoERP/Kiosko`, branche `main`.
 
 ## Synthèse
 
@@ -354,3 +354,17 @@ HEAD contrôlé : `e8bdca7759adbf08852536b71dcaa1886e6710f3`.
 - Harnais Kotlin/JVM ciblé : **15/15 PASS** (moteur OM, activation, redaction, finalisation MTN). Contrôles sources GitHub : **12/12 PASS**.
 
 Le float MTN n'est toujours pas intégré au ledger Room; ce correctif empêche l'exception et garantit le traitement prudent, il ne comptabilise pas encore AXX. JUnit/Gradle complet, Android, PostgreSQL, Deno et recette appareil restent à exécuter. Statut **JAUNE**.
+
+
+## Campagne transversale Prompt 00 — 8 novembre 2026
+
+Rapport détaillé : [docs/VALIDATION_PROMPT_00_2026-11-08.md](docs/VALIDATION_PROMPT_00_2026-11-08.md).
+
+- Contrats Python : **271/271 PASS** après réalignement de quatre contrats obsolètes.
+- Edge Functions : **19/19 PASS** avec Deno ; le comptage CI a été corrigé de 17 à 19.
+- Console admin : parcours navigateur Playwright **PASS** avec backend simulé.
+- Android sept applications : build debug/release, JUnit et vérification des APK **en cours** au dernier contrôle.
+- PostgreSQL 17 : replay relancé après correction de la dernière migration ; pgTAP et lint **en attente du verdict du job**.
+- Pas de test Android instrumenté ni de recette sur appareil physique dans le dépôt ; Supabase Auth/MFA réelle non testée.
+
+**Verdict : JAUNE.** Ne pas déclarer le Prompt 00 vert tant que le build Android et le replay PostgreSQL/pgTAP/lint n'ont pas terminé avec succès.

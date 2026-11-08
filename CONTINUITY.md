@@ -1,6 +1,6 @@
 # Kiosko — Continuité d'exécution
 
-Mise à jour : 4 novembre 2026.
+Mise à jour : 8 novembre 2026.
 
 ## Révision de référence et état des validations
 
@@ -348,3 +348,19 @@ Prompt 1.3 — compléter le moteur de soldes multi-réseaux et stocks (floats p
 - Cette correction sécurise la file et l'activation, mais le crédit du float MTN n'est pas encore comptabilisé dans Room. Le moteur multi-services existe mais reste non intégré à ce repository.
 
 **Prompt 1.2 demeure JAUNE** tant que JUnit/Gradle, build Android/Room, tests de base jetable et recette appareil ne sont pas exécutés.
+
+
+## Reprise — campagne de validation Prompt 00 — 8 novembre 2026
+
+HEAD de reprise : `6898d6c1fb5a58ba471e5d6335188535ecdaa670` sur `main`.
+
+- [Rapport de campagne](docs/VALIDATION_PROMPT_00_2026-11-08.md).
+- Python contracts : 271/271 PASS ; contrats obsolètes Prompt 06/07/15 et ledger des migrations corrigés.
+- [Deno run 42489800141](https://github.com/KioskoERP/Kiosko/actions/runs/42489800141) : PASS, 19 entrypoints.
+- [Admin browser E2E run 42489868405](https://github.com/KioskoERP/Kiosko/actions/runs/42489868405) : PASS, backend simulé.
+- [Android run 42489800194](https://github.com/KioskoERP/Kiosko/actions/runs/42489800194) : en cours au dernier contrôle ; corrige le doublon `normalizedBody` révélé par le run initial.
+- [PostgreSQL run 42490187970](https://github.com/KioskoERP/Kiosko/actions/runs/42490187970) : en cours sur environnement local jetable, après correction du corps PL/pgSQL dans la migration de déduplication multi-appareil.
+- Le premier replay PostgreSQL a appliqué les migrations précédentes et a isolé une erreur syntaxique dans `20261107180000_kiosko_same_sms_event_cross_device_dedupe.sql`; correction poussée dans `6898d6c1`.
+- Un workflow Playwright séparé exécute désormais le parcours admin. Il ne représente ni une preuve Supabase Auth/MFA réelle ni une recette Android physique.
+
+**Statut global : JAUNE.** Ne pas clôturer la validation sans le résultat final Android et PostgreSQL/pgTAP/lint. Aucun déploiement, APK publié ni migration de production effectué.

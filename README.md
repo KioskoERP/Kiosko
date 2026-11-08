@@ -29,7 +29,7 @@ Famille de sept applications Android partageant un noyau commun et un backend Su
 
 ## État de validation
 
-**Statut global : JAUNE — Deno vert ; tests PostgreSQL et build Android à relancer après corrections.**
+**Statut global : JAUNE — contrats Python 271/271, Deno 19/19 et recette Chromium admin verts ; build Android et PostgreSQL 17 encore en cours de confirmation.**
 
 Validations GitHub Actions du 3 novembre 2026 :
 - [Edge Functions — run 41623043983](https://github.com/KioskoERP/Kiosko/actions/runs/41623043983) : **SUCCÈS**. Deno 2.9.8 a contrôlé les 17 points d’entrée, sans erreur.
@@ -162,3 +162,8 @@ Révision contrôlée : `e8bdca7759adbf08852536b71dcaa1886e6710f3`.
 - Harnais Kotlin/JVM ciblé : **15 assertions PASS**; vérification source GitHub : **12/12 invariants PASS**. Ces résultats ne remplacent pas Gradle/JUnit/Android.
 
 **Statut global : JAUNE.** Le ledger multi-services reste non raccordé à Room; aucune API IA distante n'est appelée.
+
+
+## Campagne Prompt 00 — 8 novembre 2026
+
+Voir le [rapport de validation Prompt 00](docs/VALIDATION_PROMPT_00_2026-11-08.md) : contrats Python **271/271 PASS**, Deno **19/19 PASS**, parcours Playwright admin **PASS**. Le build des sept applications Android et le replay PostgreSQL 17/pgTAP/lint restent en cours de verdict au dernier contrôle. Le parcours web utilise un backend simulé ; aucune recette Android sur appareil ni authentification Supabase réelle n'est revendiquée.
