@@ -24,8 +24,12 @@ class KioskoSmsEventIdentityTest {
     )
 
     @Test
-    fun importAndLiveCaptureOnSameDeviceResolveToSameProviderRowIdentity() {
-        assertEquals(create(), create(timestampEpochMs = 1_800_000_000_500L))
+    fun importAndLiveCaptureUsingSameProviderTimestampResolveToSameIdentity() {
+        val providerTimestamp = 1_800_000_000_000L
+        assertEquals(
+            create(deviceId = "device-live", timestampEpochMs = providerTimestamp, sourceMessageId = "145"),
+            create(deviceId = "device-import", timestampEpochMs = providerTimestamp, sourceMessageId = "991"),
+        )
     }
 
     @Test
