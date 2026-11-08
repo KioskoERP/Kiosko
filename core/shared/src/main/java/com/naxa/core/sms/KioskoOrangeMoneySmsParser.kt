@@ -149,7 +149,6 @@ object KioskoOrangeMoneySmsParser {
             )
         }
 
-        val normalizedBody = normalizeText(body)
         val status = when {
             containsAny(normalizedBody, "annule", "annulation", "cancelled", "canceled") ->
                 KioskoOrangeMoneyTransactionStatus.CANCELLED

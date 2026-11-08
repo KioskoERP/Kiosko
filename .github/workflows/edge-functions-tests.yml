@@ -40,6 +40,6 @@ jobs:
         run: |
           set -euo pipefail
           mapfile -t entrypoints < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -type f | sort)
-          test "${#entrypoints[@]}" -eq 17
+          test "${#entrypoints[@]}" -eq 19
           deno check "${entrypoints[@]}"
 # Prompt 00 validation requested explicitly by the project owner (2026-11-08).

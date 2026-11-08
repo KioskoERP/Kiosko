@@ -85,7 +85,8 @@ class KioskoPrompt15DeviceRecoveryTests(unittest.TestCase):
     def test_accounting_opening_and_ledger_are_recovered_with_server_records(self):
         repository = read("core/shared/src/main/java/com/naxa/core/offline/KioskoSmsAccountingRepository.kt")
         self.assertIn('entityType = "accounting_opening"', repository)
-        self.assertIn('entityType = "sms_transaction"', repository)
+        self.assertIn('"sms_transaction" -> {', repository)
+        self.assertIn("entityType = entityType", repository)
         self.assertIn("queueAccountingOpening", repository)
         self.assertIn("commercial_phone", repository)
         self.assertIn("restoreSynchronizedDocuments", repository)

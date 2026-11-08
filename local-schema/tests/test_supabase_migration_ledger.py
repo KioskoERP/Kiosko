@@ -28,6 +28,8 @@ EXPECTED_VERSIONS = [
     "20261102160000_prompt_11_apk_security_exports.sql",
     "20261104100000_kiosko_sms_duplicate_fraud.sql",
     "20261104132000_kiosko_login_outlet_selection.sql",
+    "20261107170000_kiosko_prompt_15_device_recovery.sql",
+    "20261107180000_kiosko_same_sms_event_cross_device_dedupe.sql",
 ]
 
 
