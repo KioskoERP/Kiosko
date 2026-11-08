@@ -2,7 +2,7 @@ package com.naxa.core.offline
 
 enum class KioskoMtnFinalizationDecision {
     NOT_CONFIRMED,
-    MERCHANT_LEDGER_NOT_READY,
+    READY_TO_POST,
     MERCHANT_IDENTITY_UNCONFIRMED,
 }
 
@@ -17,7 +17,7 @@ object KioskoMtnFinalizationPolicy {
         identityOutcome: String?,
     ): KioskoMtnFinalizationDecision = when {
         sourceStatus != "CONFIRMED" -> KioskoMtnFinalizationDecision.NOT_CONFIRMED
-        identityOutcome == "MERCHANT_BENEFICIARY" -> KioskoMtnFinalizationDecision.MERCHANT_LEDGER_NOT_READY
+        identityOutcome == "MERCHANT_BENEFICIARY" -> KioskoMtnFinalizationDecision.READY_TO_POST
         else -> KioskoMtnFinalizationDecision.MERCHANT_IDENTITY_UNCONFIRMED
     }
 }

@@ -22,6 +22,18 @@ interface KioskoAccountingDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     fun createOpening(opening: KioskoAccountingOpeningEntity)
 
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    fun insertMultiServiceOpenings(openings: List<KioskoMultiServiceOpeningEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    fun insertMultiServiceOpening(opening: KioskoMultiServiceOpeningEntity)
+
+    @Query("SELECT * FROM kiosko_multi_service_openings WHERE organization_id=:organizationId AND outlet_id=:outletId ORDER BY account_code")
+    fun multiServiceOpenings(organizationId: String, outletId: String): List<KioskoMultiServiceOpeningEntity>
+
+    @Query("SELECT * FROM kiosko_multi_service_openings WHERE organization_id=:organizationId AND outlet_id=:outletId AND account_code=:accountCode LIMIT 1")
+    fun multiServiceOpening(organizationId: String, outletId: String, accountCode: String): KioskoMultiServiceOpeningEntity?
+
     @Query(
         "SELECT * FROM kiosko_accounting_openings WHERE organization_id=:organizationId AND outlet_id=:outletId LIMIT 1",
     )

@@ -94,3 +94,21 @@ data class KioskoLedgerEntryEntity(
     @ColumnInfo(name = "delta_xaf") val deltaXaf: Long,
     @ColumnInfo(name = "created_at_epoch_ms") val createdAtEpochMs: Long,
 )
+
+
+/**
+ * Immutable XAF opening snapshots for network/service subledgers. Values are kept per
+ * network/service, never per SIM number. Core OM, cash and commission use the legacy opening.
+ */
+@Entity(
+    tableName = "kiosko_multi_service_openings",
+    primaryKeys = ["organization_id", "outlet_id", "account_code"],
+)
+data class KioskoMultiServiceOpeningEntity(
+    @ColumnInfo(name = "organization_id") val organizationId: String,
+    @ColumnInfo(name = "outlet_id") val outletId: String,
+    @ColumnInfo(name = "account_code") val accountCode: String,
+    @ColumnInfo(name = "opening_xaf") val openingXaf: Long,
+    @ColumnInfo(name = "created_by_user_id") val createdByUserId: String,
+    @ColumnInfo(name = "created_at_epoch_ms") val createdAtEpochMs: Long,
+)

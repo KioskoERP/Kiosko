@@ -4,9 +4,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class KioskoMtnFinalizationPolicyTest {
-    @Test fun confirmedMerchantPaymentStaysReviewOnlyUntilMtnFloatLedgerExists() {
+    @Test fun confirmedMerchantPaymentIsReadyForItsDedicatedMtnFloatLedger() {
         assertEquals(
-            KioskoMtnFinalizationDecision.MERCHANT_LEDGER_NOT_READY,
+            KioskoMtnFinalizationDecision.READY_TO_POST,
             KioskoMtnFinalizationPolicy.decide(
                 sourceStatus = "CONFIRMED",
                 identityOutcome = "MERCHANT_BENEFICIARY",

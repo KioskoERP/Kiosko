@@ -13,6 +13,12 @@ import com.naxa.core.accounting.KioskoBalances
 import com.naxa.core.accounting.KioskoLedgerAccount
 import com.naxa.core.accounting.KioskoLedgerEntry
 import com.naxa.core.accounting.KioskoLedgerEntryEntity
+import com.naxa.core.accounting.KioskoMultiServiceOpeningEntity
+import com.naxa.core.accounting.KioskoMultiServiceAccountingEngine
+import com.naxa.core.accounting.KioskoMultiServiceBalances
+import com.naxa.core.accounting.KioskoMultiServiceOperation
+import com.naxa.core.accounting.KioskoMultiServiceOperationType
+import com.naxa.core.accounting.KioskoMultiServiceStatus
 import com.naxa.core.accounting.KioskoPostingResult
 import com.naxa.core.accounting.KioskoSmsOutletSettingsEntity
 import com.naxa.core.accounting.KioskoSmsTransactionEntity
@@ -273,6 +279,7 @@ class KioskoSmsAccountingRepository(
         openingOmXaf: Long,
         openingCashXaf: Long,
         openingCommissionXaf: Long,
+        openingOtherAccounts: Map<String, Long> = emptyMap(),
     ) {
         requireKioskoSession(session)
         requireManagementRole(session)
@@ -282,6 +289,10 @@ class KioskoSmsAccountingRepository(
         require(openingOmXaf >= 0L && openingCashXaf >= 0L && openingCommissionXaf >= 0L) {
             "Opening balances cannot be negative"
         }
+        require(openingOtherAccounts.all { (account, amount) ->
+            KioskoMultiServiceBalances.isValidAccountCode(account) &&
+                account !in setOf("OM_FLOAT", "CASH_STOCK", "COMMISSION") && amount >= 0L
+        }) { "Additional opening accounts must be valid, non-core account codes with non-negative XAF balances" }
 
         var shouldScheduleSync = false
         database.withTransaction {
@@ -294,6 +305,7 @@ class KioskoSmsAccountingRepository(
             require(currentSettings.smsConsentAtEpochMs > 0L && hasSmsPermissions()) {
                 "Current SMS consent and READ_SMS/RECEIVE_SMS permissions are required to open automated accounting"
             }
+            val createdAt = System.currentTimeMillis()
             dao.createOpening(
                 KioskoAccountingOpeningEntity(
                     organizationId = session.organizationId,
@@ -303,9 +315,23 @@ class KioskoSmsAccountingRepository(
                     openingCashXaf = openingCashXaf,
                     openingCommissionXaf = openingCommissionXaf,
                     createdByUserId = session.userId,
-                    createdAtEpochMs = System.currentTimeMillis(),
+                    createdAtEpochMs = createdAt,
                 ),
             )
+            if (openingOtherAccounts.isNotEmpty()) {
+                dao.insertMultiServiceOpenings(
+                    openingOtherAccounts.toSortedMap().map { (accountCode, amountXaf) ->
+                        KioskoMultiServiceOpeningEntity(
+                            organizationId = session.organizationId,
+                            outletId = session.outletId,
+                            accountCode = accountCode,
+                            openingXaf = amountXaf,
+                            createdByUserId = session.userId,
+                            createdAtEpochMs = createdAt,
+                        )
+                    },
+                )
+            }
             queueAccountingOpening(
                 session,
                 requireNotNull(dao.getOpening(session.organizationId, session.outletId)),
@@ -424,6 +450,12 @@ class KioskoSmsAccountingRepository(
         return balancesFor(opening)
     }
 
+    suspend fun currentAccountBalances(session: KioskoAuthSession): Map<String, Long> {
+        requireKioskoSession(session)
+        val opening = dao.getOpening(session.organizationId, session.outletId) ?: return emptyMap()
+        return multiServiceBalancesFor(opening).amounts
+    }
+
     suspend fun serverRecoveryCursor(session: KioskoAuthSession): String? {
         requireKioskoSession(session)
         return dao.getOutletSettings(session.organizationId, session.outletId)?.serverRecoveryCursor
@@ -487,6 +519,34 @@ class KioskoSmsAccountingRepository(
                                     existingOpening.openingCashXaf == opening.openingCashXaf &&
                                     existingOpening.openingCommissionXaf == opening.openingCommissionXaf
                             ) { "Local and server accounting openings differ; manual reconciliation is required" }
+                        }
+
+                        val multiOpenings = payload.optJSONArray("multi_service_openings") ?: JSONArray()
+                        for (index in 0 until multiOpenings.length()) {
+                            val item = multiOpenings.optJSONObject(index) ?: continue
+                            val accountCode = item.optString("account_code")
+                            val amount = item.optLong("opening_xaf", -1L)
+                            require(KioskoMultiServiceBalances.isValidAccountCode(accountCode) &&
+                                accountCode !in setOf("OM_FLOAT", "CASH_STOCK", "COMMISSION") && amount >= 0L) {
+                                "Server multi-service opening is malformed"
+                            }
+                            val existingMulti = dao.multiServiceOpening(session.organizationId, session.outletId, accountCode)
+                            if (existingMulti == null) {
+                                dao.insertMultiServiceOpening(
+                                    KioskoMultiServiceOpeningEntity(
+                                        organizationId = session.organizationId,
+                                        outletId = session.outletId,
+                                        accountCode = accountCode,
+                                        openingXaf = amount,
+                                        createdByUserId = item.optString("created_by_user_id").ifBlank { opening.createdByUserId },
+                                        createdAtEpochMs = item.optLong("created_at_epoch_ms", opening.createdAtEpochMs),
+                                    ),
+                                )
+                            } else {
+                                require(existingMulti.openingXaf == amount) {
+                                    "Local and server multi-service openings differ; manual reconciliation is required"
+                                }
+                            }
                         }
 
                         val commercialPhone = payload.optString("commercial_phone").takeIf { it.isNotBlank() && it != "null" }
@@ -966,7 +1026,7 @@ class KioskoSmsAccountingRepository(
         transaction: KioskoSmsTransactionEntity,
     ): KioskoSmsTransactionEntity {
         if (transaction.providerCode == "mtn_mobile_money") {
-            return finalizeMtnPendingTransaction(opening, transaction)
+            return finalizeMtnPendingTransaction(session, opening, transaction)
         }
 
         when (
@@ -1052,7 +1112,8 @@ class KioskoSmsAccountingRepository(
         }
     }
 
-    private fun finalizeMtnPendingTransaction(
+    private suspend fun finalizeMtnPendingTransaction(
+        session: KioskoAuthSession,
         opening: KioskoAccountingOpeningEntity,
         transaction: KioskoSmsTransactionEntity,
     ): KioskoSmsTransactionEntity {
@@ -1090,17 +1151,102 @@ class KioskoSmsAccountingRepository(
                 recordStatus = transaction.sourceStatus ?: STATUS_NEEDS_REVIEW,
                 countForBalances = false,
             )
-            KioskoMtnFinalizationDecision.MERCHANT_LEDGER_NOT_READY -> transaction.copy(
-                recordStatus = STATUS_NEEDS_REVIEW,
-                issueCode = "MTN_FLOAT_LEDGER_NOT_YET_IMPLEMENTED",
-                countForBalances = false,
-            )
             KioskoMtnFinalizationDecision.MERCHANT_IDENTITY_UNCONFIRMED -> transaction.copy(
                 recordStatus = STATUS_NEEDS_REVIEW,
                 issueCode = "MTN_MERCHANT_IDENTITY_NOT_CONFIRMED",
                 countForBalances = false,
             )
+            KioskoMtnFinalizationDecision.READY_TO_POST -> {
+                if (dao.multiServiceOpening(
+                        session.organizationId,
+                        session.outletId,
+                        "FLOAT_MTN_MOBILE_MONEY",
+                    ) == null
+                ) {
+                    return transaction.copy(
+                        recordStatus = STATUS_NEEDS_REVIEW,
+                        issueCode = "MTN_FLOAT_OPENING_REQUIRED",
+                        countForBalances = false,
+                    )
+                }
+                val amount = transaction.amountXaf ?: return transaction.copy(
+                    recordStatus = STATUS_NEEDS_REVIEW,
+                    issueCode = "MTN_AMOUNT_MISSING",
+                    countForBalances = false,
+                )
+                val operation = KioskoMultiServiceOperation(
+                    sourceTransactionId = transaction.id,
+                    type = KioskoMultiServiceOperationType.MERCHANT_PAYMENT_RECEIVED,
+                    status = KioskoMultiServiceStatus.CONFIRMED,
+                    amountXaf = amount,
+                    networkCode = "mtn_mobile_money",
+                    commissionXaf = null,
+                )
+                val posting = KioskoMultiServiceAccountingEngine.post(
+                    operation = operation,
+                    balances = multiServiceBalancesFor(opening),
+                    alreadyPostedSourceIds = dao.postedSourceTransactionIds(
+                        session.organizationId,
+                        session.outletId,
+                    ).toSet(),
+                )
+                when (posting) {
+                    is com.naxa.core.accounting.KioskoMultiServicePostingResult.Rejected -> transaction.copy(
+                        recordStatus = STATUS_NEEDS_REVIEW,
+                        accountingKind = operation.type.name,
+                        issueCode = posting.reason.name,
+                        countForBalances = false,
+                    )
+                    is com.naxa.core.accounting.KioskoMultiServicePostingResult.Posted -> {
+                        val createdAt = System.currentTimeMillis()
+                        val entries = posting.entries.map { entry ->
+                            KioskoLedgerEntryEntity(
+                                entryId = stableId("${transaction.id}:${entry.accountCode}"),
+                                organizationId = session.organizationId,
+                                outletId = session.outletId,
+                                sourceTransactionId = transaction.id,
+                                transactionId = transaction.transactionId
+                                    ?: error("MTN ledger entry requires the provider transaction ID"),
+                                account = entry.accountCode,
+                                deltaXaf = entry.deltaXaf,
+                                createdAtEpochMs = createdAt,
+                            )
+                        }
+                        if (entries.isNotEmpty()) dao.insertLedgerEntries(entries)
+                        transaction.copy(
+                            recordStatus = STATUS_POSTED,
+                            accountingKind = operation.type.name,
+                            issueCode = null,
+                            isHistorical = false,
+                            countForBalances = true,
+                        )
+                    }
+                }
+            }
         }
+    }
+
+    /**
+     * All network/service balances are reconstructed from immutable opening snapshots and
+     * append-only ledger entries. Missing network openings are not inferred from customer SMS
+     * balances and therefore remain zero until an operator reconciles the point-of-sale float.
+     */
+    private fun multiServiceBalancesFor(opening: KioskoAccountingOpeningEntity): KioskoMultiServiceBalances {
+        val amounts = linkedMapOf(
+            KioskoMultiServiceAccountingEngine.ORANGE_FLOAT_ACCOUNT to opening.openingOmXaf,
+            KioskoMultiServiceAccountingEngine.CASH_ACCOUNT to opening.openingCashXaf,
+            KioskoMultiServiceAccountingEngine.COMMISSION_ACCOUNT to opening.openingCommissionXaf,
+        )
+        dao.multiServiceOpenings(opening.organizationId, opening.outletId).forEach { row ->
+            amounts[row.accountCode] = row.openingXaf
+        }
+        dao.ledgerEntries(opening.organizationId, opening.outletId)
+            .groupBy { it.account }
+            .forEach { (accountCode, entries) ->
+                val delta = entries.fold(0L) { total, entry -> Math.addExact(total, entry.deltaXaf) }
+                amounts[accountCode] = Math.addExact(amounts[accountCode] ?: 0L, delta)
+            }
+        return KioskoMultiServiceBalances(amounts)
     }
 
     private fun balancesFor(opening: KioskoAccountingOpeningEntity): KioskoBalances = KioskoBalances(
@@ -1150,6 +1296,16 @@ class KioskoSmsAccountingRepository(
             put("created_at_epoch_ms", opening.createdAtEpochMs)
             put("commercial_phone", settings.commercialPhone)
             put("commercial_account_name", settings.commercialAccountName)
+            put("multi_service_openings", JSONArray().apply {
+                dao.multiServiceOpenings(session.organizationId, session.outletId).forEach { account ->
+                    put(JSONObject().apply {
+                        put("account_code", account.accountCode)
+                        put("opening_xaf", account.openingXaf)
+                        put("created_by_user_id", account.createdByUserId)
+                        put("created_at_epoch_ms", account.createdAtEpochMs)
+                    })
+                }
+            })
         }.toString()
         SyncPayloadSafety.requireSafe(payload)
         val now = Instant.ofEpochMilli(opening.createdAtEpochMs).toString()

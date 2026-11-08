@@ -26,6 +26,7 @@ import com.naxa.core.subscription.SubscriptionAccessSnapshotDao
 import com.naxa.core.accounting.KioskoAccountingDao
 import com.naxa.core.accounting.KioskoAccountingOpeningEntity
 import com.naxa.core.accounting.KioskoLedgerEntryEntity
+import com.naxa.core.accounting.KioskoMultiServiceOpeningEntity
 import com.naxa.core.accounting.KioskoSmsOutletSettingsEntity
 import com.naxa.core.accounting.KioskoSmsTransactionEntity
 
@@ -156,8 +157,9 @@ interface SyncClockDao {
         SubscriptionAccessSnapshotEntity::class,
         KioskoSmsOutletSettingsEntity::class, KioskoAccountingOpeningEntity::class,
         KioskoSmsTransactionEntity::class, KioskoLedgerEntryEntity::class,
+        KioskoMultiServiceOpeningEntity::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = false,
 )
 abstract class KioskoOfflineDatabase : RoomDatabase() {
@@ -235,6 +237,11 @@ abstract class KioskoOfflineDatabase : RoomDatabase() {
         val MIGRATION_9_10 = object : Migration(9, 10) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE kiosko_sms_outlet_settings ADD COLUMN server_recovery_cursor TEXT")
+            }
+        }
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS kiosko_multi_service_openings (organization_id TEXT NOT NULL, outlet_id TEXT NOT NULL, account_code TEXT NOT NULL, opening_xaf INTEGER NOT NULL CHECK(opening_xaf >= 0), created_by_user_id TEXT NOT NULL, created_at_epoch_ms INTEGER NOT NULL, PRIMARY KEY(organization_id, outlet_id, account_code))")
             }
         }
     }
@@ -351,6 +358,7 @@ object KioskoOfflineDatabaseFactory {
                 KioskoOfflineDatabase.MIGRATION_7_8,
                 KioskoOfflineDatabase.MIGRATION_8_9,
                 KioskoOfflineDatabase.MIGRATION_9_10,
+                KioskoOfflineDatabase.MIGRATION_10_11,
             )
             .build()
             .also { database ->

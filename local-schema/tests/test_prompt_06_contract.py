@@ -22,13 +22,13 @@ class Prompt06ArtifactContractTests(unittest.TestCase):
 
     def test_room_db_has_backward_migration_and_notification_entities(self):
         source = (ROOT / "core/shared/src/main/java/com/naxa/core/offline/SyncDatabase.kt").read_text()
-        self.assertIn("version = 10", source)
+        self.assertIn("version = 11", source)
         self.assertIn("MIGRATION_1_2", source)
         self.assertIn("MIGRATION_2_3", source)
         self.assertIn("local_notifications", source)
         self.assertIn("alert_threshold_state", source)
         migration_registration = source.split(".addMigrations(", 1)[1].split(".build()", 1)[0]
-        for migration in ("MIGRATION_1_2", "MIGRATION_2_3", "MIGRATION_3_4", "MIGRATION_4_5", "MIGRATION_5_6", "MIGRATION_6_7", "MIGRATION_7_8", "MIGRATION_8_9", "MIGRATION_9_10"):
+        for migration in ("MIGRATION_1_2", "MIGRATION_2_3", "MIGRATION_3_4", "MIGRATION_4_5", "MIGRATION_5_6", "MIGRATION_6_7", "MIGRATION_7_8", "MIGRATION_8_9", "MIGRATION_9_10", "MIGRATION_10_11"):
             with self.subTest(migration=migration):
                 self.assertIn(migration, migration_registration)
 

@@ -136,5 +136,29 @@ class KioskoMultiServiceAccountingEngineTest {
         assertEquals(KioskoMultiServiceRejection.INVALID_COMMISSION, rejected.reason)
         assertEquals(opening, rejected.unchangedBalances)
     }
+    @Test fun merchantReceiptDoesNotUsePayerWalletBalanceOrTouchCashAndCommission() {
+        val opening = KioskoMultiServiceBalances(mapOf(
+            "FLOAT_MTN_MOBILE_MONEY" to 12_000L,
+            "CASH_STOCK" to 25_000L,
+            "COMMISSION" to 800L,
+        ))
+        val result = KioskoMultiServiceAccountingEngine.post(
+            KioskoMultiServiceOperation(
+                sourceTransactionId = "mtn-axx-merchant-verified",
+                type = KioskoMultiServiceOperationType.MERCHANT_PAYMENT_RECEIVED,
+                status = KioskoMultiServiceStatus.CONFIRMED,
+                amountXaf = 2_550L,
+                networkCode = "mtn_mobile_money",
+                commissionXaf = null,
+            ),
+            opening,
+            emptySet(),
+        ) as KioskoMultiServicePostingResult.Posted
+        assertEquals(14_550L, result.balances.balance("FLOAT_MTN_MOBILE_MONEY"))
+        assertEquals(25_000L, result.balances.balance("CASH_STOCK"))
+        assertEquals(800L, result.balances.balance("COMMISSION"))
+        assertEquals(listOf("FLOAT_MTN_MOBILE_MONEY"), result.entries.map { it.accountCode })
+    }
+
 
 }

@@ -62,6 +62,8 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
     var openingOm by remember(session.outletId) { mutableStateOf("0") }
     var openingCash by remember(session.outletId) { mutableStateOf("0") }
     var openingCommission by remember(session.outletId) { mutableStateOf("0") }
+    var openingMtnFloat by remember(session.outletId) { mutableStateOf("0") }
+    var accountBalances by remember(session.outletId) { mutableStateOf<Map<String, Long>>(emptyMap()) }
     var balances by remember(session.outletId) { mutableStateOf<KioskoBalances?>(null) }
     var importSummary by remember(session.outletId) { mutableStateOf<String?>(null) }
     var clientPhoneSearch by remember(session.outletId) { mutableStateOf("") }
@@ -86,6 +88,7 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
             consentAccepted = settings?.smsConsentAtEpochMs != null && settings.smsConsentAtEpochMs > 0L
             historyImported = settings?.historyImportCompletedAtEpochMs != null
             balances = withContext(Dispatchers.IO) { store.currentBalances(session) }
+            accountBalances = withContext(Dispatchers.IO) { store.currentAccountBalances(session) }
             reviewQueue = withContext(Dispatchers.IO) { store.reviewQueue(session) }
         }.onFailure {
             status = "La base locale sécurisée n'est pas accessible. Aucun stockage en clair n'est utilisé."
@@ -300,13 +303,26 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                OutlinedTextField(
+                    value = openingMtnFloat,
+                    onValueChange = { if (it.isEmpty() || it.all(Char::isDigit)) openingMtnFloat = it },
+                    label = { Text("Float MTN Mobile Money d'ouverture (XAF)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    "Ce solde doit être celui du compte marchand du Point de vente. Le nouveau solde d'un client dans un SMS MTN n'est jamais utilisé comme float du Point de vente.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 Button(
                     onClick = {
                         val om = openingOm.toLongOrNull()
                         val cash = openingCash.toLongOrNull()
                         val commission = openingCommission.toLongOrNull()
-                        if (om == null || cash == null || commission == null) {
-                            status = "Saisissez les trois soldes d'ouverture en XAF entiers."
+                        val mtnFloat = openingMtnFloat.toLongOrNull()
+                        if (om == null || cash == null || commission == null || mtnFloat == null) {
+                            status = "Saisissez les soldes d'ouverture en XAF entiers."
                         } else {
                             scope.launch {
                                 busy = true
@@ -346,6 +362,7 @@ fun KioskoSmsAccountingSetupSection(session: KioskoAuthSession) {
                 Text("Solde OM : ${current.omXaf} XAF")
                 Text("Stock cash : ${current.cashXaf} XAF")
                 Text("Compte commission : ${current.commissionXaf} XAF")
+                Text("Float MTN MoMo : " + (accountBalances["FLOAT_MTN_MOBILE_MONEY"]?.let { "$it XAF" } ?: "Non initialisé"))
                 Text("Rechercher une transaction par numéro client", style = MaterialTheme.typography.titleSmall)
                 OutlinedTextField(
                     value = clientPhoneSearch,

@@ -38,13 +38,16 @@ class KioskoPrompt15DeviceRecoveryTests(unittest.TestCase):
         entities = read("core/shared/src/main/java/com/naxa/core/accounting/KioskoAccountingEntities.kt")
         database = read("core/shared/src/main/java/com/naxa/core/offline/SyncDatabase.kt")
         self.assertIn('name = "history_imported_through_epoch_ms"', entities)
-        self.assertIn("version = 10", database)
+        self.assertIn("version = 11", database)
         self.assertIn("val MIGRATION_8_9 = object : Migration(8, 9)", database)
         self.assertIn("val MIGRATION_9_10 = object : Migration(9, 10)", database)
         self.assertIn("ALTER TABLE kiosko_sms_outlet_settings ADD COLUMN history_imported_through_epoch_ms INTEGER", database)
         self.assertIn("ALTER TABLE kiosko_sms_outlet_settings ADD COLUMN server_recovery_cursor TEXT", database)
         self.assertIn("KioskoOfflineDatabase.MIGRATION_8_9", database)
         self.assertIn("KioskoOfflineDatabase.MIGRATION_9_10", database)
+        self.assertIn("val MIGRATION_10_11 = object : Migration(10, 11)", database)
+        self.assertIn("KioskoOfflineDatabase.MIGRATION_10_11", database)
+        self.assertIn("kiosko_multi_service_openings", database)
         self.assertIn('name = "server_recovery_cursor"', entities)
 
     def test_import_resumes_from_server_cursor_with_overlap_and_persists_progress(self):
