@@ -379,3 +379,14 @@ HEAD de reprise : `6898d6c1fb5a58ba471e5d6335188535ecdaa670` sur `main`.
 - Recette réelle Supabase Auth/MFA : non exécutée ; le Playwright admin utilise un backend simulé.
 
 Campagne automatisée **partiellement verte** ; statut global **JAUNE tant qu'Android n'est pas terminé et que la recette physique n'est pas faite**.
+
+
+### Exécution des recettes demandées — 8 novembre 2026
+
+- HEAD courant au début de cette mise à jour : f085a5561a6d5874dabbf9446161c2385168b5a1.
+- CI courante : PostgreSQL 17 + 271 tests Python + pgTAP + SQL lint PASS (42496606467) ; Deno 19/19 PASS (42496606382) ; admin Playwright simulé PASS (42496606305). Android build/tests/signatures PASS sur la même source Android (42490651655) ; relance sur le HEAD courant 42496606542 encore en cours au moment de rédaction.
+- Audit d'intégration Kiosko : le repo appelle le ledger Orange Money uniquement. Le moteur multi-services est toujours isolé ; MTN marchand donne MTN_FLOAT_LEDGER_NOT_YET_IMPLEMENTED ; les autres services restent en revue. Pas de modèle de clôture journalière/ajustement dans les entités Room.
+- Hiérarchie parent-enfant non présente dans le modèle outlets Supabase (pas de colonne parent/niveau/ascendance) ; tests RLS génériques ne démontrent pas les contraintes hiérarchiques demandées.
+- Projet Supabase distant relu sans écriture : 23 migrations, 55 tables publiques RLS activé, 10 Edge Functions actives sur 19. kiosko-sms-recovery et sync-batch absentes. Admin E2E mock ; pas d'Auth/MFA réelle, pas d'API IA/opérateur testée, pas de téléphone Android physique disponible.
+- Statut global reste **JAUNE** pour la livraison métier, malgré la CI automatisée verte. Détails et preuves dans docs/VALIDATION_PROMPT_00_2026-11-08.md.
+- Aucun APK publié, déploiement Vercel, migration ou mutation de données Supabase distante. Continuer sur main ; prochaines corrections à prioriser : connexion multi-services Room/ledger, modèle clôture/ajustement, modèle et policies parent-enfant, déploiement/test des fonctions manquantes dans environnement non-production, instrumentation Android.

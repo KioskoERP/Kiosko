@@ -53,3 +53,43 @@ Aucun déploiement Vercel, aucune publication APK, aucune migration Supabase dis
 - [Android run 42490651655](https://github.com/KioskoERP/Kiosko/actions/runs/42490651655) : en cours au dernier contrôle ; aucun PASS de compilation/JUnit/signature n'est revendiqué.
 
 **Conclusion mise à jour : JAUNE.** PostgreSQL, contrats Python, Deno et admin browser E2E sont verts. Android reste à confirmer. La recette Android physique 4–5 téléphones/200 SMS/72 h et l'authentification réelle Supabase ne sont pas couvertes par ces runs.
+
+
+## Recettes complémentaires exécutées — contrôle du 8 novembre 2026, HEAD f085a5561a6d5874dabbf9446161c2385168b5a1
+
+### Résultats CI associés au HEAD courant
+
+- [PostgreSQL 17 run 42496606467](https://github.com/KioskoERP/Kiosko/actions/runs/42496606467) : **PASS**. 271 tests Python (unittest), stack PostgreSQL 17 jetable, rejeu des migrations, contrats pgTAP (All tests successful) et lint SQL niveau error.
+- [Deno Edge Functions run 42496606382](https://github.com/KioskoERP/Kiosko/actions/runs/42496606382) : **PASS**, typage des 19 points d'entrée.
+- [Admin navigateur run 42496606305](https://github.com/KioskoERP/Kiosko/actions/runs/42496606305) : **PASS**, parcours Playwright Chromium avec backend simulé.
+- [Android run 42490651655](https://github.com/KioskoERP/Kiosko/actions/runs/42490651655) : **PASS** sur le commit source 74fa4754c68f8d5b65374ccc05b236ceb2e0d70f : BUILD SUCCESSFUL, 7 APK debug + 7 APK release minifiées, signatures vérifiées par apksigner, suite JVM du module partagé exécutée. Le diff de ce commit vers le HEAD courant ne contient aucun changement Android/Kotlin ; il ne comprend que documentation/statut et commentaires de workflow. Une relance stricte sur le HEAD courant, [run 42496606542](https://github.com/KioskoERP/Kiosko/actions/runs/42496606542), était encore marquée en cours au moment de cette mise à jour : le PASS de référence est donc une preuve source-équivalente, pas le verdict de cette relance.
+
+### Recette comptable et multi-services — résultat de l'audit code + tests
+
+- Les tests JVM du moteur Orange Money couvrent dépôt (OM diminué, cash augmenté, commission explicite), retrait, transfert commercial sans commission, transfert de commission, rejet des historiques/statuts non confirmés, doublons et soldes négatifs.
+- Les tests JVM du moteur multi-services couvrent les floats par réseau, achat/vente de stocks de crédit, compte ENEO/CANAL+, paiement marchand MTN et transferts inter-réseaux.
+- **Limite bloquante constatée dans le flux applicatif :** KioskoSmsAccountingRepository appelle le moteur KioskoAccountingEngine pour le flux Orange Money uniquement ; il n'appelle pas KioskoMultiServiceAccountingEngine. Le SMS MTN marchand reconnu est conservé en revue avec MTN_FLOAT_LEDGER_NOT_YET_IMPLEMENTED. Les autres familles de services sont conservées en revue (ou marquées LOCAL_RULE_NOT_CONNECTED_TO_ACCOUNTING) et ne postent pas dans leurs comptes. Les tests du moteur multi-services prouvent des règles isolées, pas leur intégration Room/outbox.
+- Les entités Room vérifiées couvrent paramétrage, solde d'ouverture, transactions SMS et écritures ledger. Aucun modèle de clôture journalière, période comptable, ajustement manuel/tardif ou report mensuel n'est présent dans ces entités. La recette clôture + ajustement tardif **échoue au contrôle de couverture** : fonctionnalités à implémenter avant un test de bout en bout.
+
+### Recette hiérarchie parent/enfant
+
+- Le schéma distant public.outlets a été inspecté en lecture seule : aucun champ parent, niveau hiérarchique, profondeur ou lien d'ascendance.
+- Aucun nom de colonne/table correspondant à parent/hierarchy/ancestor/root n'a été trouvé dans le schéma public distant.
+- Les tests Prompt 0.3 couvrent l'isolation organisation/point de vente et les rôles ; ils ne démontrent pas les règles parent → enfant, les profondeurs 1–3, les restrictions de modification SIM enfant ni les alertes consolidées.
+- Verdict de cette recette : **NON COUVERTE / modèle hiérarchique à implémenter**, et non PASS.
+
+### Recette Supabase et intégrations externes — précontrôle distant en lecture seule
+
+Projet fbdunsplvopdekniyfhx (PostgreSQL 17.11, région eu-west-3) : 23 migrations connues jusqu'à 20261107180000, 55 tables publiques inspectées, RLS activé sur chacune. Le déploiement Edge distant contient **10 fonctions sur les 19 présentes dans le dépôt** ; les 9 absentes comprennent notamment sync-batch et kiosko-sms-recovery. Le client Android de récupération multi-appareil appelle précisément kiosko-sms-recovery : le parcours distant ne peut pas être validé tant que cette fonction n'est pas déployée et testée.
+
+Les Advisors distants signalent 9 fonctions SECURITY DEFINER exécutables par authenticated (leurs corps inspectés vérifient actuellement l'acteur, le rôle et, via private.current_user_record_id, une session/appareil actif ; avertissement à auditer, pas vulnérabilité démontrée), 29 tables RLS sans policy (accès par défaut refusé), un doublon d'index en WARN, ainsi que 90 FK sans index couvrant et 52 index inutilisés en INFO. Aucune correction n'a été appliquée à la base distante.
+
+L'E2E admin est simulé et n'est pas une preuve de Supabase Auth/MFA réelle. Aucun compte de recette distant n'a été créé. Aucun appel Gemini, Groq, OpenRouter, opérateur télécom, paiement ou API externe n'a été lancé ; aucune clé fournisseur n'a été utilisée.
+
+### Recette appareils physiques et sécurité opérationnelle
+
+Aucun dossier androidTest/instrumentation n'existe dans le dépôt et aucun téléphone physique/ADB n'était disponible dans cette exécution. Les scénarios permission SMS réelle, import d'une boîte de réception réelle, réception en veille, batterie/économie d'énergie, double SIM, mode avion/offline, redémarrage et transfert entre téléphones ne sont donc **pas exécutés**. Le test Playwright et les tests JVM ne remplacent pas cette recette.
+
+### Verdict consolidé
+
+**CI automatisée : VERTE** pour les contrôles DB/Python, Deno, Admin simulé et build/test/signature Android sur source équivalente. **Recette métier intégrée et validations terrain : JAUNES / NON CERTIFIÉES** pour les raisons listées ci-dessus. Aucun déploiement, aucune publication APK, aucune migration distante, aucune écriture de données distante et aucun appel IA fournisseur n'ont été effectués.

@@ -379,3 +379,12 @@ Rapport détaillé : [docs/VALIDATION_PROMPT_00_2026-11-08.md](docs/VALIDATION_P
 - Android run 42490651655 : **EN COURS** au dernier contrôle ; build, JUnit et apksigner non confirmés.
 
 Statut de campagne : **JAUNE en attente du verdict Android**. Tests physiques sur 4–5 téléphones, batterie/rafale/72 h et vrai Supabase Auth/MFA restent distincts et non exécutés.
+
+
+## Recettes complémentaires — état consolidé du 8 novembre 2026
+
+HEAD de référence : f085a5561a6d5874dabbf9446161c2385168b5a1. PostgreSQL 17/Python 271/pgTAP/lint **PASS** (run 42496606467), Deno 19/19 **PASS** (run 42496606382), Admin Playwright simulé **PASS** (run 42496606305). Android 7 debug + 7 release, JVM partagé et signatures **PASS** sur source équivalente (run 42490651655 ; relance du HEAD 42496606542 encore en cours au dernier contrôle).
+
+La recette intégrée Kiosko reste **JAUNE** : Orange Money seulement est raccordé au ledger du dépôt Android ; moteur multi-services non raccordé, MTN et autres services encore en revue, clôtures/ajustements absents, hiérarchie parent-enfant absente du schéma, Auth/MFA réelle et appareils physiques non testés. Le projet Supabase distant a 10 fonctions Edge actives sur 19 ; kiosko-sms-recovery et sync-batch manquent notamment. Rapport détaillé : [VALIDATION_PROMPT_00_2026-11-08.md](docs/VALIDATION_PROMPT_00_2026-11-08.md).
+
+Précontrôle Supabase distant strictement en lecture seule : 23 migrations, 55 tables publiques avec RLS activé ; Advisors à suivre (9 fonctions SECURITY DEFINER, un doublon d'index WARN). Aucun déploiement, migration distante, publication APK ou appel API fournisseur.

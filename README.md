@@ -177,3 +177,8 @@ Voir le [rapport de validation Prompt 00](docs/VALIDATION_PROMPT_00_2026-11-08.m
 - [Android — run 42490651655](https://github.com/KioskoERP/Kiosko/actions/runs/42490651655) : relance en cours après correction du test d'identité SMS ; verdict de compilation/JUnit/signature encore attendu.
 
 Le premier Android run a exécuté 77 tests et échoué sur un scénario qui comparait des horodatages différents. Le test a été corrigé pour vérifier le même horodatage fournisseur avec des appareils et IDs Android différents. Le build Android n'est pas déclaré vert avant que le nouveau job termine.
+
+
+### Résultat des recettes approfondies — 8 novembre 2026
+
+Les workflows courants PostgreSQL 17/Python/pgTAP/lint, Deno 19/19 et Playwright admin simulé sont verts ; le build/test/signature des sept applications est vert sur source Android équivalente. Cela **ne certifie pas** les parcours métier Kiosko : l'intégration ledger multi-services, clôtures/ajustements et hiérarchie parent-enfant restent incomplètes ; le projet Supabase distant ne déploie que 10 des 19 Edge Functions ; Auth/MFA réelle et appareils physiques non testés. Le verdict métier reste **JAUNE**. Voir [le rapport de recettes](docs/VALIDATION_PROMPT_00_2026-11-08.md).
