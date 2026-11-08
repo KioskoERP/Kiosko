@@ -42,9 +42,9 @@ class KioskoPrompt12AccountingReviewTests(unittest.TestCase):
         end = repository.index("private suspend fun finalizeMtnPendingTransaction(", start)
         dispatch = repository[start:end]
         self.assertIn('transaction.providerCode == "mtn_mobile_money"', dispatch)
-        self.assertIn("finalizeMtnPendingTransaction(opening, transaction)", dispatch)
-        self.assertIn("MERCHANT_LEDGER_NOT_READY", policy)
-        self.assertIn("confirmedMerchantPaymentStaysReviewOnlyUntilMtnFloatLedgerExists", tests)
+        self.assertIn("finalizeMtnPendingTransaction(session, opening, transaction)", dispatch)
+        self.assertIn("READY_TO_POST", policy)
+        self.assertIn("confirmedMerchantPaymentIsReadyForItsDedicatedMtnFloatLedger", tests)
         self.assertIn("MERCHANT_IDENTITY_UNCONFIRMED", policy)
 
     def test_non_posted_sms_are_queryable_and_shown_in_the_app(self):
@@ -75,6 +75,34 @@ class KioskoPrompt12AccountingReviewTests(unittest.TestCase):
         self.assertIn("is KioskoSmsAiRoute.RequiresManualReview", repository)
         self.assertIn("route.issueCode", repository)
         self.assertIn("secretBearingTransactionRequiresManualReview", tests)
+
+    def test_verified_mtn_merchant_payment_uses_only_mtn_float_and_requires_its_opening(self):
+        repository = read("core/shared/src/main/java/com/naxa/core/offline/KioskoSmsAccountingRepository.kt")
+        entities = read("core/shared/src/main/java/com/naxa/core/accounting/KioskoAccountingEntities.kt")
+        dao = read("core/shared/src/main/java/com/naxa/core/accounting/KioskoAccountingDao.kt")
+        screen = read("core/shared/src/main/java/com/naxa/core/sms/KioskoSmsAccountingSetupSection.kt")
+        self.assertIn("KioskoMultiServiceAccountingEngine.post(", repository)
+        self.assertIn("KioskoMultiServiceOperationType.MERCHANT_PAYMENT_RECEIVED", repository)
+        self.assertIn('networkCode = "mtn_mobile_money"', repository)
+        self.assertIn("MTN_FLOAT_OPENING_REQUIRED", repository)
+        self.assertIn("openingOtherAccounts: Map<String, Long>", repository)
+        self.assertIn("FLOAT_MTN_MOBILE_MONEY", screen)
+        self.assertIn("KioskoMultiServiceOpeningEntity", entities)
+        self.assertIn("insertMultiServiceOpenings", dao)
+        self.assertIn("multiServiceBalancesFor(opening)", repository)
+        finalizer = repository[repository.index("private suspend fun finalizeMtnPendingTransaction("):]
+        finalizer = finalizer[:finalizer.index("private fun multiServiceBalancesFor(")]
+        self.assertNotIn("senderWalletBalanceAfterXaf", finalizer)
+        self.assertIn("dao.insertLedgerEntries(entries)", finalizer)
+
+    def test_multi_service_opening_is_restored_on_device_recovery(self):
+        repository = read("core/shared/src/main/java/com/naxa/core/offline/KioskoSmsAccountingRepository.kt")
+        database = read("core/shared/src/main/java/com/naxa/core/offline/SyncDatabase.kt")
+        self.assertIn("multi_service_openings", repository)
+        self.assertIn("dao.multiServiceOpening(session.organizationId, session.outletId, accountCode)", repository)
+        self.assertIn("Local and server multi-service openings differ", repository)
+        self.assertIn("version = 11", database)
+        self.assertIn("MIGRATION_10_11", database)
 
 
 if __name__ == "__main__":
