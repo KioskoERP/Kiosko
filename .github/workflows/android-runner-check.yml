@@ -1,0 +1,24 @@
+name: Android runner check
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/android-runner-check.yml'
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify Android tooling without checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          java -version
+          test -x "$JAVA_HOME_17_X64/bin/javac"
+          adb version
+          emulator_bin="$ANDROID_HOME/emulator/emulator"
+          test -x "$emulator_bin"
+          "$emulator_bin" -accel-check
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
